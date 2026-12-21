@@ -111,3 +111,12 @@ Charlie's home page.
    - Done (v0.3.0): the castle, Zoe, Max, Zeebee, Coby, Zeer, Tendo, the
      shield and the double vote dagger
 - Gate: Charlie plays it on his iPad and says whether it's fun
+
+## Charlie's egg game (Gareth, 2026-12-21)
+A third game, a bit like Roblox's Steal an Egg; pitch in
+`docs/egg-pitch.md`. The street game's Phase 4 pauses until this is
+playable (Gareth's choice).
+1. Finish the interview: the trader, the animals, chasing
+2. A tiny first version: steal an egg, hatch it, an animal makes money
+3. The trader, speed, and rarer animals further away
+- Gate: Charlie plays it and says whether it's fun
