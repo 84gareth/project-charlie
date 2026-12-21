@@ -116,7 +116,9 @@ Charlie's home page.
 A third game, a bit like Roblox's Steal an Egg; pitch in
 `docs/egg-pitch.md`. The street game's Phase 4 pauses until this is
 playable (Gareth's choice).
-1. Finish the interview: the trader, the animals, chasing
-2. A tiny first version: steal an egg, hatch it, an animal makes money
-3. The trader, speed, and rarer animals further away
+1. ✅ Interview: the trader is a treadmill; animals chase you to your green
+   line, then go home
+2. ✅ A tiny first version: steal an egg, hatch it, an animal makes money
+   (v0.1.0)
+3. The treadmill, speed, and rarer animals further away
 - Gate: Charlie plays it and says whether it's fun

@@ -1,15 +1,15 @@
-// Charlie's home page: two big picture buttons, one per game, that fit an
+// Charlie's home page: big picture buttons, one per game, that fit an
 // iPad either way up; and a house in each game to come back.
 import { test, assert, openPage, until } from "./framework.js";
 
-test("two big picture buttons: the street game and Charlie's Traitors", async () => {
+test("big picture buttons: the street game, Charlie's Traitors and the egg game", async () => {
   const page = await openPage("../index.html", 1024, 768);
   const games = [...page.document.querySelectorAll("a.game")];
-  assert.eq(games.map((a) => a.getAttribute("href")), ["street/", "traitors/"]);
+  assert.eq(games.map((a) => a.getAttribute("href")), ["street/", "traitors/", "egg/"]);
   for (const a of games) {
     const r = a.getBoundingClientRect();
-    assert.gt(r.width, 300, `${a.id} is big`);
-    assert.gt(r.height, 300, `${a.id} is big`);
+    assert.gt(r.width, 250, `${a.id} is big`);
+    assert.gt(r.height, 250, `${a.id} is big`);
   }
 });
 

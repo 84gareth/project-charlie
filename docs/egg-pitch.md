@@ -20,7 +20,23 @@ The more speed you can get, the more rare animals eggs you can steal from."
 5. A bigger trader makes you faster.
 6. Faster means you can reach rarer animals, with rarer eggs.
 
+## Charlie's answers (2026-12-21)
+- **The trader is a treadmill.** You run on it to get faster.
+- **The chase:** "it chases you to your green line. If you pass the green
+  line, the animal must stop and it should go back to the place you stole
+  it from."
+
+## First version (Claude's plan, smallest playable)
+A field seen from above. Your base on the left, behind a green line, with
+a nest and a pen. Chickens sit on eggs out in the field. Walk onto an egg
+to grab it; the chicken jumps (a moment to get away), then chases you.
+Cross the green line: it stops and walks home, and its egg grows back a
+bit later. In your base the egg goes in the nest and hatches into a chick
+in your pen. Every chick drops coins. Claude's picks, to check with
+Charlie: if the chicken catches you, it takes its egg back; chickens are a
+bit slower than you; walking into your base puts the egg in the nest.
+Shapes for pictures until Charlie draws them.
+
 ## Still to ask Charlie
-- What the trader is.
 - Which animals, and which are rare.
-- Does anyone chase you when you steal an egg?
+- What the treadmill looks like, and how it makes you faster.

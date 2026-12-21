@@ -15,7 +15,7 @@ Run after bumping a VERSION; a unit test in that game fails if you forget.
 import pathlib, re, json, sys
 
 top = pathlib.Path(__file__).resolve().parent.parent
-games = sys.argv[1:] or ["street", "traitors"]
+games = sys.argv[1:] or ["street", "traitors", "egg"]
 for game in games:
     root = top / game
     if not (root / "js/version.js").exists():

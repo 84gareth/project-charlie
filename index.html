@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <!-- Charlie's home page: pick one of his two games. Pictures, no words to
+  <!-- Charlie's home page: pick one of his games. Pictures, no words to
        read (he's 5). Each game is in its own folder with its own tests. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -65,6 +65,9 @@
     #street .bug1, #street .bug3 { margin-bottom: 14%; max-height: 78%; }
     /* Charlie's Traitors: his castle, all of it. */
     #traitors { background: #eeeae6 url("traitors/assets/castle.jpg") center / contain no-repeat; }
+    /* The egg game: an egg on the grass. */
+    #egg { background: linear-gradient(#9fd8ff 0 45%, #7cc96a 45%); }
+    #egg svg { position: absolute; left: 20%; top: 18%; width: 60%; height: 70%; }
   </style>
 </head>
 <body>
@@ -77,6 +80,9 @@
       </div>
     </a>
     <a class="game" id="traitors" href="traitors/" aria-label="Charlie's Traitors"></a>
+    <a class="game" id="egg" href="egg/" aria-label="Charlie's egg game">
+      <svg viewBox="0 0 100 110" aria-hidden="true"><ellipse cx="50" cy="100" rx="34" ry="8" fill="rgba(0,0,0,0.2)"/><ellipse cx="50" cy="60" rx="34" ry="44" fill="#fff6dc" stroke="#261a40" stroke-width="5"/><circle cx="38" cy="40" r="7" fill="#fff"/><path d="M22 66 L34 58 L44 68 L56 58 L66 68 L78 60" fill="none" stroke="#e8a33c" stroke-width="5" stroke-linejoin="round"/></svg>
+    </a>
   </div>
 </body>
 </html>

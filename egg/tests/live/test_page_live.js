@@ -1,0 +1,64 @@
+// The egg game page in an iPad-sized frame: it starts, walking works, and
+// the whole loop (grab, run home, hatch, coins) plays out in the page.
+import { test, assert, openPage, until } from "../framework.js";
+import { VERSION } from "../../js/version.js";
+import * as R from "../../js/rules.js";
+
+async function start(w = 1024, h = 768) {
+  const page = await openPage("../index.html?manual=1", w, h);
+  await until(() => page.game !== undefined, "page script ran", 15000);
+  return page;
+}
+const run = (page, s) => { for (let t = 0; t < s; t += 1 / 60) page.gameTick(1 / 60); };
+const key = (page, type, code) => page.dispatchEvent(new page.KeyboardEvent(type, { code, bubbles: true }));
+
+test("the page starts, shows the version, and fits an iPad either way up", async () => {
+  for (const [w, h] of [[1024, 768], [768, 1024]]) {
+    const page = await start(w, h);
+    assert.eq(page.document.getElementById("version").textContent, "v" + VERSION);
+    const doc = page.document.documentElement;
+    assert.ok(doc.scrollWidth <= w && doc.scrollHeight <= h, "nothing to scroll");
+  }
+});
+
+test("arrow keys walk", async () => {
+  const page = await start();
+  const x = page.game.player.x;
+  key(page, "keydown", "ArrowRight");
+  run(page, 0.5);
+  key(page, "keyup", "ArrowRight");
+  assert.gt(page.game.player.x, x + 100);
+});
+
+test("dragging a thumb anywhere walks", async () => {
+  const page = await start();
+  const c = page.document.getElementById("game");
+  const ev = (type, x) => c.dispatchEvent(new page.PointerEvent(type, { pointerId: 4, pointerType: "touch", clientX: x, clientY: 400, bubbles: true }));
+  const x = page.game.player.x;
+  ev("pointerdown", 800); ev("pointermove", 880);
+  run(page, 0.5);
+  ev("pointerup", 880);
+  assert.gt(page.game.player.x, x + 100, "the right side works too: there are no buttons there");
+});
+
+test("the whole loop: grab an egg, run home, it hatches, coins come", async () => {
+  const page = await start();
+  const g = page.game;
+  g.animals.forEach((a) => (a.timer = R.SETTLE));
+  g.player.x = g.animals[0].home.x;
+  g.player.y = g.animals[0].home.y;
+  page.gameTick(1 / 60);
+  assert.eq(g.player.carrying, "chicken");
+  key(page, "keydown", "ArrowLeft");
+  run(page, 3);
+  key(page, "keyup", "ArrowLeft");
+  assert.eq(g.player.carrying, null, "egg in the nest");
+  run(page, R.HATCH + R.COIN_EVERY + 0.1);
+  assert.eq(g.pets.length, 1);
+  assert.gt(g.coins, 0);
+});
+
+test("a house button goes back to Charlie's games", async () => {
+  const page = await start();
+  assert.eq(page.document.getElementById("home").href, new URL("../../", location.href).href);
+});

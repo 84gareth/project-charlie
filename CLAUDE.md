@@ -5,7 +5,7 @@ Games that **Charlie (aged 5) designs** with his dad, Gareth, built as
 project. Separate from Gareth's other games and from his brother Sam's
 (Project Sam). See `docs/roadmap.md` for where we are.
 
-**Two games and a home page (since 2026-10-30):**
+**Three games and a home page (since 2026-12-21):**
 - `index.html` (root): Charlie's home page. Two big picture buttons, no
   words: his bugs for the street game, the castle for Charlie's Traitors.
   Each game has a house button back to it (from the Home Screen there's
@@ -15,6 +15,12 @@ project. Separate from Gareth's other games and from his brother Sam's
   walking and so on is this game.
 - `traitors/`: **Charlie's Traitors**, a copy of Project Sam's Traitors
   game (see "Charlie's Traitors" below).
+- `egg/`: **Charlie's egg game** (since 2026-12-21), a bit like Roblox's
+  Steal an Egg: steal eggs from animals, get chased to your green line,
+  hatch them, your animals make coins; later a treadmill makes you faster
+  for rarer animals. Pitch in `docs/egg-pitch.md`. Rules are pure in
+  `egg/js/rules.js` (step(game, dir, dt) returns events); the joystick is
+  copied from the street game without attack buttons.
 Each game is self-contained in its folder (its own `index.html`, `js/`,
 `css/`, `assets/`, `tests/` and `js/version.js`).
 
@@ -163,7 +169,8 @@ Project 2126 (`~/Projects/project-2126/project-2126`) and Project Two
       ```bash
       cd "/Users/gareth/Projects/Project Charlie" && tools/playtest.sh fight
       ```
-      Pages: `home` (default), `traitors` (Charlie's Traitors), and for the
+      Pages: `home` (default), `traitors` (Charlie's Traitors), `egg` (the egg
+      game), and for the
       street game `street`, `practice` (no baddies), `fight` (a wave
       straight away), `helpers` (700 gems, all three helpers), plus `boy`
       or `girl`; test pages `tests`, `traitors-tests`, `home-tests`. Add a
@@ -229,7 +236,7 @@ edit files with the Edit tool.
 - Every test file is listed in its game's `tests/index.html` (or the home
   page's `tests/index.html`); the runner fails a file that doesn't load
   or registers no tests. `./run_tests.sh` runs all three pages;
-  `--game=street|traitors|home` runs one.
+  `--game=street|traitors|egg|home` runs one.
 - Touch: Pointer Events (`pointerdown`/`pointermove`/`pointerup`), not
   mouse events. Buttons at least 60 px. `touch-action: none` on the game so
   Safari doesn't scroll or zoom.
@@ -311,7 +318,14 @@ so, kindly.
   `sips --cropOffset 0 0` crops from the centre.
 
 ## Current status
-Updated 2026-10-31 (street v0.14.2, Charlie's Traitors v0.4.0).
+Updated 2026-12-21 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.1.0).
+- **Charlie's egg game started (2026-12-21), the current focus**; the street
+  game's Phase 4 is paused (Gareth). v0.1.0: four chickens on eggs, grab one,
+  the chicken jumps then chases, cross the green line and it goes home and
+  its egg regrows, eggs hatch into chicks in your pen, chicks drop coins.
+  Claude's picks to check with Charlie: caught means it takes its egg back;
+  chickens are slower than you. Next: the treadmill, faster you, rarer
+  animals further away (and Charlie's drawings of the animals).
 - **Two games and a home page (2026-10-30):** the street game moved into
   `street/`; Charlie's Traitors (a copy of Sam's game, placeholder
   pictures) is in `traitors/`; the home page picks between them. Waiting on

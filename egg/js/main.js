@@ -1,0 +1,121 @@
+// Charlie's egg game page: runs the loop, draws, and hands the joystick and
+// keys to the rules (js/rules.js).
+//
+// For tests: window.game is the game, window.gameTick(dt) steps it, and
+// window.lastEvents what the last step did; with ?manual=1 in the address
+// the game doesn't run by itself.
+import { GAME_NAME, VERSION } from "./version.js";
+import * as R from "./rules.js";
+import { drawField, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin } from "./art.js";
+import { createInput } from "./input.js";
+import { STICK_RADIUS } from "./controls.js";
+
+const manual = new URLSearchParams(location.search).get("manual") === "1";
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const input = createInput(canvas);
+
+const game = R.newGame();
+let time = 0, camX = 0, moving = false;
+// Coins floating up from your animals, for a moment.
+let pops = [];
+
+function tick(dt) {
+  time += dt;
+  input.poll();
+  input.takePresses();
+  const dir = input.direction();
+  moving = Math.hypot(dir.x, dir.y) > 0.1;
+  const events = R.step(game, dir, dt);
+  for (const e of events) {
+    if (e.t === "coin") pops.push({ ...R.penSpot(e.n), age: 0 });
+  }
+  pops = pops.filter((c) => (c.age += dt) < 0.8);
+  const v = R.view(canvas.clientWidth, canvas.clientHeight);
+  camX += (R.cameraX(game.player.x, v.width) - camX) * Math.min(1, dt * 6);
+  window.lastEvents = events;
+}
+
+function draw() {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const v = R.view(w, h);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#7cc96a";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(dpr * v.scale, 0, 0, dpr * v.scale, -camX * dpr * v.scale, v.top * dpr);
+  drawField(ctx, camX, v.width);
+  game.nest.forEach((e, i) => drawEgg(ctx, R.NEST.x - 20 + i * 24, R.NEST.y + 20, 1, e.t * 6 * (e.t / R.HATCH)));
+  game.pets.forEach((pet, n) => {
+    const s = R.penSpot(n);
+    drawChicken(ctx, s.x, s.y, n % 2 ? 1 : -1, 0.6, time * 3 + n);
+  });
+  for (const c of pops) drawCoin(ctx, c.x, c.y - 70 - c.age * 80, 16);
+  // Back of the field first, so nearer things stand in front.
+  const things = [
+    ...game.animals.map((a) => ({ y: a.y, draw: () => drawAnimal(ctx, a, time) })),
+    { y: game.player.y, draw: () => drawPlayer(ctx, game.player, time, moving) },
+  ].sort((a, b) => a.y - b.y);
+  for (const t of things) t.draw();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawCoinCounter(game.coins);
+  drawStick(h);
+}
+
+// Top left: a big coin and how many you have.
+function drawCoinCounter(n) {
+  drawCoin(ctx, 52, 56, 30);
+  ctx.font = "bold 54px ui-rounded, system-ui, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = "#261a40";
+  ctx.strokeText(String(n), 96, 60);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(String(n), 96, 60);
+}
+
+// The joystick under your thumb (only once a touch has been seen).
+function drawStick(h) {
+  if (!input.showTouch()) return;
+  const s = input.stick;
+  const o = s ? s.origin : { x: 130, y: h - 130 };
+  ctx.globalAlpha = s ? 1 : 0.5;
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "rgba(255,255,255,0.6)";
+  ctx.beginPath();
+  ctx.arc(o.x, o.y, STICK_RADIUS, 0, Math.PI * 2);
+  ctx.stroke();
+  let k = o;
+  if (s) {
+    const dx = s.point.x - o.x, dy = s.point.y - o.y, len = Math.hypot(dx, dy);
+    const f = len > STICK_RADIUS ? STICK_RADIUS / len : 1;
+    k = { x: o.x + dx * f, y: o.y + dy * f };
+  }
+  ctx.beginPath();
+  ctx.arc(k.x, k.y, 34, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+let last = performance.now();
+function frame(now) {
+  tick(Math.min(0.05, (now - last) / 1000));
+  last = now;
+  draw();
+  requestAnimationFrame(frame);
+}
+
+document.title = GAME_NAME;
+document.getElementById("version").textContent = "v" + VERSION;
+camX = R.cameraX(game.player.x, R.view(canvas.clientWidth, canvas.clientHeight).width);
+window.game = game;
+window.gameTick = (dt) => { tick(dt); draw(); };
+if (manual) draw();
+else requestAnimationFrame(frame);
