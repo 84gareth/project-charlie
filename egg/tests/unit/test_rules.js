@@ -15,15 +15,15 @@ function onEgg() {
   const g = R.newGame();
   const a = g.animals[0];
   for (const x of g.animals) x.timer = R.SETTLE;   // settled, ready to rob
-  g.player.x = a.home.x;
-  g.player.y = a.home.y;
+  g.player.x = R.eggSpot(a).x;
+  g.player.y = R.eggSpot(a).y;
   return { g, a };
 }
 
 test("walk onto an egg and you pick it up; the chicken jumps", () => {
   const { g, a } = onEgg();
   const ev = R.step(g, STILL, 1 / 60);
-  assert.eq(g.player.carrying, "chicken");
+  assert.eq(g.player.carrying, 1, "a level 1 egg");
   assert.notOk(a.egg, "egg gone from under it");
   assert.eq(a.state, "startled");
   assert.ok(ev.some((e) => e.t === "grab"));
@@ -40,14 +40,14 @@ test("you can only carry one egg at a time", () => {
   const { g } = onEgg();
   R.step(g, STILL, 1 / 60);
   const b = g.animals[1];
-  g.player.x = b.home.x; g.player.y = b.home.y;
+  g.player.x = R.eggSpot(b).x; g.player.y = R.eggSpot(b).y;
   R.step(g, STILL, 1 / 60);
   assert.ok(b.egg, "the second chicken keeps its egg");
 });
 
-test("you're faster than a chicken: run straight home and you get away", () => {
+test("you're faster than a level 1 animal: run straight home and you get away", () => {
   const { g, a } = onEgg();
-  assert.lt(R.KINDS.chicken.speed, R.PLAYER_SPEED);
+  assert.lt(R.levelOf(1).speed, R.PLAYER_SPEED);
   const ev = [];
   for (let t = 0; t < 5 && !R.atHome(g.player); t += 1 / 60) ev.push(...R.step(g, LEFT, 1 / 60));
   ev.push(...R.step(g, LEFT, 1 / 60));
@@ -92,7 +92,7 @@ test("an egg in the nest hatches into your animal, which makes money", () => {
   assert.eq(g.nest.length, 0);
   const before = g.coins;
   run(g, STILL, R.COIN_EVERY * 3 + 0.05);
-  assert.eq(g.coins - before, 3 * R.KINDS.chicken.coin, "a coin every few seconds");
+  assert.eq(g.coins - before, 3 * R.levelOf(1).coin, "a coin every few seconds");
 });
 
 test("caught while standing on the egg, you don't grab it straight back", () => {
@@ -106,7 +106,7 @@ test("caught while standing on the egg, you don't grab it straight back", () => 
 
 test("more animals, more money", () => {
   const g = R.newGame();
-  g.pets = [{ kind: "chicken", t: 0 }, { kind: "chicken", t: 0 }, { kind: "chicken", t: 0 }];
+  g.pets = [{ level: 1, t: 0 }, { level: 1, t: 0 }, { level: 1, t: 0 }];
   run(g, STILL, R.COIN_EVERY + 0.01);
   assert.eq(g.coins, 3);
 });
@@ -114,7 +114,7 @@ test("more animals, more money", () => {
 test("you can't grab an egg from inside your base", () => {
   const g = R.newGame();
   assert.ok(R.atHome(g.player));
-  assert.ok(g.animals.every((a) => a.home.x > R.GREEN_LINE + R.GRAB), "every egg is out in the field");
+  assert.ok(g.animals.every((a) => R.eggSpot(a).x > R.GREEN_LINE + R.GRAB), "every egg is out in the field");
 });
 
 test("animals in the pen never stack", () => {
@@ -124,4 +124,92 @@ test("animals in the pen never stack", () => {
     const s = R.penSpot(n);
     assert.ok(s.x > R.PEN.x && s.x < R.PEN.x + R.PEN.w && s.y > R.PEN.y && s.y < R.PEN.y + R.PEN.h, `${n} in the pen`);
   }
+});
+
+// ─── Charlie's ten egg levels and the treadmill ───────────────────────────
+
+test("ten egg levels: each animal faster than the last, and further out", () => {
+  assert.eq(R.LEVELS.length, 10);
+  for (let n = 2; n <= 10; n++) {
+    assert.gt(R.levelOf(n).speed, R.levelOf(n - 1).speed, `level ${n} faster`);
+    assert.gt(R.levelOf(n).x, R.levelOf(n - 1).x, `level ${n} further`);
+    assert.gt(R.levelOf(n).coin, R.levelOf(n - 1).coin, `level ${n} makes more coins`);
+  }
+  assert.eq(R.newGame().animals.map((a) => a.level), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+});
+
+// Run straight home from level n's egg; true if you get away.
+function escape(n, treadmill) {
+  const g = R.newGame();
+  g.treadmill = treadmill;
+  const a = g.animals[n - 1];
+  g.player.x = R.eggSpot(a).x; g.player.y = R.eggSpot(a).y;
+  for (let t = 0; t < 30 && !R.atHome(g.player); t += 1 / 60) {
+    if (R.step(g, LEFT, 1 / 60).some((e) => e.t === "caught")) return false;
+  }
+  return R.atHome(g.player);
+}
+
+test("without the treadmill, the fast animals catch you", () => {
+  assert.ok(escape(1, 0), "level 1: you get away");
+  assert.notOk(escape(5, 0), "level 5: caught");
+  assert.notOk(escape(10, 0), "level 10: caught");
+});
+
+test("the more treadmill, the faster you are, and the faster animals you can rob", () => {
+  for (let n = 1; n <= 10; n++) {
+    assert.ok(escape(n, R.MAX_TREADMILL), `level ${n} with a full treadmill`);
+  }
+  for (let t = 1; t <= R.MAX_TREADMILL; t++) {
+    const g = R.newGame(); g.treadmill = t;
+    const h = R.newGame(); h.treadmill = t - 1;
+    assert.gt(R.playerSpeed(g), R.playerSpeed(h));
+  }
+});
+
+test("stand on the treadmill with enough coins and it grows", () => {
+  const g = R.newGame();
+  g.player.x = R.TREADMILL.x + 50; g.player.y = R.TREADMILL.y + 50;
+  g.coins = R.TREAD_PRICES[0] - 1;
+  run(g, STILL, 0.1);
+  assert.eq(g.treadmill, 0, "not enough coins");
+  g.coins = R.TREAD_PRICES[0] + R.TREAD_PRICES[1];
+  const ev = R.step(g, STILL, 1 / 60);
+  assert.eq(g.treadmill, 1);
+  assert.eq(g.coins, R.TREAD_PRICES[1], "it cost its price");
+  assert.ok(ev.some((e) => e.t === "treadmill"));
+  R.step(g, STILL, 1 / 60);
+  assert.eq(g.treadmill, 1, "a short wait before the next one");
+  run(g, STILL, R.TREAD_WAIT + 0.05);
+  assert.eq(g.treadmill, 2);
+});
+
+test("off the treadmill, coins aren't spent", () => {
+  const g = R.newGame();
+  g.coins = 1000;
+  run(g, STILL, 2);
+  assert.eq([g.treadmill, g.coins], [0, 1000]);
+});
+
+test("the treadmill stops growing at its biggest", () => {
+  const g = R.newGame();
+  g.treadmill = R.MAX_TREADMILL;
+  g.coins = 99999;
+  g.player.x = R.TREADMILL.x + 50; g.player.y = R.TREADMILL.y + 50;
+  run(g, STILL, 3);
+  assert.eq([g.treadmill, g.coins], [R.MAX_TREADMILL, 99999]);
+  assert.eq(R.nextPrice(g), null);
+});
+
+test("a hatched animal makes its level's coins", () => {
+  const g = R.newGame();
+  g.pets = [{ level: 7, t: 0 }];
+  run(g, STILL, R.COIN_EVERY + 0.01);
+  assert.eq(g.coins, R.levelOf(7).coin);
+});
+
+test("the nest, treadmill and pen are all in your base and don't overlap", () => {
+  for (const r of [R.TREADMILL, R.PEN]) assert.ok(r.x + r.w < R.GREEN_LINE);
+  assert.ok(R.TREADMILL.y + R.TREADMILL.h < R.PEN.y);
+  assert.ok(!R.onTreadmill(R.START), "you don't start on it");
 });

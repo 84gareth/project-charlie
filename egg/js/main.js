@@ -6,7 +6,7 @@
 // the game doesn't run by itself.
 import { GAME_NAME, VERSION } from "./version.js";
 import * as R from "./rules.js";
-import { drawField, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin } from "./art.js";
+import { drawField, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin, drawTreadmill, loadPictures, LEVEL_COLOURS } from "./art.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS } from "./controls.js";
 
@@ -14,6 +14,7 @@ const manual = new URLSearchParams(location.search).get("manual") === "1";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const input = createInput(canvas);
+const pictures = loadPictures(VERSION);
 
 const game = R.newGame();
 let time = 0, camX = 0, moving = false;
@@ -49,10 +50,11 @@ function draw() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(dpr * v.scale, 0, 0, dpr * v.scale, -camX * dpr * v.scale, v.top * dpr);
   drawField(ctx, camX, v.width);
-  game.nest.forEach((e, i) => drawEgg(ctx, R.NEST.x - 20 + i * 24, R.NEST.y + 20, 1, e.t * 6 * (e.t / R.HATCH)));
+  drawTreadmill(ctx, game.treadmill, R.nextPrice(game), time, moving && R.onTreadmill(game.player));
+  game.nest.forEach((e, i) => drawEgg(ctx, R.NEST.x - 30 + (i % 4) * 22, R.NEST.y + 24, e.level, 0.6, e.t * 6 * (e.t / R.HATCH)));
   game.pets.forEach((pet, n) => {
     const s = R.penSpot(n);
-    drawChicken(ctx, s.x, s.y, n % 2 ? 1 : -1, 0.6, time * 3 + n);
+    drawChicken(ctx, s.x, s.y, n % 2 ? 1 : -1, 0.6, time * 3 + n, LEVEL_COLOURS[pet.level - 1]);
   });
   for (const c of pops) drawCoin(ctx, c.x, c.y - 70 - c.age * 80, 16);
   // Back of the field first, so nearer things stand in front.
@@ -116,6 +118,7 @@ document.title = GAME_NAME;
 document.getElementById("version").textContent = "v" + VERSION;
 camX = R.cameraX(game.player.x, R.view(canvas.clientWidth, canvas.clientHeight).width);
 window.game = game;
+window.pictures = pictures;
 window.gameTick = (dt) => { tick(dt); draw(); };
 if (manual) draw();
 else requestAnimationFrame(frame);

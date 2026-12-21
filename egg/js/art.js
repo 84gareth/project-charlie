@@ -1,6 +1,20 @@
-// Drawing the egg game on a canvas, in world units. Simple shapes for now;
-// Charlie's own drawings replace them as he does them.
-import { WORLD, GREEN_LINE, NEST, PEN, STARTLE } from "./rules.js";
+// Drawing the egg game on a canvas, in world units. Charlie's drawings
+// where he's done them (you, and his ten eggs); simple shapes for the rest.
+import { WORLD, GREEN_LINE, NEST, PEN, STARTLE, TREADMILL, MAX_TREADMILL, eggSpot } from "./rules.js";
+
+// Charlie's pictures: egg1.png to egg10.png, and you.
+const PICS = {};
+export function loadPictures(version) {
+  const load = (name, src) => { const i = new Image(); i.src = `${src}?v=${version}`; PICS[name] = i; };
+  for (let n = 1; n <= 10; n++) load(`egg${n}`, `assets/eggs/egg${n}.png`);
+  load("player", "assets/player.png");
+  return PICS;
+}
+const ready = (i) => i && i.complete && i.naturalWidth > 0;
+
+// Each level's colour, from Charlie's egg drawing, for its animal.
+export const LEVEL_COLOURS = ["#3a3a3a", "#b6e03a", "#2550b8", "#c0303a", "#2f8a3a",
+  "#e6a6d8", "#d8c040", "#b48ad8", "#a8786a", "#1c1c1c"];
 
 const INK = "#2a2238";
 
@@ -45,19 +59,27 @@ export function drawField(ctx, left, width) {
   ellipse(ctx, NEST.x, NEST.y - 6, 62, 32, "#8a5a2b");
 }
 
-// An egg; `wobble` shakes it when it's about to hatch.
-export function drawEgg(ctx, x, y, scale = 1, wobble = 0) {
+// An egg of `level` (Charlie's drawing), feet at (x, y); `wobble` shakes
+// it when it's about to hatch. Higher levels are drawn a bit bigger.
+export function drawEgg(ctx, x, y, level = 1, scale = 1, wobble = 0) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(Math.sin(wobble) * 0.25 * Math.min(1, wobble));
-  ctx.scale(scale, scale);
-  ellipse(ctx, 0, -26, 22, 28, "#fff6dc", INK);
-  circle(ctx, -7, -36, 5, "#ffffff");
+  const pic = PICS[`egg${level}`];
+  const h = (88 + level * 5) * scale;
+  if (ready(pic)) {
+    const w = (h * pic.naturalWidth) / pic.naturalHeight;
+    ctx.drawImage(pic, -w / 2, -h, w, h);
+  } else {
+    ctx.scale(scale, scale);
+    ellipse(ctx, 0, -26, 22, 28, "#fff6dc", INK);
+  }
   ctx.restore();
 }
 
-// A chicken: x, y where its feet are; `big` 1 for a grown-up, 0.6 a chick.
-export function drawChicken(ctx, x, y, facing, big = 1, hop = 0) {
+// A chicken: x, y where its feet are; `big` 1 for a grown-up, 0.6 a chick;
+// `colour` its feathers (its egg level's colour).
+export function drawChicken(ctx, x, y, facing, big = 1, hop = 0, colour = "#ffffff") {
   shadow(ctx, x, y, 40 * big);
   ctx.save();
   ctx.translate(x, y - Math.abs(Math.sin(hop)) * 14);
@@ -65,25 +87,27 @@ export function drawChicken(ctx, x, y, facing, big = 1, hop = 0) {
   ctx.lineWidth = 5;
   ctx.strokeStyle = "#e08a1e";
   ctx.beginPath(); ctx.moveTo(-10, -20); ctx.lineTo(-12, 0); ctx.moveTo(10, -20); ctx.lineTo(12, 0); ctx.stroke();
-  ellipse(ctx, 0, -50, 44, 36, big < 1 ? "#ffe066" : "#ffffff", INK);
-  circle(ctx, 26, -88, 22, big < 1 ? "#ffe066" : "#ffffff", INK);
+  ellipse(ctx, 0, -50, 44, 36, colour, INK);
+  circle(ctx, 26, -88, 22, colour, INK);
   if (big >= 1) {
     circle(ctx, 22, -112, 8, "#e23b3b");
     circle(ctx, 32, -110, 8, "#e23b3b");
   }
   ctx.fillStyle = "#f0a020";
   ctx.beginPath(); ctx.moveTo(44, -92); ctx.lineTo(62, -86); ctx.lineTo(44, -80); ctx.closePath(); ctx.fill();
-  circle(ctx, 32, -92, 4.5, INK);
+  circle(ctx, 32, -92, 6, "#ffffff");
+  circle(ctx, 33, -92, 3.5, INK);
   ctx.restore();
 }
 
 // An animal out in the field, with its egg under it when it has one and a
 // big "!" when it's just been robbed.
 export function drawAnimal(ctx, a, now) {
-  if (a.state === "sit" && a.egg) drawEgg(ctx, a.home.x + 46, a.home.y + 6, 0.9);
   const chasing = a.state === "chase" || a.state === "return";
   drawChicken(ctx, a.x, a.y, a.state === "return" ? Math.sign(a.home.x - a.x) || 1 : -1, 1,
-    chasing ? now * 18 : a.state === "startled" ? now * 30 : 0);
+    chasing ? now * 18 : a.state === "startled" ? now * 30 : 0, LEVEL_COLOURS[a.level - 1]);
+  // Its egg, in front of it, easy to see.
+  if (a.state === "sit" && a.egg) { const e = eggSpot(a); drawEgg(ctx, e.x, e.y, a.level); }
   if (a.state === "startled" || a.state === "chase") {
     ctx.fillStyle = "#e23b3b";
     ctx.font = "bold 64px ui-rounded, system-ui, sans-serif";
@@ -93,21 +117,60 @@ export function drawAnimal(ctx, a, now) {
   }
 }
 
-// You: a round kid in a red top. Carrying an egg, it's held up high.
+// You: Charlie's drawing, bobbing as you run. Carrying an egg, it's held
+// up high.
+export const PLAYER_HEIGHT = 190;
 export function drawPlayer(ctx, p, now, moving) {
   shadow(ctx, p.x, p.y, 38);
   ctx.save();
-  ctx.translate(p.x, p.y);
-  const swing = moving ? Math.sin(now * 14) * 10 : 0;
-  ctx.fillStyle = "#3a3f63";
-  ctx.fillRect(-18 - swing, -50, 14, 50);
-  ctx.fillRect(4 + swing, -50, 14, 50);
-  ellipse(ctx, 0, -86, 30, 42, "#e8453c", INK);
-  circle(ctx, 0, -150, 30, "#f5c9a0", INK);
-  circle(ctx, 10 * p.facing, -154, 4.5, INK);
-  circle(ctx, -6 * p.facing + 0, -154, 4.5, INK);
+  ctx.translate(p.x, p.y - (moving ? Math.abs(Math.sin(now * 12)) * 10 : 0));
+  ctx.scale(p.facing, 1);
+  const pic = PICS.player;
+  if (ready(pic)) {
+    const w = (PLAYER_HEIGHT * pic.naturalWidth) / pic.naturalHeight;
+    ctx.drawImage(pic, -w / 2, -PLAYER_HEIGHT, w, PLAYER_HEIGHT);
+  } else {
+    ellipse(ctx, 0, -86, 30, 42, "#c8e83a", INK);
+    circle(ctx, 0, -150, 30, "#c8e83a", INK);
+  }
   ctx.restore();
-  if (p.carrying) drawEgg(ctx, p.x, p.y - 180, 1);
+  if (p.carrying) drawEgg(ctx, p.x, p.y - PLAYER_HEIGHT - 10, p.carrying);
+}
+
+// The treadmill: a belt that rolls, with a light for every level it has
+// grown, and the coins the next level costs.
+export function drawTreadmill(ctx, level, price, now, running) {
+  const t = TREADMILL;
+  const grow = 1 + level * 0.03;
+  ctx.save();
+  ctx.translate(t.x + t.w / 2, t.y + t.h / 2);
+  ctx.scale(grow, grow);
+  ctx.translate(-t.w / 2, -t.h / 2);
+  ctx.fillStyle = "#5c6270";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.roundRect(0, 0, t.w, t.h, 18); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#2f333d";
+  ctx.fillRect(16, 26, t.w - 32, t.h - 52);
+  // The belt's stripes roll while you stand on it.
+  ctx.fillStyle = "#4a505c";
+  const shift = running ? (now * 120) % 30 : 0;
+  for (let x = 16 - 30 + shift; x < t.w - 16; x += 30) ctx.fillRect(Math.max(16, x), 26, 12, t.h - 52);
+  for (let i = 0; i < MAX_TREADMILL; i++) {
+    circle(ctx, 22 + i * ((t.w - 44) / (MAX_TREADMILL - 1)), 12, 7, i < level ? "#ffd02e" : "#7a808c");
+  }
+  ctx.restore();
+  if (price !== null) {
+    drawCoin(ctx, t.x + t.w / 2 - 30, t.y + t.h + 40, 18);
+    ctx.font = "bold 34px ui-rounded, system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = "#261a40";
+    ctx.strokeText(String(price), t.x + t.w / 2 - 5, t.y + t.h + 42);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(String(price), t.x + t.w / 2 - 5, t.y + t.h + 42);
+  }
 }
 
 // A coin, and the coin counter's picture.

@@ -45,10 +45,10 @@ test("the whole loop: grab an egg, run home, it hatches, coins come", async () =
   const page = await start();
   const g = page.game;
   g.animals.forEach((a) => (a.timer = R.SETTLE));
-  g.player.x = g.animals[0].home.x;
-  g.player.y = g.animals[0].home.y;
+  g.player.x = R.eggSpot(g.animals[0]).x;
+  g.player.y = R.eggSpot(g.animals[0]).y;
   page.gameTick(1 / 60);
-  assert.eq(g.player.carrying, "chicken");
+  assert.eq(g.player.carrying, 1);
   key(page, "keydown", "ArrowLeft");
   run(page, 3);
   key(page, "keyup", "ArrowLeft");
@@ -61,4 +61,13 @@ test("the whole loop: grab an egg, run home, it hatches, coins come", async () =
 test("a house button goes back to Charlie's games", async () => {
   const page = await start();
   assert.eq(page.document.getElementById("home").href, new URL("../../", location.href).href);
+});
+
+test("Charlie's ten eggs and his character load", async () => {
+  const page = await start();
+  const pics = page.pictures;
+  for (const name of [...Array.from({ length: 10 }, (_, i) => `egg${i + 1}`), "player"]) {
+    await until(() => pics[name].complete, name);
+    assert.gt(pics[name].naturalWidth, 50, name);
+  }
 });

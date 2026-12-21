@@ -1,31 +1,56 @@
 // Charlie's egg game, the rules as pure data and maths (no page, no
 // timers). Charlie: "You steal the eggs from the animals, and then you
-// hatch them ... the animals give you money." The animal "chases you to
-// your green line. If you pass the green line, the animal must stop and it
-// should go back to the place you stole it from."
+// hatch them ... the animals give you money. The more money you get, the
+// more bigger your [treadmill] gets. The more bigger your [treadmill] gets,
+// the more speed you can get. The more speed you can get, the more rare
+// animals eggs you can steal from." The animal "chases you to your green
+// line. If you pass the green line, the animal must stop and it should go
+// back to the place you stole it from." And: "each egg, the animals get
+// faster, and the more faster you get, the more faster animals you can get."
 //
 // A field seen from above, in world units. Your base is on the left,
-// behind the green line: a nest where eggs hatch and a pen for your
-// animals. The animals sit on their eggs out in the field.
+// behind the green line: a nest where eggs hatch, a treadmill, and a pen
+// for your animals. Out in the field sit ten animals on ten eggs: Charlie's
+// ten egg levels, the higher the level the further away and the faster
+// its animal.
 
-export const WORLD = { w: 2400, h: 900 };
-export const WALK = { x: 60, y: 130, w: 2280, h: 700 };
+export const WORLD = { w: 4400, h: 900 };
+export const WALK = { x: 60, y: 130, w: WORLD.w - 120, h: 700 };
 // Cross this (going left) and you're home.
 export const GREEN_LINE = 520;
-export const NEST = { x: 260, y: 300 };
-export const PEN = { x: 90, y: 480, w: 380, h: 330 };
-export const START = { x: 360, y: 470 };
+export const NEST = { x: 170, y: 260 };
+export const TREADMILL = { x: 280, y: 190, w: 200, h: 130 };
+export const PEN = { x: 70, y: 470, w: 410, h: 360 };
+export const START = { x: 400, y: 420 };
 
-// World units per second. Chickens are a bit slower than you (Claude's
-// pick: Charlie is 5; rarer animals will be faster).
+// Your speed: this, plus a bit for every treadmill level.
 export const PLAYER_SPEED = 330;
-export const KINDS = {
-  chicken: { speed: 250, coin: 1 },
-};
+export const TREAD_STEP = 45;
+export const MAX_TREADMILL = 10;
+// What the next treadmill level costs, in coins (Claude's numbers, to tune).
+export const TREAD_PRICES = [10, 25, 50, 90, 150, 240, 360, 520, 750, 1000];
+// Seconds between treadmill upgrades while you stand on it.
+export const TREAD_WAIT = 1.2;
+
+// Charlie's ten egg levels. Each level's animal is faster (Charlie), sits
+// further out, and once hatched makes more coins (Claude's numbers).
+// Level 1 is slower than you; from level 3 you need the treadmill.
+export const LEVELS = Array.from({ length: 10 }, (_, i) => ({
+  level: i + 1,
+  speed: 250 + i * 50,
+  coin: (i + 1) * (i + 1),
+  x: 1000 + i * 340,
+  y: i % 2 ? 640 : 300,
+}));
+export const levelOf = (n) => LEVELS[n - 1];
+
 // Seconds the animal jumps in surprise before it chases: time to get away.
 export const STARTLE = 0.6;
-// Walk this close to an egg and you pick it up.
+// Walk this close to an egg and you pick it up. The egg sits in front of
+// its animal (drawn there, big and easy to see).
 export const GRAB = 70;
+export const EGG_OFFSET = { x: -75, y: 22 };
+export const eggSpot = (a) => ({ x: a.home.x + EGG_OFFSET.x, y: a.home.y + EGG_OFFSET.y });
 // The animal catches you this close, and takes its egg back (Claude's pick).
 export const CATCH = 45;
 // Seconds an animal sits before its egg can be taken (again): without it,
@@ -35,7 +60,7 @@ export const SETTLE = 1.0;
 export const REGROW = 4;
 // Seconds for an egg in the nest to hatch.
 export const HATCH = 3;
-// Each animal you own drops a coin this often.
+// Each animal you own drops coins this often.
 export const COIN_EVERY = 2;
 
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -45,30 +70,29 @@ const toward = (from, to, most) => {
 };
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const atHome = (p) => p.x < GREEN_LINE;
+export const onTreadmill = (p) =>
+  p.x >= TREADMILL.x && p.x <= TREADMILL.x + TREADMILL.w && p.y >= TREADMILL.y && p.y <= TREADMILL.y + TREADMILL.h;
+export const playerSpeed = (g) => PLAYER_SPEED + g.treadmill * TREAD_STEP;
+export const nextPrice = (g) => (g.treadmill < MAX_TREADMILL ? TREAD_PRICES[g.treadmill] : null);
 
 // Where your nth animal sits in the pen: a tidy grid, so they never stack.
 export function penSpot(n) {
   const cols = 4, gap = 90;
-  return { x: PEN.x + 50 + (n % cols) * gap, y: PEN.y + 50 + (Math.floor(n / cols) % 4) * 80 };
-}
-
-// The animals out in the field, each sitting on its egg.
-export function startAnimals() {
-  return [
-    { x: 900, y: 300 }, { x: 1250, y: 620 }, { x: 1650, y: 360 }, { x: 2050, y: 640 },
-  ].map((home, i) => ({
-    id: i, kind: "chicken", home, x: home.x, y: home.y,
-    state: "sit", egg: true, timer: 0,
-  }));
+  return { x: PEN.x + 60 + (n % cols) * gap, y: PEN.y + 60 + (Math.floor(n / cols) % 4) * 80 };
 }
 
 export function newGame() {
   return {
     player: { x: START.x, y: START.y, facing: 1, carrying: null },
-    animals: startAnimals(),
-    nest: [],      // eggs hatching: { kind, t }
-    pets: [],      // your animals: { kind, t }
+    animals: LEVELS.map((L) => ({
+      id: L.level, level: L.level, home: { x: L.x, y: L.y }, x: L.x, y: L.y,
+      state: "sit", egg: true, timer: SETTLE,
+    })),
+    nest: [],      // eggs hatching: { level, t }
+    pets: [],      // your animals: { level, t }
     coins: 0,
+    treadmill: 0,  // how many times it's grown
+    treadWait: 0,
   };
 }
 
@@ -79,19 +103,20 @@ export function step(g, dir, dt) {
   const p = g.player;
   const len = Math.hypot(dir.x, dir.y);
   const d = len > 1 ? { x: dir.x / len, y: dir.y / len } : dir;
-  p.x = clamp(p.x + d.x * PLAYER_SPEED * dt, WALK.x, WALK.x + WALK.w);
-  p.y = clamp(p.y + d.y * PLAYER_SPEED * dt, WALK.y, WALK.y + WALK.h);
+  const speed = playerSpeed(g);
+  p.x = clamp(p.x + d.x * speed * dt, WALK.x, WALK.x + WALK.w);
+  p.y = clamp(p.y + d.y * speed * dt, WALK.y, WALK.y + WALK.h);
   if (d.x > 0.1) p.facing = 1;
   if (d.x < -0.1) p.facing = -1;
 
   for (const a of g.animals) {
     a.timer += dt;
-    const speed = KINDS[a.kind].speed;
+    const aspeed = levelOf(a.level).speed;
     if (a.state === "sit") {
       if (!a.egg && a.timer >= REGROW) { a.egg = true; events.push({ t: "regrow", id: a.id }); }
-      if (a.egg && a.timer >= SETTLE && !p.carrying && dist(p, a.home) <= GRAB && !atHome(p)) {
+      if (a.egg && a.timer >= SETTLE && !p.carrying && dist(p, eggSpot(a)) <= GRAB && !atHome(p)) {
         a.egg = false;
-        p.carrying = a.kind;
+        p.carrying = a.level;
         a.state = "startled";
         a.timer = 0;
         events.push({ t: "grab", id: a.id });
@@ -102,7 +127,7 @@ export function step(g, dir, dt) {
       if (atHome(p) || !p.carrying) {
         a.state = "return";
       } else {
-        const next = toward(a, p, speed * dt);
+        const next = toward(a, p, aspeed * dt);
         a.x = Math.max(GREEN_LINE, next.x);   // it never crosses the green line
         a.y = next.y;
         if (dist(a, p) <= CATCH) {
@@ -114,7 +139,7 @@ export function step(g, dir, dt) {
         }
       }
     } else if (a.state === "return") {
-      const next = toward(a, a.home, speed * dt);
+      const next = toward(a, a.home, aspeed * dt);
       a.x = next.x;
       a.y = next.y;
       if (a.x === a.home.x && a.y === a.home.y) { a.state = "sit"; a.timer = 0; }
@@ -123,26 +148,36 @@ export function step(g, dir, dt) {
 
   // Home with an egg: into the nest it goes.
   if (p.carrying && atHome(p)) {
-    g.nest.push({ kind: p.carrying, t: 0 });
+    g.nest.push({ level: p.carrying, t: 0 });
     p.carrying = null;
     events.push({ t: "nest" });
   }
   for (const e of g.nest) e.t += dt;
   for (const e of g.nest.filter((e) => e.t >= HATCH)) {
-    g.pets.push({ kind: e.kind, t: 0 });
+    g.pets.push({ level: e.level, t: 0 });
     events.push({ t: "hatch", n: g.pets.length - 1 });
   }
   g.nest = g.nest.filter((e) => e.t < HATCH);
 
-  // Every animal you own drops a coin now and then.
+  // Every animal you own drops coins now and then.
   g.pets.forEach((pet, n) => {
     pet.t += dt;
     while (pet.t >= COIN_EVERY) {
       pet.t -= COIN_EVERY;
-      g.coins += KINDS[pet.kind].coin;
+      g.coins += levelOf(pet.level).coin;
       events.push({ t: "coin", n });
     }
   });
+
+  // Stand on the treadmill with enough coins: it grows, and you get faster.
+  g.treadWait = Math.max(0, g.treadWait - dt);
+  const price = nextPrice(g);
+  if (price !== null && onTreadmill(p) && g.coins >= price && g.treadWait === 0) {
+    g.coins -= price;
+    g.treadmill += 1;
+    g.treadWait = TREAD_WAIT;
+    events.push({ t: "treadmill", level: g.treadmill });
+  }
   return events;
 }
 

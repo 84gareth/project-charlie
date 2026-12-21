@@ -37,6 +37,24 @@ Charlie: if the chicken catches you, it takes its egg back; chickens are a
 bit slower than you; walking into your base puts the egg in the nest.
 Shapes for pictures until Charlie draws them.
 
+## Charlie's ten egg levels and his character (2026-12-21)
+- **Ten egg levels**, drawn by Charlie (`drawings/egg_levels.jpg`), level 1
+  to 10, top row then bottom row: black scribble, lime, blue, red, green,
+  pink, yellow, purple, brown, and a big black one.
+- "each egg, the animals get faster, and the more faster you get, the more
+  faster animals you can get."
+- **You**: Charlie's drawing of a yellow-green girl (`drawings/egg_player.jpg`).
+
+## Version 0.2 (Claude's numbers, to tune with Charlie)
+- One animal per level sits out in the field, further out each level; its
+  animal is the chicken shape in its egg's colour until Charlie draws them.
+- Animal speed 250 for level 1, +50 each level (700 at level 10). You run
+  330, +45 for each treadmill level (780 at 10). Level 1 and 2 you can
+  outrun; from level 3 you need the treadmill.
+- Stand on the treadmill with enough coins and it grows a level: 10, 25,
+  50, 90, 150, 240, 360, 520, 750, 1000 coins. Lights show its level and a
+  coin with the next price sits under it.
+- A hatched animal makes (level x level) coins every 2 seconds.
+
 ## Still to ask Charlie
-- Which animals, and which are rare.
-- What the treadmill looks like, and how it makes you faster.
+- What animal is in each egg (and their drawings).

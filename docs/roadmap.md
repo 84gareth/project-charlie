@@ -120,5 +120,7 @@ playable (Gareth's choice).
    line, then go home
 2. ✅ A tiny first version: steal an egg, hatch it, an animal makes money
    (v0.1.0)
-3. The treadmill, speed, and rarer animals further away
+3. ✅ Charlie's ten egg levels, faster animals further out, the treadmill
+   and his character (v0.2.0)
+4. Charlie's animals: what hatches from each egg, in his drawings
 - Gate: Charlie plays it and says whether it's fun

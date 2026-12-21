@@ -318,14 +318,17 @@ so, kindly.
   `sips --cropOffset 0 0` crops from the centre.
 
 ## Current status
-Updated 2026-12-21 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.1.0).
+Updated 2026-12-21 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.2.0).
 - **Charlie's egg game started (2026-12-21), the current focus**; the street
   game's Phase 4 is paused (Gareth). v0.1.0: four chickens on eggs, grab one,
   the chicken jumps then chases, cross the green line and it goes home and
   its egg regrows, eggs hatch into chicks in your pen, chicks drop coins.
   Claude's picks to check with Charlie: caught means it takes its egg back;
-  chickens are slower than you. Next: the treadmill, faster you, rarer
-  animals further away (and Charlie's drawings of the animals).
+  chickens are slower than you. v0.2.0: Charlie's ten egg levels (one
+  animal each, faster and further out), the treadmill (coins make you
+  faster), and his character; pictures made by `egg/assets/eggs/make.sh`.
+  Phone photos may load sideways in Godot (`tools/image-fix/rotate.gd`).
+  Next: what animal hatches from each egg, in Charlie's drawings.
 - **Two games and a home page (2026-10-30):** the street game moved into
   `street/`; Charlie's Traitors (a copy of Sam's game, placeholder
   pictures) is in `traitors/`; the home page picks between them. Waiting on

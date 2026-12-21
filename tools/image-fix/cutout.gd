@@ -19,6 +19,8 @@ extends SceneTree
 # erase= paints a polygon (photo pixels) with plain paper first: for the
 # tablecloth showing in a corner of the photo.
 var HEIGHT := 400
+## "faint=0.1": keep (and strengthen) very light crayon more colourful than this.
+var FAINT := 1.0
 const PAPER := Color(0.97, 0.96, 0.93)
 var GROW := 9
 
@@ -123,6 +125,8 @@ func _initialize() -> void:
 			erase_polygon(img, extra.substr(6))
 		elif extra.begins_with("grow="):
 			GROW = int(extra.substr(5))
+		elif extra.begins_with("faint="):
+			FAINT = float(extra.substr(6))
 		elif extra.begins_with("sat="):
 			SATURATION = float(extra.substr(4))
 	var w := img.get_width()
@@ -158,6 +162,13 @@ func _initialize() -> void:
 				var c := img.get_pixel(x, y)
 				var keep := maxf(smoothstep(0.55, 0.35, c.get_luminance()),
 						smoothstep(0.04, 0.12, c.s * c.v))
+				if FAINT < 1.0:
+					# Very light crayon: anything more colourful than the paper
+					# (saturation above FAINT) is kept, its colour made stronger.
+					var crayon := smoothstep(FAINT, FAINT + 0.08, c.s)
+					if crayon > 0.0:
+						c = Color.from_hsv(c.h, minf(1.0, c.s * 2.0), c.v * 0.92, c.a)
+					keep = maxf(keep, crayon)
 				img.set_pixel(x, y, PAPER.lerp(c, keep))
 	var box := img.get_used_rect()
 	var out := img.get_region(box)
