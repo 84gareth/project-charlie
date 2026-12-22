@@ -150,10 +150,13 @@ function escape(n, runLevel) {
   return R.atHome(g.player);
 }
 
-test("without training, the fast animals catch you", () => {
-  assert.ok(escape(1, 0), "level 1: you get away");
-  assert.notOk(escape(5, 0), "level 5: caught");
-  assert.notOk(escape(10, 0), "level 10: caught");
+test("each egg needs two more run levels than the one before (Charlie)", () => {
+  for (let n = 1; n <= 10; n++) {
+    const need = R.RUN_LEVEL_NEEDED(n);
+    assert.ok(escape(n, need), `level ${n}: run level ${need} gets you home`);
+    if (need > 0) assert.notOk(escape(n, need - 1), `level ${n}: run level ${need - 1} gets you caught`);
+  }
+  assert.ok(R.RUN_LEVEL_NEEDED(10) <= R.MAX_RUN_LEVEL, "you can train enough for the top egg");
 });
 
 test("the more you train, the faster you are, and the faster animals you can rob", () => {

@@ -69,6 +69,12 @@ Shapes for pictures until Charlie draws them.
   level trains you 50% quicker (6 s a run level on the smallest). Your run
   level shows as a lightning bolt under your coins. (Before this, coins
   alone made you faster.)
+- "The higher level animals should be faster so you need to level up to
+  beat them": each egg level needs 2 more run levels than the last to get
+  home safe (0 for level 1 up to 18 for level 10, of 20). Animal speeds
+  300, 555, 565, 600, 645, 690, 740, 790, 845, 895, found by searching the
+  real rules; the jump after level 1 is because level 1's egg is close to
+  home.
 
 ## Still to ask Charlie
 - What animal is in each egg (and their drawings).

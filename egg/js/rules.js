@@ -49,12 +49,18 @@ export const TREAD_PRICES = [10, 25, 50, 90, 150, 240, 360, 520, 750, 1000];
 // Seconds between treadmill upgrades while you stand on it.
 export const TREAD_WAIT = 1.2;
 
-// Charlie's ten egg levels. Each level's animal is faster (Charlie), sits
-// further out, and once hatched makes more coins (Claude's numbers).
-// Level 1 is slower than you; from level 3 you need to train first.
+// Charlie's ten egg levels. Each level's animal is faster, so "you need to
+// level up to beat them" (Charlie): measured so that egg level n needs run
+// level 2(n-1) to get home safe, running straight back (0, 2, 4 ... 18 of
+// 20). Speeds found by a search over the real rules (2026-12-22): each is
+// the middle of the range that needs exactly that many run levels, except
+// level 1, kept slow so the first chicken is easy. Retune with
+// RUN_LEVEL_NEEDED and the test "each egg needs two more run levels".
+export const SPEEDS = [300, 555, 565, 600, 645, 690, 740, 790, 845, 895];
+export const RUN_LEVEL_NEEDED = (n) => 2 * (n - 1);
 export const LEVELS = Array.from({ length: 10 }, (_, i) => ({
   level: i + 1,
-  speed: 250 + i * 50,
+  speed: SPEEDS[i],
   coin: (i + 1) * (i + 1),
   x: 1000 + i * 340,
   y: i % 2 ? 640 : 300,

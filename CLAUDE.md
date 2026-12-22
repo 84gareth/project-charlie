@@ -318,7 +318,7 @@ so, kindly.
   `sips --cropOffset 0 0` crops from the centre.
 
 ## Current status
-Updated 2026-12-21 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.4.0).
+Updated 2026-12-21 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.5.0).
 - **Charlie's egg game started (2026-12-21), the current focus**; the street
   game's Phase 4 is paused (Gareth). v0.1.0: four chickens on eggs, grab one,
   the chicken jumps then chases, cross the green line and it goes home and
@@ -331,7 +331,8 @@ Updated 2026-12-21 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.4.0).
   v0.3.0: you run on the spot on the treadmill (its belt carries you
   back); the nest is a hatching tile. v0.4.0: running on the treadmill
   trains you up (run levels make you faster; a bigger treadmill, bought
-  with coins, trains you quicker). Next: what animal hatches from each
+  with coins, trains you quicker). v0.5.0: each egg level needs 2 more
+  run levels than the last (`SPEEDS`, `RUN_LEVEL_NEEDED` in rules.js). Next: what animal hatches from each
   egg, in Charlie's drawings.
 - **Two games and a home page (2026-10-30):** the street game moved into
   `street/`; Charlie's Traitors (a copy of Sam's game, placeholder
