@@ -8,7 +8,7 @@ const run = (g, dir, seconds) => {
   for (let t = 0; t < seconds; t += 1 / 60) all.push(...R.step(g, dir, 1 / 60));
   return all;
 };
-const LEFT = { x: -1, y: 0 }, STILL = { x: 0, y: 0 };
+const LEFT = { x: -1, y: 0 }, RIGHT = { x: 1, y: 0 }, DOWN = { x: 0, y: 1 }, STILL = { x: 0, y: 0 };
 
 // A game with the player standing on the first chicken's egg.
 function onEgg() {
@@ -167,20 +167,20 @@ test("the more treadmill, the faster you are, and the faster animals you can rob
   }
 });
 
-test("stand on the treadmill with enough coins and it grows", () => {
+test("run on the treadmill with enough coins and it grows", () => {
   const g = R.newGame();
   g.player.x = R.TREADMILL.x + 50; g.player.y = R.TREADMILL.y + 50;
   g.coins = R.TREAD_PRICES[0] - 1;
-  run(g, STILL, 0.1);
+  run(g, RIGHT, 0.1);
   assert.eq(g.treadmill, 0, "not enough coins");
   g.coins = R.TREAD_PRICES[0] + R.TREAD_PRICES[1];
-  const ev = R.step(g, STILL, 1 / 60);
+  const ev = R.step(g, RIGHT, 1 / 60);
   assert.eq(g.treadmill, 1);
   assert.eq(g.coins, R.TREAD_PRICES[1], "it cost its price");
   assert.ok(ev.some((e) => e.t === "treadmill"));
-  R.step(g, STILL, 1 / 60);
+  R.step(g, RIGHT, 1 / 60);
   assert.eq(g.treadmill, 1, "a short wait before the next one");
-  run(g, STILL, R.TREAD_WAIT + 0.05);
+  run(g, RIGHT, R.TREAD_WAIT + 0.05);
   assert.eq(g.treadmill, 2);
 });
 
@@ -196,7 +196,7 @@ test("the treadmill stops growing at its biggest", () => {
   g.treadmill = R.MAX_TREADMILL;
   g.coins = 99999;
   g.player.x = R.TREADMILL.x + 50; g.player.y = R.TREADMILL.y + 50;
-  run(g, STILL, 3);
+  run(g, RIGHT, 3);
   assert.eq([g.treadmill, g.coins], [R.MAX_TREADMILL, 99999]);
   assert.eq(R.nextPrice(g), null);
 });
@@ -208,8 +208,61 @@ test("a hatched animal makes its level's coins", () => {
   assert.eq(g.coins, R.levelOf(7).coin);
 });
 
-test("the nest, treadmill and pen are all in your base and don't overlap", () => {
-  for (const r of [R.TREADMILL, R.PEN]) assert.ok(r.x + r.w < R.GREEN_LINE);
+test("the hatching tile, treadmill and pen are all in your base and don't overlap", () => {
+  for (const r of [R.TILE, R.TREADMILL, R.PEN]) assert.ok(r.x + r.w < R.GREEN_LINE);
   assert.ok(R.TREADMILL.y + R.TREADMILL.h < R.PEN.y);
+  assert.ok(R.TILE.y + R.TILE.h < R.PEN.y);
+  assert.ok(R.TILE.x + R.TILE.w < R.TREADMILL.x, "the tile is beside the treadmill");
   assert.ok(!R.onTreadmill(R.START), "you don't start on it");
+});
+
+// ─── Running on the spot (Charlie: "like a real treadmill") ───────────────
+
+function onBelt(treadmill = 0) {
+  const g = R.newGame();
+  g.treadmill = treadmill;
+  g.player.x = R.TREADMILL.x + R.TREADMILL.w / 2;
+  g.player.y = R.TREADMILL.y + R.TREADMILL.h / 2;
+  return g;
+}
+
+test("run forwards on the treadmill and you stay on the spot", () => {
+  for (const t of [0, 5]) {
+    const g = onBelt(t);
+    const x = g.player.x;
+    run(g, RIGHT, 3);
+    assert.near(g.player.x, x, 1e-6, `treadmill level ${t}`);
+    assert.ok(R.onTreadmill(g.player));
+  }
+});
+
+test("stop running and the belt carries you off the back", () => {
+  const g = onBelt();
+  run(g, STILL, 1);
+  assert.notOk(R.onTreadmill(g.player));
+  assert.lt(g.player.x, R.TREADMILL.x, "off the back end");
+});
+
+test("step down to hop off the side", () => {
+  const g = onBelt();
+  run(g, DOWN, 0.5);
+  assert.notOk(R.onTreadmill(g.player));
+  assert.gt(g.player.y, R.TREADMILL.y + R.TREADMILL.h);
+});
+
+test("off the treadmill, you walk normally", () => {
+  const g = R.newGame();
+  const x = g.player.x;
+  run(g, RIGHT, 0.5);
+  assert.near(g.player.x - x, R.PLAYER_SPEED * 0.5, 10);
+});
+
+test("eggs waiting to hatch each get their own place on the tile", () => {
+  const spots = new Set();
+  for (let i = 0; i < 8; i++) {
+    const s = R.tileSpot(i);
+    assert.ok(s.x > R.TILE.x && s.x < R.TILE.x + R.TILE.w && s.y > R.TILE.y && s.y <= R.TILE.y + R.TILE.h, `${i} on the tile`);
+    spots.add(JSON.stringify(s));
+  }
+  assert.eq(spots.size, 8);
 });

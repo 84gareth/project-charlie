@@ -1,6 +1,6 @@
 // Drawing the egg game on a canvas, in world units. Charlie's drawings
 // where he's done them (you, and his ten eggs); simple shapes for the rest.
-import { WORLD, GREEN_LINE, NEST, PEN, STARTLE, TREADMILL, MAX_TREADMILL, eggSpot } from "./rules.js";
+import { WORLD, GREEN_LINE, TILE, PEN, STARTLE, TREADMILL, MAX_TREADMILL, eggSpot } from "./rules.js";
 
 // Charlie's pictures: egg1.png to egg10.png, and you.
 const PICS = {};
@@ -34,8 +34,8 @@ function ellipse(ctx, x, y, rx, ry, fill, stroke) {
 }
 const shadow = (ctx, x, y, r) => ellipse(ctx, x, y, r, r * 0.35, "rgba(0,0,0,0.2)");
 
-// The field: grass, your base (a lighter patch with a fence), the green
-// line, the nest and the pen.
+// The field: grass, your base (a lighter patch), the green line, the
+// hatching tile and the pen.
 export function drawField(ctx, left, width) {
   ctx.fillStyle = "#7cc96a";
   ctx.fillRect(left, 0, width, WORLD.h);
@@ -54,9 +54,24 @@ export function drawField(ctx, left, width) {
   ctx.strokeStyle = "#a0703c";
   ctx.lineWidth = 10;
   ctx.strokeRect(PEN.x, PEN.y, PEN.w, PEN.h);
-  // The nest.
-  ellipse(ctx, NEST.x, NEST.y, 90, 55, "#b98545", INK);
-  ellipse(ctx, NEST.x, NEST.y - 6, 62, 32, "#8a5a2b");
+  // The hatching tile: a big chequered square, warm in the middle.
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(TILE.x, TILE.y, TILE.w, TILE.h, 16);
+  ctx.clip();
+  const cell = TILE.w / 5;
+  for (let r = 0; r < Math.ceil(TILE.h / cell); r++) {
+    for (let c = 0; c < 5; c++) {
+      ctx.fillStyle = (r + c) % 2 ? "#ffd98a" : "#ffb85c";
+      ctx.fillRect(TILE.x + c * cell, TILE.y + r * cell, cell, cell);
+    }
+  }
+  ctx.restore();
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = INK;
+  ctx.beginPath();
+  ctx.roundRect(TILE.x, TILE.y, TILE.w, TILE.h, 16);
+  ctx.stroke();
 }
 
 // An egg of `level` (Charlie's drawing), feet at (x, y); `wobble` shakes
@@ -137,9 +152,9 @@ export function drawPlayer(ctx, p, now, moving) {
   if (p.carrying) drawEgg(ctx, p.x, p.y - PLAYER_HEIGHT - 10, p.carrying);
 }
 
-// The treadmill: a belt that rolls, with a light for every level it has
-// grown, and the coins the next level costs.
-export function drawTreadmill(ctx, level, price, now, running) {
+// The treadmill: a belt that always rolls, with a light for every level
+// it has grown, and the coins the next level costs.
+export function drawTreadmill(ctx, level, price, now) {
   const t = TREADMILL;
   const grow = 1 + level * 0.03;
   ctx.save();
@@ -152,9 +167,9 @@ export function drawTreadmill(ctx, level, price, now, running) {
   ctx.beginPath(); ctx.roundRect(0, 0, t.w, t.h, 18); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#2f333d";
   ctx.fillRect(16, 26, t.w - 32, t.h - 52);
-  // The belt's stripes roll while you stand on it.
+  // The belt's stripes roll backwards all the time, like a real treadmill.
   ctx.fillStyle = "#4a505c";
-  const shift = running ? (now * 120) % 30 : 0;
+  const shift = 30 - ((now * 140) % 30);
   for (let x = 16 - 30 + shift; x < t.w - 16; x += 30) ctx.fillRect(Math.max(16, x), 26, 12, t.h - 52);
   for (let i = 0; i < MAX_TREADMILL; i++) {
     circle(ctx, 22 + i * ((t.w - 44) / (MAX_TREADMILL - 1)), 12, 7, i < level ? "#ffd02e" : "#7a808c");

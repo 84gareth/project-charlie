@@ -9,7 +9,7 @@
 // faster, and the more faster you get, the more faster animals you can get."
 //
 // A field seen from above, in world units. Your base is on the left,
-// behind the green line: a nest where eggs hatch, a treadmill, and a pen
+// behind the green line: a tile where eggs hatch, a treadmill, and a pen
 // for your animals. Out in the field sit ten animals on ten eggs: Charlie's
 // ten egg levels, the higher the level the further away and the faster
 // its animal.
@@ -18,11 +18,19 @@ export const WORLD = { w: 4400, h: 900 };
 export const WALK = { x: 60, y: 130, w: WORLD.w - 120, h: 700 };
 // Cross this (going left) and you're home.
 export const GREEN_LINE = 520;
-export const NEST = { x: 170, y: 260 };
+// Charlie: eggs hatch on a tile (not a nest). Up to 8 eggs sit on it.
+export const TILE = { x: 70, y: 180, w: 190, h: 160 };
+export function tileSpot(i) {
+  return { x: TILE.x + 38 + (i % 4) * 38, y: TILE.y + 70 + (Math.floor(i / 4) % 2) * 62 };
+}
 export const TREADMILL = { x: 280, y: 190, w: 200, h: 130 };
 export const PEN = { x: 70, y: 470, w: 410, h: 360 };
 export const START = { x: 400, y: 420 };
 
+// The treadmill runs all the time, like a real one (Charlie): its belt
+// carries you backwards (to the left) at your own speed. Run forwards and
+// you stay on the spot; stop and it carries you off the back; step up or
+// down to hop off the side.
 // Your speed: this, plus a bit for every treadmill level.
 export const PLAYER_SPEED = 330;
 export const TREAD_STEP = 45;
@@ -104,7 +112,8 @@ export function step(g, dir, dt) {
   const len = Math.hypot(dir.x, dir.y);
   const d = len > 1 ? { x: dir.x / len, y: dir.y / len } : dir;
   const speed = playerSpeed(g);
-  p.x = clamp(p.x + d.x * speed * dt, WALK.x, WALK.x + WALK.w);
+  const belt = onTreadmill(p) ? speed : 0;
+  p.x = clamp(p.x + (d.x * speed - belt) * dt, WALK.x, WALK.x + WALK.w);
   p.y = clamp(p.y + d.y * speed * dt, WALK.y, WALK.y + WALK.h);
   if (d.x > 0.1) p.facing = 1;
   if (d.x < -0.1) p.facing = -1;
@@ -146,7 +155,7 @@ export function step(g, dir, dt) {
     }
   }
 
-  // Home with an egg: into the nest it goes.
+  // Home with an egg: onto the hatching tile it goes.
   if (p.carrying && atHome(p)) {
     g.nest.push({ level: p.carrying, t: 0 });
     p.carrying = null;

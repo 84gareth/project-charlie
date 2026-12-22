@@ -56,5 +56,13 @@ Shapes for pictures until Charlie draws them.
   coin with the next price sits under it.
 - A hatched animal makes (level x level) coins every 2 seconds.
 
+## Charlie's changes (2026-12-22)
+- "Make it so you run on the spot like a real treadmill": the belt always
+  rolls and carries you backwards at your speed; run forwards to stay on
+  the spot, stop and it carries you off the back, step up or down to hop
+  off the side.
+- "Change the nest into a tile where the eggs hatch": a big chequered
+  hatching tile beside the treadmill; eggs wait on it in two rows of four.
+
 ## Still to ask Charlie
 - What animal is in each egg (and their drawings).

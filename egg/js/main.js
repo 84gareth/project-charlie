@@ -50,8 +50,8 @@ function draw() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(dpr * v.scale, 0, 0, dpr * v.scale, -camX * dpr * v.scale, v.top * dpr);
   drawField(ctx, camX, v.width);
-  drawTreadmill(ctx, game.treadmill, R.nextPrice(game), time, moving && R.onTreadmill(game.player));
-  game.nest.forEach((e, i) => drawEgg(ctx, R.NEST.x - 30 + (i % 4) * 22, R.NEST.y + 24, e.level, 0.6, e.t * 6 * (e.t / R.HATCH)));
+  drawTreadmill(ctx, game.treadmill, R.nextPrice(game), time);
+  game.nest.forEach((e, i) => drawEgg(ctx, R.tileSpot(i).x, R.tileSpot(i).y, e.level, 0.55, e.t * 6 * (e.t / R.HATCH)));
   game.pets.forEach((pet, n) => {
     const s = R.penSpot(n);
     drawChicken(ctx, s.x, s.y, n % 2 ? 1 : -1, 0.6, time * 3 + n, LEVEL_COLOURS[pet.level - 1]);
