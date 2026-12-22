@@ -154,7 +154,7 @@ export function drawPlayer(ctx, p, now, moving) {
 
 // The treadmill: a belt that always rolls, with a light for every level
 // it has grown, and the coins the next level costs.
-export function drawTreadmill(ctx, level, price, now) {
+export function drawTreadmill(ctx, level, price, now, training = 0) {
   const t = TREADMILL;
   const grow = 1 + level * 0.03;
   ctx.save();
@@ -175,16 +175,21 @@ export function drawTreadmill(ctx, level, price, now) {
     circle(ctx, 22 + i * ((t.w - 44) / (MAX_TREADMILL - 1)), 12, 7, i < level ? "#ffd02e" : "#7a808c");
   }
   ctx.restore();
+  // The training bar under it: fills as you run, then you level up.
+  ctx.fillStyle = "#2f333d";
+  ctx.beginPath(); ctx.roundRect(t.x, t.y + t.h + 14, t.w, 24, 12); ctx.fill();
+  ctx.fillStyle = "#4fd14f";
+  if (training > 0) { ctx.beginPath(); ctx.roundRect(t.x + 3, t.y + t.h + 17, (t.w - 6) * training, 18, 9); ctx.fill(); }
   if (price !== null) {
-    drawCoin(ctx, t.x + t.w / 2 - 30, t.y + t.h + 40, 18);
+    drawCoin(ctx, t.x + t.w / 2 - 30, t.y + t.h + 66, 18);
     ctx.font = "bold 34px ui-rounded, system-ui, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.lineWidth = 7;
     ctx.strokeStyle = "#261a40";
-    ctx.strokeText(String(price), t.x + t.w / 2 - 5, t.y + t.h + 42);
+    ctx.strokeText(String(price), t.x + t.w / 2 - 5, t.y + t.h + 68);
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(String(price), t.x + t.w / 2 - 5, t.y + t.h + 42);
+    ctx.fillText(String(price), t.x + t.w / 2 - 5, t.y + t.h + 68);
   }
 }
 
@@ -192,4 +197,20 @@ export function drawTreadmill(ctx, level, price, now) {
 export function drawCoin(ctx, x, y, r = 22) {
   circle(ctx, x, y, r, "#ffcc2e", "#b8860b");
   circle(ctx, x, y, r * 0.55, "#ffe27a");
+}
+
+// A lightning bolt: your run level's picture.
+export function drawBolt(ctx, x, y, size = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.beginPath();
+  ctx.moveTo(6, -30); ctx.lineTo(-16, 4); ctx.lineTo(0, 4); ctx.lineTo(-6, 30);
+  ctx.lineTo(16, -6); ctx.lineTo(0, -6); ctx.closePath();
+  ctx.fillStyle = "#ffe14a";
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.restore();
 }

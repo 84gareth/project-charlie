@@ -71,3 +71,14 @@ test("Charlie's ten eggs and his character load", async () => {
     assert.gt(pics[name].naturalWidth, 50, name);
   }
 });
+
+test("run on the treadmill in the page and your run level goes up", async () => {
+  const page = await start();
+  const g = page.game;
+  g.player.x = R.TREADMILL.x + R.TREADMILL.w / 2;
+  g.player.y = R.TREADMILL.y + R.TREADMILL.h / 2;
+  key(page, "keydown", "ArrowRight");
+  run(page, R.RUN_SECONDS + 0.2);
+  key(page, "keyup", "ArrowRight");
+  assert.eq(g.runLevel, 1);
+});

@@ -63,6 +63,12 @@ Shapes for pictures until Charlie draws them.
   off the side.
 - "Change the nest into a tile where the eggs hatch": a big chequered
   hatching tile beside the treadmill; eggs wait on it in two rows of four.
+- "Running on the treadmill should level you up more": running forwards
+  on the treadmill fills a training bar; full, you gain a run level (+25
+  speed, up to 20). Coins make the treadmill bigger, and each treadmill
+  level trains you 50% quicker (6 s a run level on the smallest). Your run
+  level shows as a lightning bolt under your coins. (Before this, coins
+  alone made you faster.)
 
 ## Still to ask Charlie
 - What animal is in each egg (and their drawings).

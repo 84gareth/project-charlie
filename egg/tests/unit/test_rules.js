@@ -139,9 +139,9 @@ test("ten egg levels: each animal faster than the last, and further out", () => 
 });
 
 // Run straight home from level n's egg; true if you get away.
-function escape(n, treadmill) {
+function escape(n, runLevel) {
   const g = R.newGame();
-  g.treadmill = treadmill;
+  g.runLevel = runLevel;
   const a = g.animals[n - 1];
   g.player.x = R.eggSpot(a).x; g.player.y = R.eggSpot(a).y;
   for (let t = 0; t < 30 && !R.atHome(g.player); t += 1 / 60) {
@@ -150,19 +150,19 @@ function escape(n, treadmill) {
   return R.atHome(g.player);
 }
 
-test("without the treadmill, the fast animals catch you", () => {
+test("without training, the fast animals catch you", () => {
   assert.ok(escape(1, 0), "level 1: you get away");
   assert.notOk(escape(5, 0), "level 5: caught");
   assert.notOk(escape(10, 0), "level 10: caught");
 });
 
-test("the more treadmill, the faster you are, and the faster animals you can rob", () => {
+test("the more you train, the faster you are, and the faster animals you can rob", () => {
   for (let n = 1; n <= 10; n++) {
-    assert.ok(escape(n, R.MAX_TREADMILL), `level ${n} with a full treadmill`);
+    assert.ok(escape(n, R.MAX_RUN_LEVEL), `level ${n} when fully trained`);
   }
-  for (let t = 1; t <= R.MAX_TREADMILL; t++) {
-    const g = R.newGame(); g.treadmill = t;
-    const h = R.newGame(); h.treadmill = t - 1;
+  for (let t = 1; t <= R.MAX_RUN_LEVEL; t++) {
+    const g = R.newGame(); g.runLevel = t;
+    const h = R.newGame(); h.runLevel = t - 1;
     assert.gt(R.playerSpeed(g), R.playerSpeed(h));
   }
 });
@@ -265,4 +265,39 @@ test("eggs waiting to hatch each get their own place on the tile", () => {
     spots.add(JSON.stringify(s));
   }
   assert.eq(spots.size, 8);
+});
+
+// ─── Training (Charlie: "Running on the treadmill should level you up") ───
+
+test("running on the treadmill levels you up, and you get faster", () => {
+  const g = onBelt();
+  const before = R.playerSpeed(g);
+  const ev = run(g, RIGHT, R.RUN_SECONDS + 0.1);
+  assert.eq(g.runLevel, 1);
+  assert.ok(ev.some((e) => e.t === "levelup"));
+  assert.gt(R.playerSpeed(g), before);
+});
+
+test("standing on it, or walking about, doesn't train you", () => {
+  const g = onBelt();
+  R.step(g, STILL, 0.1);
+  assert.eq(g.training, 0, "standing on it: the bar doesn't fill");
+  run(g, STILL, R.RUN_SECONDS + 1);
+  assert.eq(g.runLevel, 0, "stood still (and got carried off)");
+  const h = R.newGame();
+  run(h, RIGHT, 1); run(h, LEFT, 1);
+  assert.eq([h.runLevel, h.training], [0, 0], "walking about");
+});
+
+test("a bigger treadmill levels you up quicker", () => {
+  const small = onBelt(0), big = onBelt(6);
+  run(small, RIGHT, 10);
+  run(big, RIGHT, 10);
+  assert.gt(big.runLevel, small.runLevel);
+});
+
+test("training stops at the top run level", () => {
+  const g = onBelt(R.MAX_TREADMILL);
+  run(g, RIGHT, 120);
+  assert.eq(g.runLevel, R.MAX_RUN_LEVEL);
 });

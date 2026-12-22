@@ -6,7 +6,7 @@
 // the game doesn't run by itself.
 import { GAME_NAME, VERSION } from "./version.js";
 import * as R from "./rules.js";
-import { drawField, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin, drawTreadmill, loadPictures, LEVEL_COLOURS } from "./art.js";
+import { drawField, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin, drawTreadmill, drawBolt, loadPictures, LEVEL_COLOURS } from "./art.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS } from "./controls.js";
 
@@ -20,6 +20,8 @@ const game = R.newGame();
 let time = 0, camX = 0, moving = false;
 // Coins floating up from your animals, for a moment.
 let pops = [];
+// A bolt flashing over you when you level up.
+let flash = 0;
 
 function tick(dt) {
   time += dt;
@@ -30,8 +32,10 @@ function tick(dt) {
   const events = R.step(game, dir, dt);
   for (const e of events) {
     if (e.t === "coin") pops.push({ ...R.penSpot(e.n), age: 0 });
+    if (e.t === "levelup") flash = 1;
   }
   pops = pops.filter((c) => (c.age += dt) < 0.8);
+  flash = Math.max(0, flash - dt);
   const v = R.view(canvas.clientWidth, canvas.clientHeight);
   camX += (R.cameraX(game.player.x, v.width) - camX) * Math.min(1, dt * 6);
   window.lastEvents = events;
@@ -50,7 +54,7 @@ function draw() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(dpr * v.scale, 0, 0, dpr * v.scale, -camX * dpr * v.scale, v.top * dpr);
   drawField(ctx, camX, v.width);
-  drawTreadmill(ctx, game.treadmill, R.nextPrice(game), time);
+  drawTreadmill(ctx, game.treadmill, R.nextPrice(game), time, game.training);
   game.nest.forEach((e, i) => drawEgg(ctx, R.tileSpot(i).x, R.tileSpot(i).y, e.level, 0.55, e.t * 6 * (e.t / R.HATCH)));
   game.pets.forEach((pet, n) => {
     const s = R.penSpot(n);
@@ -63,8 +67,10 @@ function draw() {
     { y: game.player.y, draw: () => drawPlayer(ctx, game.player, time, moving) },
   ].sort((a, b) => a.y - b.y);
   for (const t of things) t.draw();
+  if (flash > 0) drawBolt(ctx, game.player.x + 60, game.player.y - 170 - (1 - flash) * 60, 1.2 + (1 - flash));
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawCoinCounter(game.coins);
+  drawRunLevel(game.runLevel);
   drawStick(h);
 }
 
@@ -80,6 +86,20 @@ function drawCoinCounter(n) {
   ctx.strokeText(String(n), 96, 60);
   ctx.fillStyle = "#ffffff";
   ctx.fillText(String(n), 96, 60);
+}
+
+// Under the coins: a lightning bolt and your run level.
+function drawRunLevel(n) {
+  drawBolt(ctx, 52, 130, 1.1);
+  ctx.font = "bold 46px ui-rounded, system-ui, sans-serif";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = "#261a40";
+  ctx.strokeText(String(n), 96, 132);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(String(n), 96, 132);
 }
 
 // The joystick under your thumb (only once a touch has been seen).

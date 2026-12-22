@@ -31,9 +31,18 @@ export const START = { x: 400, y: 420 };
 // carries you backwards (to the left) at your own speed. Run forwards and
 // you stay on the spot; stop and it carries you off the back; step up or
 // down to hop off the side.
-// Your speed: this, plus a bit for every treadmill level.
+// Running on the treadmill trains you (Charlie: "Running on the treadmill
+// should level you up more"): keep running forwards on it and you gain run
+// levels, each one faster. Coins make the treadmill bigger, and a bigger
+// treadmill trains you quicker ("the more bigger your [treadmill] gets,
+// the more speed you can get").
+// Your speed: this, plus a bit for every run level.
 export const PLAYER_SPEED = 330;
-export const TREAD_STEP = 45;
+export const RUN_STEP = 25;
+export const MAX_RUN_LEVEL = 20;
+// Seconds of running for one run level on the smallest treadmill; each
+// treadmill level makes it quicker.
+export const RUN_SECONDS = 6;
 export const MAX_TREADMILL = 10;
 // What the next treadmill level costs, in coins (Claude's numbers, to tune).
 export const TREAD_PRICES = [10, 25, 50, 90, 150, 240, 360, 520, 750, 1000];
@@ -42,7 +51,7 @@ export const TREAD_WAIT = 1.2;
 
 // Charlie's ten egg levels. Each level's animal is faster (Charlie), sits
 // further out, and once hatched makes more coins (Claude's numbers).
-// Level 1 is slower than you; from level 3 you need the treadmill.
+// Level 1 is slower than you; from level 3 you need to train first.
 export const LEVELS = Array.from({ length: 10 }, (_, i) => ({
   level: i + 1,
   speed: 250 + i * 50,
@@ -80,7 +89,9 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const atHome = (p) => p.x < GREEN_LINE;
 export const onTreadmill = (p) =>
   p.x >= TREADMILL.x && p.x <= TREADMILL.x + TREADMILL.w && p.y >= TREADMILL.y && p.y <= TREADMILL.y + TREADMILL.h;
-export const playerSpeed = (g) => PLAYER_SPEED + g.treadmill * TREAD_STEP;
+export const playerSpeed = (g) => PLAYER_SPEED + g.runLevel * RUN_STEP;
+// Run levels gained per second of running on the treadmill.
+export const trainRate = (g) => (1 + g.treadmill * 0.5) / RUN_SECONDS;
 export const nextPrice = (g) => (g.treadmill < MAX_TREADMILL ? TREAD_PRICES[g.treadmill] : null);
 
 // Where your nth animal sits in the pen: a tidy grid, so they never stack.
@@ -101,6 +112,8 @@ export function newGame() {
     coins: 0,
     treadmill: 0,  // how many times it's grown
     treadWait: 0,
+    runLevel: 0,   // how fast you've trained (see playerSpeed)
+    training: 0,   // 0 to 1: the way to your next run level
   };
 }
 
@@ -178,7 +191,18 @@ export function step(g, dir, dt) {
     }
   });
 
-  // Stand on the treadmill with enough coins: it grows, and you get faster.
+  // Running forwards on the treadmill trains you up.
+  if (onTreadmill(p) && d.x > 0.5 && g.runLevel < MAX_RUN_LEVEL) {
+    g.training += trainRate(g) * dt;
+    if (g.training >= 1) {
+      g.training -= 1;
+      g.runLevel += 1;
+      if (g.runLevel === MAX_RUN_LEVEL) g.training = 0;
+      events.push({ t: "levelup", level: g.runLevel });
+    }
+  }
+
+  // Step on the treadmill with enough coins: it grows, and trains you quicker.
   g.treadWait = Math.max(0, g.treadWait - dt);
   const price = nextPrice(g);
   if (price !== null && onTreadmill(p) && g.coins >= price && g.treadWait === 0) {
