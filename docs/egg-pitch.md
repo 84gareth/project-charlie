@@ -75,6 +75,9 @@ Shapes for pictures until Charlie draws them.
   300, 555, 565, 600, 645, 690, 740, 790, 845, 895, found by searching the
   real rules; the jump after level 1 is because level 1's egg is close to
   home.
+- A round pen "that can hold 20 chickens" (2026-12-23): one in the middle,
+  a ring of 7 and a ring of 12, inside a round wooden fence. A 21st animal
+  still comes and still makes coins, but shares a place.
 
 ## Still to ask Charlie
 - What animal is in each egg (and their drawings).

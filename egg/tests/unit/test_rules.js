@@ -117,13 +117,22 @@ test("you can't grab an egg from inside your base", () => {
   assert.ok(g.animals.every((a) => R.eggSpot(a).x > R.GREEN_LINE + R.GRAB), "every egg is out in the field");
 });
 
-test("animals in the pen never stack", () => {
-  const spots = new Set(Array.from({ length: 16 }, (_, n) => JSON.stringify(R.penSpot(n))));
-  assert.eq(spots.size, 16);
-  for (let n = 0; n < 16; n++) {
-    const s = R.penSpot(n);
-    assert.ok(s.x > R.PEN.x && s.x < R.PEN.x + R.PEN.w && s.y > R.PEN.y && s.y < R.PEN.y + R.PEN.h, `${n} in the pen`);
-  }
+test("the round pen holds 20 animals, all inside the fence and none stacked (Charlie)", () => {
+  assert.eq(R.PEN.holds, 20);
+  const spots = Array.from({ length: 20 }, (_, n) => R.penSpot(n));
+  spots.forEach((s, n) => {
+    // A chick is about 60 tall and 55 wide, standing on its spot.
+    for (const [dx, dy] of [[-27, -30], [27, -30], [0, -60], [0, 0]]) {
+      assert.lt(Math.hypot(s.x + dx - R.PEN.x, s.y + dy - R.PEN.y), R.PEN.r, `${n} in the pen`);
+    }
+    for (let m = 0; m < n; m++) {
+      assert.gt(Math.hypot(s.x - spots[m].x, s.y - spots[m].y), 60, `${n} and ${m} have room`);
+    }
+  });
+});
+
+test("a 21st animal still gets a place in the pen", () => {
+  assert.eq(R.penSpot(20), R.penSpot(0));
 });
 
 // ─── Charlie's ten egg levels and the treadmill ───────────────────────────
@@ -212,9 +221,12 @@ test("a hatched animal makes its level's coins", () => {
 });
 
 test("the hatching tile, treadmill and pen are all in your base and don't overlap", () => {
-  for (const r of [R.TILE, R.TREADMILL, R.PEN]) assert.ok(r.x + r.w < R.GREEN_LINE);
-  assert.ok(R.TREADMILL.y + R.TREADMILL.h < R.PEN.y);
-  assert.ok(R.TILE.y + R.TILE.h < R.PEN.y);
+  for (const r of [R.TILE, R.TREADMILL]) assert.ok(r.x + r.w < R.GREEN_LINE);
+  const penTop = R.PEN.y - R.PEN.r;
+  assert.ok(R.PEN.x - R.PEN.r > 0 && R.PEN.x + R.PEN.r < R.GREEN_LINE && R.PEN.y + R.PEN.r < R.WORLD.h);
+  assert.ok(R.TREADMILL.y + R.TREADMILL.h < penTop);
+  assert.ok(R.TILE.y + R.TILE.h < penTop);
+  assert.gt(Math.hypot(R.START.x - R.PEN.x, R.START.y - R.PEN.y), R.PEN.r, "you don't start in the pen");
   assert.ok(R.TILE.x + R.TILE.w < R.TREADMILL.x, "the tile is beside the treadmill");
   assert.ok(!R.onTreadmill(R.START), "you don't start on it");
 });

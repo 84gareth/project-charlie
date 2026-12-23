@@ -24,7 +24,8 @@ export function tileSpot(i) {
   return { x: TILE.x + 38 + (i % 4) * 38, y: TILE.y + 70 + (Math.floor(i / 4) % 2) * 62 };
 }
 export const TREADMILL = { x: 280, y: 190, w: 200, h: 130 };
-export const PEN = { x: 70, y: 470, w: 410, h: 360 };
+// Charlie: a round pen "that can hold 20 chickens". (x, y) is its middle.
+export const PEN = { x: 265, y: 665, r: 200, holds: 20 };
 export const START = { x: 400, y: 420 };
 
 // The treadmill runs all the time, like a real one (Charlie): its belt
@@ -100,10 +101,14 @@ export const playerSpeed = (g) => PLAYER_SPEED + g.runLevel * RUN_STEP;
 export const trainRate = (g) => (1 + g.treadmill * 0.5) / RUN_SECONDS;
 export const nextPrice = (g) => (g.treadmill < MAX_TREADMILL ? TREAD_PRICES[g.treadmill] : null);
 
-// Where your nth animal sits in the pen: a tidy grid, so they never stack.
+// Where your nth animal sits in the round pen, so they never stack.
+// One in the middle, then a ring of 7, then a ring of 12: 20 places. Feet
+// sit a bit low so the whole chicken looks centred. (After 20 they share.)
 export function penSpot(n) {
-  const cols = 4, gap = 90;
-  return { x: PEN.x + 60 + (n % cols) * gap, y: PEN.y + 60 + (Math.floor(n / cols) % 4) * 80 };
+  const i = n % PEN.holds;
+  const [k, count, r] = i === 0 ? [0, 1, 0] : i < 8 ? [i - 1, 7, 78] : [i - 8, 12, 152];
+  const a = (k / count) * Math.PI * 2 - Math.PI / 2;
+  return { x: PEN.x + Math.cos(a) * r, y: PEN.y + 30 + Math.sin(a) * r };
 }
 
 export function newGame() {

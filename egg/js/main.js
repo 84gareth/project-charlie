@@ -6,7 +6,7 @@
 // the game doesn't run by itself.
 import { GAME_NAME, VERSION } from "./version.js";
 import * as R from "./rules.js";
-import { drawField, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin, drawTreadmill, drawBolt, loadPictures, LEVEL_COLOURS } from "./art.js";
+import { drawField, drawPenFence, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin, drawTreadmill, drawBolt, loadPictures, LEVEL_COLOURS } from "./art.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS } from "./controls.js";
 
@@ -56,10 +56,10 @@ function draw() {
   drawField(ctx, camX, v.width);
   drawTreadmill(ctx, game.treadmill, R.nextPrice(game), time, game.training);
   game.nest.forEach((e, i) => drawEgg(ctx, R.tileSpot(i).x, R.tileSpot(i).y, e.level, 0.55, e.t * 6 * (e.t / R.HATCH)));
-  game.pets.forEach((pet, n) => {
-    const s = R.penSpot(n);
-    drawChicken(ctx, s.x, s.y, n % 2 ? 1 : -1, 0.6, time * 3 + n, LEVEL_COLOURS[pet.level - 1]);
-  });
+  // Your chickens, the ones at the back of the pen first.
+  game.pets.map((pet, n) => ({ pet, n, ...R.penSpot(n) })).sort((a, b) => a.y - b.y)
+    .forEach(({ pet, n, x, y }) => drawChicken(ctx, x, y, n % 2 ? 1 : -1, 0.6, time * 3 + n, LEVEL_COLOURS[pet.level - 1]));
+  drawPenFence(ctx, true);
   for (const c of pops) drawCoin(ctx, c.x, c.y - 70 - c.age * 80, 16);
   // Back of the field first, so nearer things stand in front.
   const things = [

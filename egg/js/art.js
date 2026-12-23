@@ -50,10 +50,9 @@ export function drawField(ctx, left, width) {
   ctx.fillRect(GREEN_LINE - 10, 0, 20, WORLD.h);
   ctx.fillStyle = "rgba(255,255,255,0.5)";
   for (let y = 0; y < WORLD.h; y += 60) ctx.fillRect(GREEN_LINE - 3, y, 6, 30);
-  // The pen: a little wooden fence.
-  ctx.strokeStyle = "#a0703c";
-  ctx.lineWidth = 10;
-  ctx.strokeRect(PEN.x, PEN.y, PEN.w, PEN.h);
+  // The pen: a round sandy yard, and the back of its fence.
+  circle(ctx, PEN.x, PEN.y, PEN.r, "#f0dba0");
+  drawPenFence(ctx, false);
   // The hatching tile: a big chequered square, warm in the middle.
   ctx.save();
   ctx.beginPath();
@@ -72,6 +71,36 @@ export function drawField(ctx, left, width) {
   ctx.beginPath();
   ctx.roundRect(TILE.x, TILE.y, TILE.w, TILE.h, 16);
   ctx.stroke();
+}
+
+// Half of the pen's round wooden fence: the back half goes behind the
+// chickens, the front half in front of them.
+export function drawPenFence(ctx, front) {
+  const from = front ? 0 : Math.PI;
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const up of [10, 26]) {
+    for (const [width, colour] of [[13, INK], [7, "#c98d4e"]]) {
+      ctx.beginPath();
+      ctx.arc(PEN.x, PEN.y - up, PEN.r, from, from + Math.PI);
+      ctx.lineWidth = width;
+      ctx.strokeStyle = colour;
+      ctx.stroke();
+    }
+  }
+  const posts = 10;
+  for (let i = 0; i <= posts; i++) {
+    const a = from + (i / posts) * Math.PI;
+    const x = PEN.x + Math.cos(a) * PEN.r, y = PEN.y + Math.sin(a) * PEN.r;
+    ctx.beginPath();
+    ctx.roundRect(x - 7, y - 38, 14, 42, 5);
+    ctx.fillStyle = "#a0703c";
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // An egg of `level` (Charlie's drawing), feet at (x, y); `wobble` shakes
