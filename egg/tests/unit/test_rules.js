@@ -316,3 +316,23 @@ test("training stops at the top run level", () => {
   run(g, RIGHT, 120);
   assert.eq(g.runLevel, R.MAX_RUN_LEVEL);
 });
+
+// ─── Charlie's five zones ─────────────────────────────────────────────────
+
+test("two animals in each zone: grassy, fiery, watery, poisonous, black (Charlie)", () => {
+  assert.eq(R.ZONES.map((z) => z.kind), ["grass", "fire", "water", "poison", "black"]);
+  const g = R.newGame();
+  assert.eq(g.animals.map((a) => R.zoneAt(a.home.x).kind),
+    ["grass", "grass", "fire", "fire", "water", "water", "poison", "poison", "black", "black"]);
+  for (const a of g.animals) {
+    const z = R.zoneAt(a.home.x);
+    assert.ok(R.eggSpot(a).x - 50 > z.from && a.home.x + 60 < z.to, `level ${a.level}: animal and egg well inside`);
+  }
+});
+
+test("the zones fill the field from the green line to the end, with no gaps", () => {
+  assert.eq(R.ZONES[0].from, R.GREEN_LINE);
+  for (let i = 1; i < 5; i++) assert.eq(R.ZONES[i].from, R.ZONES[i - 1].to);
+  assert.eq(R.ZONES[4].to, R.WORLD.w);
+  assert.eq(R.zoneAt(R.START.x), null, "your base isn't in a zone");
+});

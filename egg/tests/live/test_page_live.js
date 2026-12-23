@@ -82,3 +82,19 @@ test("run on the treadmill in the page and your run level goes up", async () => 
   key(page, "keyup", "ArrowRight");
   assert.eq(g.runLevel, 1);
 });
+
+test("no egg is see-through in the middle (egg 9 was, on the black zone)", async () => {
+  const page = await start();
+  for (let n = 1; n <= 10; n++) {
+    const pic = page.pictures[`egg${n}`];
+    await until(() => pic.complete, `egg${n}`);   // not decode(): it never finishes in headless Chrome
+    const c = document.createElement("canvas");
+    c.width = pic.naturalWidth; c.height = pic.naturalHeight;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(pic, 0, 0);
+    for (const down of [0.3, 0.5, 0.75]) {
+      const alpha = ctx.getImageData(Math.floor(c.width / 2), Math.floor(c.height * down), 1, 1).data[3];
+      assert.eq(alpha, 255, `egg ${n}, ${down} of the way down`);
+    }
+  }
+});

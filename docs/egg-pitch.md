@@ -78,6 +78,12 @@ Shapes for pictures until Charlie draws them.
 - A round pen "that can hold 20 chickens" (2026-12-23): one in the middle,
   a ring of 7 and a ring of 12, inside a round wooden fence. A 21st animal
   still comes and still makes coins, but shares a place.
+- Five zones, two chickens in each (2026-12-23): "2 chickens in a grassy
+  section, 2 chickens in a fiery zone, another 2 in a watery zone, another
+  2 in a poisonous zone, and another 2 in a black zone". Nearest first, so
+  eggs 1-2 grass, 3-4 fire, 5-6 water, 7-8 poison, 9-10 black. Only the
+  look for now: the ground doesn't do anything to you.
 
 ## Still to ask Charlie
+- Do the zones do anything (hot, splashy, sticky)?
 - What animal is in each egg (and their drawings).

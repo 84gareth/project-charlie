@@ -68,6 +68,19 @@ export const LEVELS = Array.from({ length: 10 }, (_, i) => ({
 }));
 export const levelOf = (n) => LEVELS[n - 1];
 
+// Charlie's five zones, two animals in each, nearest first: grassy, fiery,
+// watery, poisonous, black. Each starts halfway between two animals. Only
+// how the ground looks: a zone doesn't do anything to you.
+export const ZONES = ["grass", "fire", "water", "poison", "black"].map((kind, i, all) => {
+  const edge = (n) => (LEVELS[n - 1].x + LEVELS[n].x) / 2;
+  return {
+    kind,
+    from: i === 0 ? GREEN_LINE : edge(i * 2),
+    to: i === all.length - 1 ? WORLD.w : edge(i * 2 + 2),
+  };
+});
+export const zoneAt = (x) => ZONES.find((z) => x >= z.from && x < z.to) || null;
+
 // Seconds the animal jumps in surprise before it chases: time to get away.
 export const STARTLE = 0.6;
 // Walk this close to an egg and you pick it up. The egg sits in front of

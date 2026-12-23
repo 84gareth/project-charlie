@@ -27,7 +27,8 @@ html, body {
   top: calc(max(10px, env(safe-area-inset-top)) + 70px);
   right: max(12px, env(safe-area-inset-right));
   font: 14px ui-sans-serif, system-ui, sans-serif;
-  color: rgba(40, 44, 60, 0.6);
+  color: rgba(40, 44, 60, 0.8);
+  text-shadow: 0 0 4px #fff, 0 0 4px #fff; /* readable on the black zone */
   pointer-events: none;
 }
 

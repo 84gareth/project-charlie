@@ -1,6 +1,7 @@
 // Drawing the egg game on a canvas, in world units. Charlie's drawings
 // where he's done them (you, and his ten eggs); simple shapes for the rest.
-import { WORLD, GREEN_LINE, TILE, PEN, STARTLE, TREADMILL, MAX_TREADMILL, eggSpot } from "./rules.js";
+import { WORLD, GREEN_LINE, TILE, PEN, STARTLE, TREADMILL, MAX_TREADMILL, eggSpot, zoneAt } from "./rules.js";
+import { drawZones } from "./zones_art.js";
 
 // Charlie's pictures: egg1.png to egg10.png, and you.
 const PICS = {};
@@ -34,15 +35,10 @@ function ellipse(ctx, x, y, rx, ry, fill, stroke) {
 }
 const shadow = (ctx, x, y, r) => ellipse(ctx, x, y, r, r * 0.35, "rgba(0,0,0,0.2)");
 
-// The field: grass, your base (a lighter patch), the green line, the
+// The field: Charlie's five zones, your base (a lighter patch), the green line, the
 // hatching tile and the pen.
-export function drawField(ctx, left, width) {
-  ctx.fillStyle = "#7cc96a";
-  ctx.fillRect(left, 0, width, WORLD.h);
-  ctx.fillStyle = "#6cbd5a";
-  for (let x = Math.floor(left / 120) * 120; x < left + width; x += 120) {
-    for (let y = 40; y < WORLD.h; y += 120) ctx.fillRect(x + ((y / 120) % 2) * 60, y, 18, 8);
-  }
+export function drawField(ctx, left, width, now) {
+  drawZones(ctx, left, width, now);
   ctx.fillStyle = "#c9e8a8";
   ctx.fillRect(0, 0, GREEN_LINE, WORLD.h);
   // The green line: thick and bright, easy to see.
@@ -122,8 +118,8 @@ export function drawEgg(ctx, x, y, level = 1, scale = 1, wobble = 0) {
 }
 
 // A chicken: x, y where its feet are; `big` 1 for a grown-up, 0.6 a chick;
-// `colour` its feathers (its egg level's colour).
-export function drawChicken(ctx, x, y, facing, big = 1, hop = 0, colour = "#ffffff") {
+// `colour` its feathers (its egg level's colour), `line` its outline.
+export function drawChicken(ctx, x, y, facing, big = 1, hop = 0, colour = "#ffffff", line = INK) {
   shadow(ctx, x, y, 40 * big);
   ctx.save();
   ctx.translate(x, y - Math.abs(Math.sin(hop)) * 14);
@@ -131,8 +127,8 @@ export function drawChicken(ctx, x, y, facing, big = 1, hop = 0, colour = "#ffff
   ctx.lineWidth = 5;
   ctx.strokeStyle = "#e08a1e";
   ctx.beginPath(); ctx.moveTo(-10, -20); ctx.lineTo(-12, 0); ctx.moveTo(10, -20); ctx.lineTo(12, 0); ctx.stroke();
-  ellipse(ctx, 0, -50, 44, 36, colour, INK);
-  circle(ctx, 26, -88, 22, colour, INK);
+  ellipse(ctx, 0, -50, 44, 36, colour, line);
+  circle(ctx, 26, -88, 22, colour, line);
   if (big >= 1) {
     circle(ctx, 22, -112, 8, "#e23b3b");
     circle(ctx, 32, -110, 8, "#e23b3b");
@@ -148,8 +144,11 @@ export function drawChicken(ctx, x, y, facing, big = 1, hop = 0, colour = "#ffff
 // big "!" when it's just been robbed.
 export function drawAnimal(ctx, a, now) {
   const chasing = a.state === "chase" || a.state === "return";
+  // A pale outline in the black zone, or you couldn't see the dark ones.
+  const zone = zoneAt(a.x);
   drawChicken(ctx, a.x, a.y, a.state === "return" ? Math.sign(a.home.x - a.x) || 1 : -1, 1,
-    chasing ? now * 18 : a.state === "startled" ? now * 30 : 0, LEVEL_COLOURS[a.level - 1]);
+    chasing ? now * 18 : a.state === "startled" ? now * 30 : 0, LEVEL_COLOURS[a.level - 1],
+    zone && zone.kind === "black" ? "#cfc8ee" : INK);
   // Its egg, in front of it, easy to see.
   if (a.state === "sit" && a.egg) { const e = eggSpot(a); drawEgg(ctx, e.x, e.y, a.level); }
   if (a.state === "startled" || a.state === "chase") {

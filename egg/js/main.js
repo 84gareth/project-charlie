@@ -53,7 +53,7 @@ function draw() {
   ctx.fillStyle = "#7cc96a";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(dpr * v.scale, 0, 0, dpr * v.scale, -camX * dpr * v.scale, v.top * dpr);
-  drawField(ctx, camX, v.width);
+  drawField(ctx, camX, v.width, time);
   drawTreadmill(ctx, game.treadmill, R.nextPrice(game), time, game.training);
   game.nest.forEach((e, i) => drawEgg(ctx, R.tileSpot(i).x, R.tileSpot(i).y, e.level, 0.55, e.t * 6 * (e.t / R.HATCH)));
   // Your chickens, the ones at the back of the pen first.
