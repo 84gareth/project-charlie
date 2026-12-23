@@ -119,6 +119,9 @@ boss, a different area for the boss, and a fiery pen."
   on a volcano; you keep your coins, speed, treadmill and animals; there's
   no way back to world 1. The boss needs about 14 on the lightning bolt.
 - Beating it opens nothing yet: the cosmic area is next.
+- For testing (v0.9.1, Gareth): a small swirl by the green line in world 1
+  goes straight to world 2. Take it out before the game is finished
+  (`SHORTCUT` in rules.js says how).
 
 ## The world 1 boss (v0.8.0, 2026-12-23)
 Charlie: "you bonk it on the head by next to one of its little chickens.

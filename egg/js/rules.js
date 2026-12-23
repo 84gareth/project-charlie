@@ -148,6 +148,14 @@ export function newGame() {
   };
 }
 
+// FOR TESTING (Gareth, 2026-12-23): a swirl in world 1, just over the green
+// line at the bottom, that goes straight to world 2 without beating the
+// boss. Tucked out of the way of the run home, and it ignores you when
+// you've an egg. To take it out: delete this, its line in step(), its line
+// in main.js's draw(), and its tests.
+export const SHORTCUT = { x: 660, y: 790, reach: 45 };
+export const onShortcut = (g) => g.world === 1 && !g.player.carrying && !g.boss.bounce && dist(g.player, SHORTCUT) <= SHORTCUT.reach;
+
 // Off to a new world. Charlie: "all the same, but with a different boss, a
 // different area for the boss, and a fiery pen". You keep your coins, your
 // speed, your treadmill and all your animals; the field has all its eggs
@@ -217,7 +225,7 @@ export function step(g, dir, dt) {
   }
 
   events.push(...stepBoss(g.boss, p, dt));
-  if (events.some((e) => e.t === "portal")) {
+  if (onShortcut(g) || events.some((e) => e.t === "portal")) {
     goToWorld(g, g.world + 1);
     events.push({ t: "world", world: g.world });
   }

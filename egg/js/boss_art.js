@@ -2,7 +2,7 @@
 // Charlie draws them.
 import { drawChicken } from "./art.js";
 import { flame } from "./zones_art.js";
-import { hammerSpot, hammerReady, HAMMER_FLY, WAKE, PORTAL, PORTAL_REACH } from "./boss.js";
+import { hammerSpot, hammerReady, HAMMER_FLY, WAKE, PORTAL_REACH } from "./boss.js";
 
 const INK = "#2a2238";
 const BIG = 2.5;
@@ -123,12 +123,12 @@ export function drawBonk(ctx, x, y, k) {
 }
 
 // The way to the next world: a swirl that opens when the boss is beaten,
-// the next world's fire already showing in it. `age` is seconds since.
-export function drawPortal(ctx, age, now) {
-  const grow = Math.min(1, age * 2);
-  const { x, y } = PORTAL;
+// the next world's fire already showing in it. `age` is seconds since;
+// `at` where (its foot), `size` 1 for the big one.
+export function drawPortal(ctx, at, age, now, size = 1) {
+  const grow = Math.min(1, age * 2) * size;
   ctx.save();
-  ctx.translate(x, y - 40);
+  ctx.translate(at.x, at.y - 40);
   ctx.scale(grow, grow);
   const rings = ["#5a2fa8", "#8a4be0", "#e8431f", "#ff9d1e", "#ffe45c", "#ffffff"];
   rings.forEach((colour, i) => {

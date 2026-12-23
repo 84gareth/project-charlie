@@ -318,7 +318,7 @@ so, kindly.
   `sips --cropOffset 0 0` crops from the centre.
 
 ## Current status
-Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.9.0).
+Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.9.1).
 - **Charlie's egg game started (2026-12-21), the current focus**; the street
   game's Phase 4 is paused (Gareth). v0.1.0: four chickens on eggs, grab one,
   the chicken jumps then chases, cross the green line and it goes home and
@@ -340,7 +340,9 @@ Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.9.0).
   music made with Web Audio (`sound.js`, notes in `boss_music.js`), and
   every hammer reachable after a bounce. v0.9.0: world 2 (`goToWorld` in
   rules.js, `BOSSES` in boss.js): the same field, a fiery pen, a fire
-  chicken on a volcano; every boss test runs in both worlds. Next: the cosmic area,
+  chicken on a volcano; every boss test runs in both worlds. v0.9.1: a
+  TESTING shortcut swirl to world 2 by the green line (`SHORTCUT` in
+  rules.js), to take out later. Next: the cosmic area,
   the ending (roadmap); then what animal hatches from each
   egg, in Charlie's drawings.
 - **Two games and a home page (2026-10-30):** the street game moved into

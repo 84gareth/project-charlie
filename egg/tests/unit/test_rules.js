@@ -338,3 +338,26 @@ test("the zones fill the field from the green line to the boss's yard, with no g
   assert.eq(R.WORLD.w, YARD.to);
   assert.eq(R.zoneAt(R.START.x), null, "your base isn't in a zone");
 });
+
+// ─── The testing shortcut to world 2 ──────────────────────────────────────
+
+test("the shortcut swirl takes you from world 1 to world 2, trained or not", () => {
+  const g = R.newGame();
+  g.coins = 5;
+  g.player.x = R.SHORTCUT.x; g.player.y = R.SHORTCUT.y;
+  assert.ok(R.step(g, STILL, 1 / 60).some((e) => e.t === "world" && e.world === 2));
+  assert.eq([g.world, g.boss.world, g.coins, g.player.x], [2, 2, 5, R.START.x]);
+  g.player.x = R.SHORTCUT.x; g.player.y = R.SHORTCUT.y;
+  assert.eq(run(g, STILL, 1).filter((e) => e.t === "world").length, 0, "it's only in world 1");
+});
+
+test("the shortcut keeps out of the way: not with an egg, not on the straight run home", () => {
+  const g = R.newGame();
+  g.player.carrying = 1;
+  g.player.x = R.SHORTCUT.x; g.player.y = R.SHORTCUT.y;
+  R.step(g, STILL, 1 / 60);
+  assert.eq(g.world, 1);
+  assert.gt(R.SHORTCUT.x - R.SHORTCUT.reach, R.GREEN_LINE, "outside your base");
+  for (const a of g.animals) assert.gt(Math.abs(R.eggSpot(a).y - R.SHORTCUT.y), R.SHORTCUT.reach + 40);
+  assert.gt(Math.abs(R.START.y - R.SHORTCUT.y), 200, "you don't start by it");
+});

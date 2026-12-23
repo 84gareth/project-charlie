@@ -7,7 +7,7 @@
 import { GAME_NAME, VERSION } from "./version.js";
 import * as R from "./rules.js";
 import { drawField, drawPenFence, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin, drawTreadmill, drawBolt, loadPictures, LEVEL_COLOURS } from "./art.js";
-import { BONKS, BOUNCE, PORTAL_OPENS, bossOf, portalOpen } from "./boss.js";
+import { BONKS, BOUNCE, PORTAL, PORTAL_OPENS, bossOf, portalOpen } from "./boss.js";
 import { drawBoss, drawHammer, drawLittle, drawBonk, drawHeldHammer, drawPortal } from "./boss_art.js";
 import { createSounds } from "./sound.js";
 import { createInput } from "./input.js";
@@ -79,7 +79,8 @@ function draw() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(dpr * v.scale, 0, 0, dpr * v.scale, -camX * dpr * v.scale, v.top * dpr);
   drawField(ctx, camX, v.width, time, game.world);
-  if (portalOpen(game.boss)) drawPortal(ctx, game.boss.timer - PORTAL_OPENS, time);
+  if (portalOpen(game.boss)) drawPortal(ctx, PORTAL, game.boss.timer - PORTAL_OPENS, time);
+  if (game.world === 1) drawPortal(ctx, R.SHORTCUT, 1, time, 0.6);   // for testing: see rules.js
   drawTreadmill(ctx, game.treadmill, R.nextPrice(game), time, game.training);
   game.nest.forEach((e, i) => drawEgg(ctx, R.tileSpot(i).x, R.tileSpot(i).y, e.level, 0.55, e.t * 6 * (e.t / R.HATCH)));
   // Your chickens, the ones at the back of the pen first.
