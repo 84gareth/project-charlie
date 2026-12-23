@@ -339,25 +339,43 @@ test("the zones fill the field from the green line to the boss's yard, with no g
   assert.eq(R.zoneAt(R.START.x), null, "your base isn't in a zone");
 });
 
-// ─── The testing shortcut to world 2 ──────────────────────────────────────
+// ─── World 3: bronze, silver, and gold ────────────────────────────────────
 
-test("the shortcut swirl takes you from world 1 to world 2, trained or not", () => {
+function escapeMetal(level, runLevel) {
   const g = R.newGame();
-  g.coins = 5;
-  g.player.x = R.SHORTCUT.x; g.player.y = R.SHORTCUT.y;
-  assert.ok(R.step(g, STILL, 1 / 60).some((e) => e.t === "world" && e.world === 2));
-  assert.eq([g.world, g.boss.world, g.coins, g.player.x], [2, 2, 5, R.START.x]);
-  g.player.x = R.SHORTCUT.x; g.player.y = R.SHORTCUT.y;
-  assert.eq(run(g, STILL, 1).filter((e) => e.t === "world").length, 0, "it's only in world 1");
+  R.goToWorld(g, 3);
+  g.runLevel = runLevel;
+  const e = R.eggSpot(g.animals.find((a) => a.level === level));
+  g.player.x = e.x; g.player.y = e.y;
+  const ev = [];
+  for (let t = 0; t < 30 && !R.atHome(g.player); t += 1 / 60) ev.push(...R.step(g, LEFT, 1 / 60).map((x) => x.t));
+  return ev.includes("grab") && !ev.includes("caught") && R.atHome(g.player);
+}
+
+test("space has a bronze, a silver, and a golden chicken, the fastest in the game (Charlie)", () => {
+  const g = R.newGame();
+  R.goToWorld(g, 3);
+  assert.eq(g.animals.map((a) => R.levelOf(a.level).metal), ["bronze", "silver", "gold"]);
+  let last = Math.max(...R.SPEEDS);
+  for (const a of g.animals) {
+    const m = R.levelOf(a.level);
+    assert.gt(m.speed, last, m.metal);
+    last = m.speed;
+    assert.eq(R.zoneAt(a.home.x, 3).kind, "cosmic");
+    assert.ok(escapeMetal(a.level, m.needs), `${m.metal}: ${m.needs} gets you home`);
+    assert.notOk(escapeMetal(a.level, m.needs - 5), `${m.metal}: ${m.needs - 5} gets you caught`);
+  }
 });
 
-test("the shortcut keeps out of the way: not with an egg, not on the straight run home", () => {
+test("a metal egg hatches and makes lots of coins", () => {
   const g = R.newGame();
-  g.player.carrying = 1;
-  g.player.x = R.SHORTCUT.x; g.player.y = R.SHORTCUT.y;
-  R.step(g, STILL, 1 / 60);
-  assert.eq(g.world, 1);
-  assert.gt(R.SHORTCUT.x - R.SHORTCUT.reach, R.GREEN_LINE, "outside your base");
-  for (const a of g.animals) assert.gt(Math.abs(R.eggSpot(a).y - R.SHORTCUT.y), R.SHORTCUT.reach + 40);
-  assert.gt(Math.abs(R.START.y - R.SHORTCUT.y), 200, "you don't start by it");
+  g.player.carrying = 13;
+  run(g, STILL, R.HATCH + R.COIN_EVERY + 0.2);
+  assert.eq(g.pets.map((p) => p.level), [13]);
+  assert.eq(g.coins, R.levelOf(13).coin);
+});
+
+test("speed goes up to 100, and past 20 it comes quicker", () => {
+  assert.eq(R.MAX_RUN_LEVEL, 100);
+  assert.gt(R.trainRate({ treadmill: 0, runLevel: 20 }), R.trainRate({ treadmill: 0, runLevel: 19 }));
 });

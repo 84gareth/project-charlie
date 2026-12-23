@@ -48,3 +48,41 @@ html, body {
   justify-content: center;
 }
 #home svg { width: 46px; height: 46px; }
+
+/* The whole game is finished: a big "play again" arrow, bottom right, and
+   the tick and cross it asks with. */
+[hidden] { display: none !important; }
+.big {
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  border-radius: 28px;
+  border: 5px solid #261a40;
+  background: #ffd84d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.big svg { width: 66px; height: 66px; }
+#again {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+}
+#sure {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 30px 36px;
+  border-radius: 36px;
+  border: 6px solid #261a40;
+  background: #fff6dc;
+}
+#sure > svg { width: 96px; height: 96px; }
+#yes { background: #35b34e; }
+#no { background: #e23b3b; }

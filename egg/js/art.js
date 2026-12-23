@@ -15,7 +15,8 @@ const ready = (i) => i && i.complete && i.naturalWidth > 0;
 
 // Each level's colour, from Charlie's egg drawing, for its animal.
 export const LEVEL_COLOURS = ["#3a3a3a", "#b6e03a", "#2550b8", "#c0303a", "#2f8a3a",
-  "#e6a6d8", "#d8c040", "#b48ad8", "#a8786a", "#1c1c1c"];
+  "#e6a6d8", "#d8c040", "#b48ad8", "#a8786a", "#1c1c1c",
+  "#cd7f3a", "#d3dbe6", "#ffcc33"];   // then bronze, silver, and gold
 
 const INK = "#2a2238";
 
@@ -39,7 +40,7 @@ const shadow = (ctx, x, y, r) => ellipse(ctx, x, y, r, r * 0.35, "rgba(0,0,0,0.2
 // hatching tile and the pen.
 export function drawField(ctx, left, width, now, world = 1) {
   drawZones(ctx, left, width, now, world);
-  ctx.fillStyle = "#c9e8a8";
+  ctx.fillStyle = world === 3 ? "#bdaef5" : "#c9e8a8";
   ctx.fillRect(0, 0, GREEN_LINE, WORLD.h);
   // The green line: thick and bright, easy to see.
   ctx.fillStyle = "#13b33f";
@@ -47,8 +48,9 @@ export function drawField(ctx, left, width, now, world = 1) {
   ctx.fillStyle = "rgba(255,255,255,0.5)";
   for (let y = 0; y < WORLD.h; y += 60) ctx.fillRect(GREEN_LINE - 3, y, 6, 30);
   // The pen: a round sandy yard, and the back of its fence. In world 2 it's
-  // fiery: a glowing yard, hottest round the edge.
-  circle(ctx, PEN.x, PEN.y, PEN.r, world === 2 ? "#f0692e" : "#f0dba0");
+  // fiery: a glowing yard, hottest round the edge. In world 3, like a moon.
+  circle(ctx, PEN.x, PEN.y, PEN.r, ["#f0dba0", "#f0692e", "#dcd8ee"][world - 1]);
+  if (world === 3) for (const [dx, dy, r] of [[-90, -70, 26], [70, -110, 18], [105, 40, 30], [-50, 95, 22], [20, 10, 16], [-130, 40, 14]]) circle(ctx, PEN.x + dx, PEN.y + dy, r, "#c4bfe0");
   if (world === 2) {
     circle(ctx, PEN.x, PEN.y, PEN.r * 0.9 + Math.sin(now * 2) * 4, "#ff9a3c");
     circle(ctx, PEN.x, PEN.y, PEN.r * 0.72 + Math.sin(now * 2 + 1) * 5, "#ffc65c");
@@ -76,14 +78,14 @@ export function drawField(ctx, left, width, now, world = 1) {
 
 // Half of the pen's round wooden fence: the back half goes behind the
 // chickens, the front half in front of them. World 2's is burnt black with a
-// flame on every post.
+// flame on every post; world 3's is purple.
 export function drawPenFence(ctx, front, world = 1, now = 0) {
   const fiery = world === 2;
   const from = front ? 0 : Math.PI;
   ctx.save();
   ctx.lineCap = "round";
   for (const up of [10, 26]) {
-    for (const [width, colour] of [[13, INK], [7, fiery ? "#7a3b30" : "#c98d4e"]]) {
+    for (const [width, colour] of [[13, INK], [7, fiery ? "#7a3b30" : world === 3 ? "#a88af0" : "#c98d4e"]]) {
       ctx.beginPath();
       ctx.arc(PEN.x, PEN.y - up, PEN.r, from, from + Math.PI);
       ctx.lineWidth = width;
@@ -98,7 +100,7 @@ export function drawPenFence(ctx, front, world = 1, now = 0) {
     if (fiery) flame(ctx, x, y - 32, 46, now, i * 0.37 + (front ? 0.2 : 0));
     ctx.beginPath();
     ctx.roundRect(x - 7, y - 38, 14, 42, 5);
-    ctx.fillStyle = fiery ? "#4a2a2c" : "#a0703c";
+    ctx.fillStyle = fiery ? "#4a2a2c" : world === 3 ? "#6a48c8" : "#a0703c";
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = INK;
@@ -114,8 +116,16 @@ export function drawEgg(ctx, x, y, level = 1, scale = 1, wobble = 0) {
   ctx.translate(x, y);
   ctx.rotate(Math.sin(wobble) * 0.25 * Math.min(1, wobble));
   const pic = PICS[`egg${level}`];
-  const h = (88 + level * 5) * scale;
-  if (ready(pic)) {
+  const h = (level > 10 ? 70 + level * 3 : 88 + level * 5) * scale;
+  if (level > 10) {
+    // Bronze, silver, and gold: shiny, until Charlie draws them.
+    ellipse(ctx, 0, -h / 2, h * 0.37, h / 2, LEVEL_COLOURS[level - 1], INK);
+    ctx.save();
+    ctx.translate(-h * 0.13, -h * 0.68);
+    ctx.rotate(0.5);
+    ellipse(ctx, 0, 0, h * 0.07, h * 0.16, "rgba(255,255,255,0.8)");
+    ctx.restore();
+  } else if (ready(pic)) {
     const w = (h * pic.naturalWidth) / pic.naturalHeight;
     ctx.drawImage(pic, -w / 2, -h, w, h);
   } else {
@@ -153,10 +163,20 @@ export function drawChicken(ctx, x, y, facing, big = 1, hop = 0, colour = "#ffff
 export function drawAnimal(ctx, a, now) {
   const chasing = a.state === "chase" || a.state === "return";
   // A pale outline in the black zone, or you couldn't see the dark ones.
-  const zone = zoneAt(a.x);
+  const zone = a.level > 10 ? null : zoneAt(a.x);
   drawChicken(ctx, a.x, a.y, a.state === "return" ? Math.sign(a.home.x - a.x) || 1 : -1, 1,
     chasing ? now * 18 : a.state === "startled" ? now * 30 : 0, LEVEL_COLOURS[a.level - 1],
     zone && zone.kind === "black" ? "#cfc8ee" : INK);
+  if (a.level > 10) {
+    // Twinkles on the metal ones.
+    for (let i = 0; i < 3; i++) {
+      const r = 13 * Math.max(0, Math.sin(now * 3 + i * 2.1 + a.level)), x = a.x + [-26, 18, 34][i], y = a.y + [-66, -40, -100][i];
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) ctx.lineTo(x + Math.cos((k * Math.PI) / 4) * (k % 2 ? r * 0.25 : r), y + Math.sin((k * Math.PI) / 4) * (k % 2 ? r * 0.25 : r));
+      ctx.fill();
+    }
+  }
   // Its egg, in front of it, easy to see.
   if (a.state === "sit" && a.egg) { const e = eggSpot(a); drawEgg(ctx, e.x, e.y, a.level); }
   if (a.state === "startled" || a.state === "chase") {

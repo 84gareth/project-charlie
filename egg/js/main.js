@@ -7,8 +7,8 @@
 import { GAME_NAME, VERSION } from "./version.js";
 import * as R from "./rules.js";
 import { drawField, drawPenFence, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin, drawTreadmill, drawBolt, loadPictures, LEVEL_COLOURS } from "./art.js";
-import { BONKS, BOUNCE, PORTAL, PORTAL_OPENS, bossOf, portalOpen } from "./boss.js";
-import { drawBoss, drawHammer, drawLittle, drawBonk, drawHeldHammer, drawPortal } from "./boss_art.js";
+import { BOUNCE, PORTAL_OPENS, bossOf } from "./boss.js";
+import { drawBoss, drawHammer, drawLittle, drawBonk, drawHeldHammer, drawPortal, drawParty, PARTY } from "./boss_art.js";
 import { createSounds } from "./sound.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS } from "./controls.js";
@@ -23,8 +23,8 @@ const pictures = loadPictures(VERSION);
 
 const game = R.newGame();
 // For trying things quickly (tools/playtest.sh): by the boss, already
-// trained; in world 2; or by world 2's boss.
-const TRY = { boss: [1, 12, true], world2: [2, 12, false], boss2: [2, 16, true] };
+// trained; in world 2 or 3; or by that world's boss.
+const TRY = { boss: [1, 12, true], world2: [2, 12, false], boss2: [2, 16, true], world3: [3, 85, false], boss3: [3, 100, true] };
 const asking = TRY[asked.get("mode")];
 if (asking) {
   const [world, runLevel, byBoss] = asking;
@@ -41,6 +41,23 @@ let flash = 0;
 let bonk = null;
 // White, fading, when you arrive in a new world.
 let arrive = 0;
+// Seconds since you finished the whole game.
+let party = 0;
+
+// Finished? A big round-again arrow: play it all again, if you want to. It
+// asks first (a tick or a cross), so one stray thumb can't lose everything.
+const again = document.getElementById("again"), sure = document.getElementById("sure");
+again.addEventListener("click", () => { again.blur(); sure.hidden = false; });
+document.getElementById("no").addEventListener("click", () => { sure.hidden = true; });
+document.getElementById("yes").addEventListener("click", () => {
+  Object.assign(game, R.newGame());
+  sure.hidden = true;
+  again.hidden = true;
+  pops = [];
+  bonk = null;
+  flash = party = 0;
+  arrive = 1;
+});
 
 function tick(dt) {
   time += dt;
@@ -60,6 +77,8 @@ function tick(dt) {
   flash = Math.max(0, flash - dt);
   if (bonk && (bonk.age += dt) > 0.6) bonk = null;
   const v = R.view(canvas.clientWidth, canvas.clientHeight);
+  party = game.finished ? party + dt : 0;
+  again.hidden = party < 3;
   const want = R.cameraX(game.player.x, v.width);
   camX = arrive === 1 ? want : camX + (want - camX) * Math.min(1, dt * 6);
   arrive = Math.max(0, arrive - dt * 1.2);
@@ -79,8 +98,7 @@ function draw() {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(dpr * v.scale, 0, 0, dpr * v.scale, -camX * dpr * v.scale, v.top * dpr);
   drawField(ctx, camX, v.width, time, game.world);
-  if (portalOpen(game.boss)) drawPortal(ctx, PORTAL, game.boss.timer - PORTAL_OPENS, time);
-  if (game.world === 1) drawPortal(ctx, R.SHORTCUT, 1, time, 0.6);   // for testing: see rules.js
+  for (const o of R.doors(game)) drawPortal(ctx, o, o.big ? game.boss.timer - PORTAL_OPENS : 1, time, o.big ? 1 : 0.6);
   drawTreadmill(ctx, game.treadmill, R.nextPrice(game), time, game.training);
   game.nest.forEach((e, i) => drawEgg(ctx, R.tileSpot(i).x, R.tileSpot(i).y, e.level, 0.55, e.t * 6 * (e.t / R.HATCH)));
   // Your chickens, the ones at the back of the pen first.
@@ -92,7 +110,7 @@ function draw() {
   const { little } = bossOf(game.boss);
   const things = [
     ...game.animals.map((a) => ({ y: a.y, draw: () => drawAnimal(ctx, a, time) })),
-    { y: game.boss.y, draw: () => drawBoss(ctx, game.boss, BONKS, time) },
+    { y: game.boss.y, draw: () => drawBoss(ctx, game.boss, time) },
     ...little.map((c, i) => ({ y: c.y, draw: () => drawLittle(ctx, c, i, game.boss, time) })),
     ...(game.boss.state === "beaten" || game.boss.hammer.held ? [] : [{ y: little[game.boss.hammer.spot].y + 15, draw: () => drawHammer(ctx, game.boss, time) }]),
     { y: game.player.y, draw: drawYou },
@@ -104,6 +122,7 @@ function draw() {
   drawCoinCounter(game.coins);
   drawRunLevel(game.runLevel);
   drawStick(h);
+  if (game.finished && party < PARTY) drawParty(ctx, w, h, party);
   if (arrive > 0) {
     ctx.fillStyle = `rgba(255,255,255,${arrive})`;
     ctx.fillRect(0, 0, w, h);

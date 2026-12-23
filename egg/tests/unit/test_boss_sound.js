@@ -10,9 +10,8 @@ test("the scary music plays only while the boss is after you", () => {
 });
 
 test("the music gets quicker with every bonk", () => {
-  assert.lt(M.stepSeconds(1), M.stepSeconds(0));
-  assert.lt(M.stepSeconds(2), M.stepSeconds(1));
-  assert.eq(M.stepSeconds(3), M.stepSeconds(2), "and copes when the boss is beaten");
+  for (let n = 1; n < 5; n++) assert.lt(M.stepSeconds(n), M.stepSeconds(n - 1), `${n} bonks`);
+  assert.eq(M.stepSeconds(5), M.stepSeconds(4), "and copes when the last boss is beaten");
 });
 
 test("every step has real notes, and the tune goes round again", () => {

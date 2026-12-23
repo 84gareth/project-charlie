@@ -14,7 +14,7 @@
 // ten egg levels, the higher the level the further away and the faster
 // its animal.
 
-import { YARD, newBoss, stepBoss, stepBounce } from "./boss.js";
+import { YARD, LAST, PORTAL, PORTAL_REACH, newBoss, tuckIn, portalOpen, stepBoss, stepBounce } from "./boss.js";
 
 // The field, then the boss's yard at the far end.
 export const WORLD = { w: YARD.to, h: 900 };
@@ -40,10 +40,14 @@ export const START = { x: 400, y: 420 };
 // levels, each one faster. Coins make the treadmill bigger, and a bigger
 // treadmill trains you quicker ("the more bigger your [treadmill] gets,
 // the more speed you can get").
-// Your speed: this, plus a bit for every run level.
+// Your speed: this, plus a bit for every run level. "You need 100 speed to
+// finish the whole game" (Charlie), so run levels go up to 100. After 20
+// each adds less (or nobody could steer) and comes twice as quickly.
 export const PLAYER_SPEED = 330;
 export const RUN_STEP = 25;
-export const MAX_RUN_LEVEL = 20;
+export const FAST_FROM = 20;
+export const FAST_STEP = 5;
+export const MAX_RUN_LEVEL = 100;
 // Seconds of running for one run level on the smallest treadmill; each
 // treadmill level makes it quicker.
 export const RUN_SECONDS = 6;
@@ -69,7 +73,18 @@ export const LEVELS = Array.from({ length: 10 }, (_, i) => ({
   x: 1000 + i * 340,
   y: i % 2 ? 640 : 300,
 }));
-export const levelOf = (n) => LEVELS[n - 1];
+// World 3, the cosmic area: "you find a silver, golden, and bronze chicken,
+// and they are the fastest chickens in the game" (Charlie). Levels 11 to 13.
+// They only jump for a moment before they chase. `needs` is the run level
+// that gets you home safe, measured like SPEEDS; 5 less gets you caught.
+export const METAL_STARTLE = 0.3;
+export const METALS = [
+  { level: 11, metal: "bronze", speed: 1160, coin: 200, x: 2100, y: 300, needs: 40 },
+  { level: 12, metal: "silver", speed: 1200, coin: 350, x: 2900, y: 640, needs: 60 },
+  { level: 13, metal: "gold", speed: 1270, coin: 600, x: 3800, y: 300, needs: 80 },
+];
+export const levelOf = (n) => (n <= LEVELS.length ? LEVELS[n - 1] : METALS[n - LEVELS.length - 1]);
+export const levelsIn = (world) => (world === LAST ? METALS : LEVELS);
 
 // Charlie's five zones, two animals in each, nearest first: grassy, fiery,
 // watery, poisonous, black. Each starts halfway between two animals. Only
@@ -82,7 +97,9 @@ export const ZONES = ["grass", "fire", "water", "poison", "black"].map((kind, i,
     to: i === all.length - 1 ? YARD.from : edge(i * 2 + 2),
   };
 });
-export const zoneAt = (x) => ZONES.find((z) => x >= z.from && x < z.to) || null;
+// The last world is all one zone: space.
+export const zonesIn = (world) => (world === LAST ? [{ kind: "cosmic", from: GREEN_LINE, to: YARD.from }] : ZONES);
+export const zoneAt = (x, world = 1) => zonesIn(world).find((z) => x >= z.from && x < z.to) || null;
 
 // Seconds the animal jumps in surprise before it chases: time to get away.
 export const STARTLE = 0.6;
@@ -112,9 +129,9 @@ export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const atHome = (p) => p.x < GREEN_LINE;
 export const onTreadmill = (p) =>
   p.x >= TREADMILL.x && p.x <= TREADMILL.x + TREADMILL.w && p.y >= TREADMILL.y && p.y <= TREADMILL.y + TREADMILL.h;
-export const playerSpeed = (g) => PLAYER_SPEED + g.runLevel * RUN_STEP;
+export const playerSpeed = (g) => PLAYER_SPEED + Math.min(g.runLevel, FAST_FROM) * RUN_STEP + Math.max(0, g.runLevel - FAST_FROM) * FAST_STEP;
 // Run levels gained per second of running on the treadmill.
-export const trainRate = (g) => (1 + g.treadmill * 0.5) / RUN_SECONDS;
+export const trainRate = (g) => ((1 + g.treadmill * 0.5) / RUN_SECONDS) * (g.runLevel >= FAST_FROM ? 2 : 1);
 export const nextPrice = (g) => (g.treadmill < MAX_TREADMILL ? TREAD_PRICES[g.treadmill] : null);
 
 // Where your nth animal sits in the round pen, so they never stack.
@@ -127,16 +144,17 @@ export function penSpot(n) {
   return { x: PEN.x + Math.cos(a) * r, y: PEN.y + 30 + Math.sin(a) * r };
 }
 
-const newAnimals = () => LEVELS.map((L) => ({
+const newAnimals = (world) => levelsIn(world).map((L) => ({
   id: L.level, level: L.level, home: { x: L.x, y: L.y }, x: L.x, y: L.y,
   state: "sit", egg: true, timer: SETTLE,
 }));
 
 export function newGame() {
+  const boss = newBoss(1);
   return {
     world: 1,
     player: { x: START.x, y: START.y, facing: 1, carrying: null },
-    animals: newAnimals(),
+    animals: newAnimals(1),
     nest: [],      // eggs hatching: { level, t }
     pets: [],      // your animals: { level, t }
     coins: 0,
@@ -144,26 +162,41 @@ export function newGame() {
     treadWait: 0,
     runLevel: 0,   // how fast you've trained (see playerSpeed)
     training: 0,   // 0 to 1: the way to your next run level
-    boss: newBoss(),
+    boss,          // this world's
+    bosses: { 1: boss },   // each world's, once you've been there
+    finished: false,       // the last boss is beaten: you've done it all
   };
 }
 
-// FOR TESTING (Gareth, 2026-12-23): a swirl in world 1, just over the green
-// line at the bottom, that goes straight to world 2 without beating the
-// boss. Tucked out of the way of the run home, and it ignores you when
-// you've an egg. To take it out: delete this, its line in step(), its line
-// in main.js's draw(), and its tests.
-export const SHORTCUT = { x: 660, y: 790, reach: 45 };
-export const onShortcut = (g) => g.world === 1 && !g.player.carrying && !g.boss.bounce && dist(g.player, SHORTCUT) <= SHORTCUT.reach;
+// The doors between the worlds (Gareth, 2026-12-23: "portals to go back and
+// forth between each level"). Just over the green line: at the top, back to
+// the world before; at the bottom, on to the next, once this world's boss is
+// beaten. And one in the yard where you beat the boss. They ignore you while
+// you've an egg, and keep clear of the straight runs home.
+export const DOOR_BACK = { x: 660, y: 170 };
+export const DOOR_ON = { x: 660, y: 790 };
+export const DOOR_REACH = 45;
+// FOR TESTING (Gareth, 2026-12-23): world 1's door on is always open. To
+// take that out, make this false.
+export const SHORTCUT = true;
+export function doors(g) {
+  const w = g.world, out = [];
+  if (w > 1) out.push({ to: w - 1, ...DOOR_BACK, reach: DOOR_REACH });
+  if (w < LAST && (g.boss.state === "beaten" || (SHORTCUT && w === 1))) out.push({ to: w + 1, ...DOOR_ON, reach: DOOR_REACH });
+  if (portalOpen(g.boss)) out.push({ to: w + 1, ...PORTAL, reach: PORTAL_REACH, big: true });
+  return out;
+}
 
-// Off to a new world. Charlie: "all the same, but with a different boss, a
-// different area for the boss, and a fiery pen". You keep your coins, your
-// speed, your treadmill and all your animals; the field has all its eggs
-// back, and a new boss.
+// Off to another world. Charlie, of world 2: "all the same, but with a
+// different boss, a different area for the boss, and a fiery pen". You keep
+// your coins, your speed, your treadmill and all your animals, and the
+// field has all its eggs back.
 export function goToWorld(g, world) {
+  tuckIn(g.boss);
   g.world = world;
-  g.animals = newAnimals();
-  g.boss = newBoss(world);
+  g.animals = newAnimals(world);
+  g.bosses[world] = g.bosses[world] || newBoss(world);
+  g.boss = g.bosses[world];
   g.player.x = START.x;
   g.player.y = START.y;
   g.player.facing = 1;
@@ -200,7 +233,7 @@ export function step(g, dir, dt) {
         events.push({ t: "grab", id: a.id });
       }
     } else if (a.state === "startled") {
-      if (a.timer >= STARTLE) { a.state = "chase"; a.timer = 0; }
+      if (a.timer >= (a.level > LEVELS.length ? METAL_STARTLE : STARTLE)) { a.state = "chase"; a.timer = 0; }
     } else if (a.state === "chase") {
       if (atHome(p) || !p.carrying) {
         a.state = "return";
@@ -225,8 +258,13 @@ export function step(g, dir, dt) {
   }
 
   events.push(...stepBoss(g.boss, p, dt));
-  if (onShortcut(g) || events.some((e) => e.t === "portal")) {
-    goToWorld(g, g.world + 1);
+  if (g.world === LAST && events.some((e) => e.t === "beaten")) {
+    g.finished = true;
+    events.push({ t: "finished" });
+  }
+  const door = !p.carrying && !g.boss.bounce && doors(g).find((o) => dist(p, o) <= o.reach);
+  if (door) {
+    goToWorld(g, door.to);
     events.push({ t: "world", world: g.world });
   }
 

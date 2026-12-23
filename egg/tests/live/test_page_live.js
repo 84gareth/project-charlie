@@ -146,3 +146,36 @@ test("in the page: world 2's boss can be beaten too", async () => {
   beatBoss(page);
   run(page, 3);
 });
+
+test("in the page: beat the last boss, finish, and start again only if you say yes", async () => {
+  const page = await startAt("boss3");
+  const g = page.game, el = (id) => page.document.getElementById(id);
+  assert.eq([g.world, g.runLevel], [3, 100]);
+  assert.ok(el("again").hidden, "no start-again button before you've finished");
+  beatBoss(page);
+  assert.ok(g.finished);
+  run(page, 4);
+  assert.notOk(el("again").hidden);
+  const r = el("again").getBoundingClientRect();
+  assert.ok(r.width >= 60 && r.height >= 60 && r.right <= 1024 && r.bottom <= 768, "big, and on the screen");
+  el("again").click();
+  assert.notOk(el("sure").hidden, "it asks first");
+  el("no").click();
+  assert.ok(el("sure").hidden && g.finished && g.world === 3, "no: keep playing");
+  run(page, 8);
+  el("again").click();
+  el("yes").click();
+  run(page, 0.5);
+  assert.eq([page.game.world, page.game.runLevel, page.game.finished, page.game.boss.state], [1, 0, false, "sleep"]);
+  assert.ok(el("again").hidden && el("sure").hidden);
+});
+
+test("in the page: every world draws, with its doors", async () => {
+  for (const mode of ["world2", "world3"]) {
+    const page = await startAt(mode);
+    page.game.boss.state = "beaten";
+    page.game.nest.push({ level: 13, t: 0 });
+    for (const x of [500, 2000, 3500, 5000]) { page.game.player.x = x; page.game.player.y = 480; run(page, 0.2); }
+    assert.eq(page.game.world, Number(mode.slice(-1)));
+  }
+});

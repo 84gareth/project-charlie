@@ -2,13 +2,12 @@
 // Charlie draws them.
 import { drawChicken } from "./art.js";
 import { flame } from "./zones_art.js";
-import { hammerSpot, hammerReady, HAMMER_FLY, WAKE, PORTAL_REACH } from "./boss.js";
+import { hammerSpot, hammerReady, HAMMER_FLY, PORTAL_REACH, bossOf } from "./boss.js";
 
 const INK = "#2a2238";
-const BIG = 2.5;
-// By world: the white giant chicken, then the fire chicken.
-const BODY = ["#ffffff", "#e8502a"];
-const BABY = ["#ffe27a", "#ffab4a"];
+// By world: the white giant chicken, the fire chicken, the galaxy chicken.
+const BODY = ["#ffffff", "#e8502a", "#6b3fd6"];
+const BABY = ["#ffe27a", "#ffab4a", "#8fe3ff"];
 
 function star(ctx, x, y, r, turn = 0, fill = "#ffe14a") {
   ctx.beginPath();
@@ -40,10 +39,12 @@ function heart(ctx, x, y, r, full) {
 
 // The giant chicken: squashed down asleep, up and running when it chases,
 // sat down seeing stars when it's bonked. A heart goes for each bonk.
-export function drawBoss(ctx, b, bonks, now) {
+export function drawBoss(ctx, b, now) {
+  const { wake, speeds: { length: bonks } } = bossOf(b);
+  const BIG = b.world === 3 ? 3 : 2.5;
   const sitting = b.state === "sleep" || b.state === "beaten" || b.state === "dizzy";
   let tall = sitting ? 0.82 + Math.sin(now * 2) * 0.02 : 1;
-  if (b.state === "wake") tall = 0.82 + 0.18 * Math.min(1, b.timer / WAKE);
+  if (b.state === "wake") tall = 0.82 + 0.18 * Math.min(1, b.timer / wake);
   if (b.state === "dizzy" && b.timer < 0.2) tall = 0.6;
   ctx.save();
   ctx.translate(b.x, b.y);
@@ -56,9 +57,20 @@ export function drawBoss(ctx, b, bonks, now) {
     for (const [dx, dy, size] of [[-118, -120, 120], [-96, -160, 105], [-70, -185, 80]]) flame(ctx, b.facing * dx, dy + up, size, now, size / 50);
     for (const [dx, size] of [[38, 70], [92, 70], [64, 105]]) flame(ctx, b.facing * dx, -258 + up, size, now, size / 30);
   }
+  if (b.world === 3) {
+    // A mane and tail of stars.
+    const up = -Math.abs(Math.sin(hop)) * 14;
+    for (let i = 0; i < 7; i++) star(ctx, b.facing * (78 + Math.cos(2.2 + i * 0.5) * 100), -264 + up + Math.sin(-1.9 + i * 0.5) * -92 - 40 + i * 6, 34, now * 2 + i, i % 2 ? "#8fe3ff" : "#ffe14a");
+    for (let i = 0; i < 4; i++) star(ctx, b.facing * (-140 - i * 16), -120 - i * 48 + up, 46 - i * 5, -now * 2 + i, i % 2 ? "#ff8ad8" : "#8fe3ff");
+  }
   drawChicken(ctx, 0, 0, b.facing, BIG, hop, BODY[b.world - 1]);
+  if (b.world === 3) {
+    // Stars all over its tummy.
+    const up = -Math.abs(Math.sin(hop)) * 14;
+    for (const [dx, dy, r] of [[-60, -170, 13], [10, -120, 16], [-20, -205, 9], [55, -165, 10], [-75, -125, 8]]) star(ctx, b.facing * dx, dy + up, r * (1 + 0.2 * Math.sin(now * 4 + dx)), 0, "#fff3b0");
+  }
   ctx.restore();
-  const top = b.y - (b.world === 2 ? 145 : 125) * BIG * tall;
+  const top = b.y - [125, 145, 142][b.world - 1] * BIG * tall;
   if (b.state === "dizzy" || b.state === "beaten") {
     for (let i = 0; i < 4; i++) {
       const a = now * 4 + (i * Math.PI) / 2;
@@ -122,26 +134,65 @@ export function drawBonk(ctx, x, y, k) {
   ctx.globalAlpha = 1;
 }
 
-// The way to the next world: a swirl that opens when the boss is beaten,
-// the next world's fire already showing in it. `age` is seconds since;
-// `at` where (its foot), `size` 1 for the big one.
+// A door to world `at.to`: a swirl in that world's colours (green grass,
+// fire, or space), opening over its first moments (`age`, in seconds).
+const SWIRL = [
+  ["#1f6b3a", "#35a14e", "#6fd05a", "#b6ec7a", "#f6ffd0", "#ffffff"],
+  ["#5a2fa8", "#8a4be0", "#e8431f", "#ff9d1e", "#ffe45c", "#ffffff"],
+  ["#120c33", "#3a2a9c", "#7a4be8", "#ff8ad8", "#8fe3ff", "#ffffff"],
+];
 export function drawPortal(ctx, at, age, now, size = 1) {
   const grow = Math.min(1, age * 2) * size;
   ctx.save();
   ctx.translate(at.x, at.y - 40);
   ctx.scale(grow, grow);
-  const rings = ["#5a2fa8", "#8a4be0", "#e8431f", "#ff9d1e", "#ffe45c", "#ffffff"];
+  const rings = SWIRL[at.to - 1];
   rings.forEach((colour, i) => {
     const r = (PORTAL_REACH + 50) * (1 - i / rings.length) + Math.sin(now * 4 + i) * 4;
     ctx.beginPath();
     ctx.ellipse(Math.cos(now * 3 + i) * i * 1.5, Math.sin(now * 3 + i) * i * 1.5, r * 0.8, r, 0, 0, Math.PI * 2);
     ctx.fillStyle = colour;
     ctx.fill();
-    if (i === 0) { ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke(); }
+    if (i === 0) { ctx.lineWidth = 7; ctx.strokeStyle = at.to === 3 ? "#cfc8ee" : INK; ctx.stroke(); }
   });
   for (let i = 0; i < 6; i++) {
     const a = now * 2 + (i / 6) * Math.PI * 2;
     star(ctx, Math.cos(a) * 118, Math.sin(a) * 140, 16, a);
   }
+  ctx.restore();
+}
+
+// You finished the whole game! Stars rain down and a gold cup pops up.
+// Drawn on the screen (w by h), `age` seconds in; over after PARTY.
+export const PARTY = 9;
+export function drawParty(ctx, w, h, age) {
+  const colours = ["#ffe14a", "#ff8ad8", "#8fe3ff", "#6fd05a", "#ff9d1e"];
+  for (let i = 0; i < 60; i++) {
+    const across = ((i * 0.618) % 1) * w, fall = 160 + ((i * 0.37) % 1) * 200;
+    const y = -60 + ((age * fall + i * 47) % (h + 120));
+    if (age * fall + i * 47 > (PARTY - 1.5) * fall) continue;
+    star(ctx, across + Math.sin(age * 2 + i) * 24, y, 13 + (i % 4) * 4, age * 3 + i, colours[i % 5]);
+  }
+  const pop = Math.min(1, age * 1.6), out = Math.max(0, Math.min(1, (PARTY - age) * 2));
+  const size = Math.min(w, h) / 620 * (pop < 1 ? pop * (1.6 - 0.6 * pop) : 1) * out;
+  if (size <= 0) return;
+  ctx.save();
+  ctx.translate(w / 2, h * 0.42);
+  ctx.scale(size, size);
+  ctx.rotate(Math.sin(age * 3) * 0.05);
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = INK;
+  for (const side of [-1, 1]) {
+    for (const [lw, c] of [[34, INK], [18, "#ffb52e"]]) {
+      ctx.beginPath(); ctx.arc(side * 92, -58, 40, 0, Math.PI * 2); ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.stroke();
+    }
+  }
+  ctx.lineWidth = 9;
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = "#ffcc33";
+  ctx.beginPath(); ctx.roundRect(-18, 40, 36, 60, 6); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(-70, 92, 140, 36, 10); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-105, -120); ctx.lineTo(105, -120); ctx.quadraticCurveTo(104, 56, 0, 58); ctx.quadraticCurveTo(-104, 56, -105, -120); ctx.closePath(); ctx.fill(); ctx.stroke();
+  star(ctx, 0, -42, 44, 0, "#ffffff");
   ctx.restore();
 }

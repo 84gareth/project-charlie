@@ -1,4 +1,4 @@
-// The bosses, every rule checked in both worlds: a hammer by one of its little chickens, three bonks.
+// The bosses, every rule checked in every world: a hammer by one of its little chickens, three bonks.
 import { test, assert } from "../framework.js";
 import * as R from "../../js/rules.js";
 import * as B from "../../js/boss.js";
@@ -29,12 +29,12 @@ function fight(g, stop, seconds = 40) {
 }
 const beaten = (ev, g) => g.boss.state === "beaten";
 
-for (const world of [1, 2]) {
+for (const world of [1, 2, 3]) {
 const { runLevel: LEVEL, home: HOME, speeds: SPEEDS } = B.BOSSES[world - 1];
 
 test(`world ${world}: the hammer lies next to one of the boss's little chickens (Charlie)`, () => {
   const { little } = B.BOSSES[world - 1];
-  assert.eq(little.length, B.BONKS);
+  assert.eq(little.length, SPEEDS.length);
   for (let n = 0; n < little.length; n++) {
     const b = B.newBoss(world);
     b.hammer.spot = n;
@@ -52,7 +52,7 @@ test(`world ${world}: the boss sleeps until you walk into its yard, then chases 
   R.step(g, STILL, 1 / 60);
   assert.eq(g.boss.state, "wake");
   const d = near(g.boss, g.player);
-  for (let t = 0; t < B.WAKE + 0.3; t += 1 / 60) R.step(g, STILL, 1 / 60);
+  for (let t = 0; t < B.BOSSES[world - 1].wake + 0.3; t += 1 / 60) R.step(g, STILL, 1 / 60);
   assert.eq(g.boss.state, "chase");
   assert.lt(near(g.boss, g.player), d);
 });
@@ -61,13 +61,13 @@ test(`world ${world}: trained enough: hammer, bonk, three times, and the boss is
   const g = atYard(LEVEL, 470, world);
   const ev = fight(g, beaten);
   assert.eq(g.boss.state, "beaten");
-  assert.eq(ev.filter((t) => t === "hammer").length, 3);
-  assert.eq(ev.filter((t) => t === "bonk").length, B.BONKS);
+  assert.eq(ev.filter((t) => t === "hammer").length, SPEEDS.length);
+  assert.eq(ev.filter((t) => t === "bonk").length, SPEEDS.length);
   assert.notOk(ev.includes("bounced"), "without being bounced once");
 });
 
 test(`world ${world}: not trained: the boss gets you before the hammer`, () => {
-  for (const level of [0, 2, 4]) for (const y of [200, 470, 780]) {
+  for (const level of [0, 0.2 * LEVEL, 0.4 * LEVEL]) for (const y of [200, 470, 780]) {
     const g = atYard(level, y, world);
     const ev = fight(g, (e) => e.some((x) => x.t === "bounced" || x.t === "hammer"));
     assert.eq(ev[ev.length - 1], "bounced", `run level ${level}, going in at ${y}`);
@@ -125,8 +125,8 @@ test(`world ${world}: a beaten boss stays beaten and never bounces you`, () => {
 // Gareth, 2026-12-23: the hammer sat in a corner behind the boss, and even
 // fully trained nobody could reach it after being bounced.
 test(`world ${world}: every hammer can be reached after a bounce, whichever way you go back in`, () => {
-  for (let bonks = 0; bonks < B.BONKS; bonks++) {
-    for (const level of [LEVEL, 15, R.MAX_RUN_LEVEL]) for (const y of [150, 300, 470, 640, 800]) {
+  for (let bonks = 0; bonks < SPEEDS.length; bonks++) {
+    for (const level of [LEVEL, (LEVEL + R.MAX_RUN_LEVEL) / 2, R.MAX_RUN_LEVEL]) for (const y of [150, 300, 470, 640, 800]) {
       const g = atYard(level, y, world);
       g.boss.bonks = bonks;
       g.boss.hammer.spot = bonks;
@@ -137,7 +137,7 @@ test(`world ${world}: every hammer can be reached after a bounce, whichever way 
 });
 
 test(`world ${world}: wherever the boss is when you run back in, you never get stuck`, () => {
-  for (let bonks = 0; bonks < B.BONKS; bonks++) for (const bx of [4500, 4800, 5100, 5400, 5700]) for (const by of [200, 500, 800]) {
+  for (let bonks = 0; bonks < SPEEDS.length; bonks++) for (const bx of [4500, 4800, 5100, 5400, 5700]) for (const by of [200, 500, 800]) {
     const g = atYard(LEVEL, 470, world);
     Object.assign(g.boss, { bonks, state: "home", x: bx, y: by });
     g.boss.hammer.spot = bonks;
@@ -159,6 +159,20 @@ test(`world ${world}: not trained at all, going back in after a bounce doesn't h
   assert.gt(ev.filter((t) => t === "bounced").length, 3);
 });
 
+
+test(`world ${world}: fully trained, even a wobbly thumb wins`, () => {
+  for (const y of [200, 470, 780]) for (const wobble of [0.45, -0.45]) {
+    const g = atYard(R.MAX_RUN_LEVEL, y, world);
+    let bounces = 0;
+    for (let t = 0; t < 40 && g.boss.state !== "beaten"; t += 1 / 60) {
+      const p = g.player, to = g.boss.hammer.held ? g.boss : B.hammerSpot(g.boss);
+      const a = Math.atan2(to.y - p.y, to.x - p.x) + Math.sin(t * 9) * wobble;
+      bounces += R.step(g, { x: Math.cos(a), y: Math.sin(a) }, 1 / 60).filter((e) => e.t === "bounced").length;
+    }
+    assert.eq(g.boss.state, "beaten", `going in at ${y}`);
+    assert.ok(bounces <= 2, `${bounces} bounces, going in at ${y}`);
+  }
+});
 }
 
 // ─── On to world 2 ────────────────────────────────────────────────────────
@@ -179,19 +193,21 @@ const waitAt = (g, spot, seconds) => {
   return all;
 };
 
-test("beat world 1's boss and a way to world 2 opens; not before", () => {
-  const g = R.newGame();
-  assert.notOk(B.portalOpen(g.boss));
-  g.boss.state = "dizzy";
-  assert.notOk(waitAt(g, B.PORTAL, 1).includes("world"));
-  const h = beatIt(1);
-  assert.notOk(waitAt(h, { x: 4600, y: 200 }, B.PORTAL_OPENS + 0.1).includes("world"), "you have to walk into it");
-  assert.ok(B.portalOpen(h.boss));
-  assert.eq(h.world, 1);
-  Object.assign(h.player, B.PORTAL);
-  assert.ok(R.step(h, STILL, 1 / 60).some((e) => e.t === "world" && e.world === 2));
-  assert.eq([h.world, h.boss.world, h.boss.state, h.boss.bonks], [2, 2, "sleep", 0]);
-  assert.eq([h.player.x, h.player.y], [R.START.x, R.START.y]);
+test("beat a boss and a way to the next world opens in its yard; not before", () => {
+  for (const world of [1, 2]) {
+    const g = R.newGame();
+    R.goToWorld(g, world);
+    assert.notOk(B.portalOpen(g.boss));
+    g.boss.state = "dizzy";
+    assert.notOk(waitAt(g, B.PORTAL, 1).includes("world"));
+    const h = beatIt(world);
+    assert.notOk(waitAt(h, { x: 4600, y: 200 }, B.PORTAL_OPENS + 0.1).includes("world"), "you have to walk into it");
+    assert.ok(B.portalOpen(h.boss));
+    Object.assign(h.player, B.PORTAL);
+    assert.ok(R.step(h, STILL, 1 / 60).some((e) => e.t === "world" && e.world === world + 1));
+    assert.eq([h.world, h.boss.world, h.boss.state, h.boss.bonks], [world + 1, world + 1, "sleep", 0]);
+    assert.eq([h.player.x, h.player.y], [R.START.x, R.START.y]);
+  }
 });
 
 test("world 2 is all the same, and you keep everything you've got", () => {
@@ -206,15 +222,75 @@ test("world 2 is all the same, and you keep everything you've got", () => {
   assert.eq(g.animals, fresh.animals, "the same ten animals, all their eggs back");
 });
 
-test("world 2's boss is different: faster, somewhere else, and needs more training", () => {
-  const [one, two] = B.BOSSES;
-  for (let i = 0; i < 3; i++) assert.gt(two.speeds[i], one.speeds[i]);
-  assert.gt(two.runLevel, one.runLevel);
-  assert.gt(near(one.home, two.home), 300);
+test("each boss is harder than the last; the last is mega hard: five bonks", () => {
+  for (let w = 1; w < 3; w++) {
+    const one = B.BOSSES[w - 1], two = B.BOSSES[w];
+    for (let i = 0; i < one.speeds.length; i++) assert.gt(two.speeds[i], one.speeds[i]);
+    assert.gt(two.runLevel, one.runLevel);
+    assert.gt(near(one.home, two.home), 300, "somewhere else");
+  }
+  assert.eq(B.BOSSES.map((b) => b.speeds.length), [3, 3, 5]);
 });
 
-test("after world 2's boss there's nowhere to go yet, and nothing breaks", () => {
+test("beat the last boss and you've finished the whole game", () => {
+  const g = R.newGame();
+  assert.notOk(g.finished);
+  assert.notOk(beatIt(1).finished);
+  assert.notOk(beatIt(2).finished);
+  const h = beatIt(3);
+  assert.ok(h.finished);
+  assert.eq(waitAt(h, B.PORTAL, 5).length, 0, "no further world to go to");
+  R.goToWorld(h, 1);
+  assert.ok(h.finished, "still finished if you go back to play");
+});
+
+// ─── Doors back and forth ─────────────────────────────────────────────────
+
+const doorTo = (g, to) => R.doors(g).find((o) => o.to === to && !o.big);
+
+test("doors go back and forth; on to world 3 only once world 2's boss is beaten", () => {
   const g = beatIt(2);
-  assert.eq(waitAt(g, B.PORTAL, 5).length, 0);
-  assert.eq(g.world, 2);
+  g.bosses[2].state = "sleep";
+  assert.notOk(doorTo(g, 3), "locked");
+  assert.ok(doorTo(g, 1), "always a way back");
+  g.boss.state = "beaten";
+  for (const to of [3, 2, 1, 2, 3]) {
+    const o = doorTo(g, to);
+    assert.ok(o, `a door from ${g.world} to ${to}`);
+    Object.assign(g.player, { x: o.x, y: o.y });
+    R.step(g, STILL, 1 / 60);
+    assert.eq(g.world, to);
+    assert.eq(waitAt(g, R.START, 0.5).includes("world"), false, "you arrive clear of the doors");
+  }
+  assert.notOk(R.doors(g).some((o) => o.to === 4));
+});
+
+test("go away and come back: a beaten boss stays beaten, and bonks still count", () => {
+  const g = beatIt(1);
+  R.goToWorld(g, 2);
+  Object.assign(g.boss, { state: "chase", bonks: 2, x: 4600 });
+  g.boss.hammer.spot = 2;
+  R.goToWorld(g, 1);
+  assert.eq(g.boss.state, "beaten");
+  R.goToWorld(g, 2);
+  assert.eq([g.boss.state, g.boss.bonks, g.boss.hammer.spot, g.boss.x], ["sleep", 2, 2, B.BOSSES[1].home.x]);
+});
+
+test("doors keep out of the way: not with an egg, and clear of the runs home", () => {
+  for (const world of [1, 2, 3]) {
+    const g = R.newGame();
+    R.goToWorld(g, world);
+    g.boss.state = "beaten";
+    for (const o of R.doors(g).filter((x) => !x.big)) {
+      assert.gt(o.x - o.reach, R.GREEN_LINE, "outside your base");
+      for (const a of g.animals) assert.gt(Math.abs(R.eggSpot(a).y - o.y), o.reach + 40);
+      Object.assign(g.player, { x: o.x, y: o.y, carrying: 1 });
+      R.step(g, STILL, 1 / 60);
+      assert.eq(g.world, world, "not with an egg");
+    }
+  }
+});
+
+test("for testing, world 1's door to world 2 is always open", () => {
+  assert.eq(!!doorTo(R.newGame(), 2), R.SHORTCUT);
 });

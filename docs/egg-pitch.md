@@ -103,8 +103,8 @@ What that means so far:
 The order (Gareth: "order is good", 2026-12-23):
 1. ✅ A boss at the end of today's field (world 1): v0.8.0, below.
 2. ✅ World 2, opened by beating that boss, with its own boss: v0.9.0.
-3. The cosmic area, the three metal chickens, and speed up to 100.
-4. The ending, and starting again.
+3. ✅ The cosmic area, the three metal chickens, and speed up to 100: v0.10.0.
+4. ✅ The ending, and starting again: v0.10.0.
 
 ## Still to ask Charlie
 - What does the boss look like? (A plain giant white chicken for now.)
@@ -116,12 +116,28 @@ boss, a different area for the boss, and a fiery pen."
 - Beat world 1's boss and a swirl opens in its yard; walk in to go.
 - The same field, zones, eggs and animals. The chicken pen is on fire.
 - Claude's picks, to check with Charlie: the boss is a giant fire chicken
-  on a volcano; you keep your coins, speed, treadmill and animals; there's
-  no way back to world 1. The boss needs about 14 on the lightning bolt.
+  on a volcano; you keep your coins, speed, treadmill and animals. The boss needs about 14 on the lightning bolt.
 - Beating it opens nothing yet: the cosmic area is next.
-- For testing (v0.9.1, Gareth): a small swirl by the green line in world 1
-  goes straight to world 2. Take it out before the game is finished
-  (`SHORTCUT` in rules.js says how).
+- For testing (Gareth): world 1's door to world 2 is open from the start.
+  Shut it before the game is finished (`SHORTCUT` in rules.js).
+
+## World 3, the last boss, and the doors (v0.10.0, 2026-12-23)
+Charlie: "Level 3 after level 2 when you've defeated the fiery chicken boss.
+In the final stage, there is a mega hard boss, and you need to defeat that
+boss to finish the whole game. And if you defeat that boss, then you can
+restart if you want to. The cosmic area is the last area. That's where the
+final boss lurks. Add portals to go back and forth between each level."
+- Doors just over the green line: top goes back a world, bottom goes on
+  once this world's boss is beaten. Each swirl is the colour of where it
+  goes. Beaten bosses stay beaten, and bonks are kept.
+- Space has only the bronze, silver, and golden chickens. They need 40, 60,
+  and 80 on the lightning bolt, which now goes up to 100. After 20 each
+  bolt comes twice as fast and adds less speed, or nobody could steer.
+- Claude's picks, to check with Charlie: the last boss is a giant galaxy
+  chicken in a crystal yard, with five bonks. Sure to win at 90; 100 leaves
+  room for a wobbly thumb.
+- The end: stars rain down, a gold cup, and a big round-again arrow. It
+  asks with a tick and a cross, so one stray tap can't lose everything.
 
 ## The world 1 boss (v0.8.0, 2026-12-23)
 Charlie: "you bonk it on the head by next to one of its little chickens.

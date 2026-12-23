@@ -10,11 +10,10 @@
 
 export const YARD = { from: 4400, to: 5800 };
 export const inYard = (p) => p.x > YARD.from + 40;
-export const BONKS = 3;
 
 // Each boss: where it sleeps; its little chickens, in the order the hammer
-// visits them; its speed before each bonk (crosser each time); and the run
-// level that's sure to win, whichever way you go in. Measured on these
+// visits them; its speed before each bonk (crosser each time, one bonk
+// for each); how many seconds it takes to stand up; and the run level that's sure to win, whichever way you go in. Measured on these
 // rules, running straight at the hammer and then the boss.
 // Never put a hammer behind the boss: v0.8.0 had one in the bottom corner,
 // and after a bounce nobody was fast enough to get past the boss to it
@@ -26,14 +25,25 @@ export const BOSSES = [
     little: [{ x: 5600, y: 240 }, { x: 4750, y: 760 }, { x: 5450, y: 240 }],
     speeds: [450, 490, 530],
     runLevel: 10,
+    wake: 0.8,
   },
   { // World 2: the fire chicken on its volcano (all as world 1, but faster).
     home: { x: 5350, y: 240 },
     little: [{ x: 5600, y: 750 }, { x: 4750, y: 240 }, { x: 5450, y: 750 }],
     speeds: [640, 655, 670],
     runLevel: 14,
+    wake: 0.8,
+  },
+  { // World 3, the last: the mega hard galaxy chicken. Five bonks, and it
+    // jumps up almost at once.
+    home: { x: 5350, y: 720 },
+    little: [{ x: 5600, y: 240 }, { x: 4750, y: 760 }, { x: 5450, y: 240 }, { x: 4950, y: 240 }, { x: 5400, y: 240 }],
+    speeds: [900, 925, 950, 975, 1000],
+    runLevel: 90,   // so 100 leaves room for a wobbly thumb
+    wake: 0.3,
   },
 ];
+export const LAST = BOSSES.length;
 export const bossOf = (b) => BOSSES[b.world - 1];
 export const HAMMER_OFFSET = { x: -125, y: 14 };
 // Where the hammer lies (or is flying to).
@@ -41,7 +51,6 @@ export function hammerSpot(b) {
   const c = bossOf(b).little[b.hammer.spot];
   return { x: c.x + HAMMER_OFFSET.x, y: c.y + HAMMER_OFFSET.y };
 }
-export const WAKE = 0.8;         // seconds it takes to stand up
 export const DIZZY = 1.2;        // seconds of seeing stars after a bonk
 export const HAMMER_FLY = 0.6;   // seconds the hammer is in the air
 export const HAMMER_GRAB = 75;
@@ -59,12 +68,12 @@ function walk(from, to, by) {
   from.y += (to.y - from.y) * k;
 }
 
-// Beat the boss and a way to the next world opens here. (World 2 has none
-// yet: the cosmic area isn't built.)
+// Beat the boss and a way to the next world opens here (see doors in
+// rules.js). Not after the last one: that's the end of the game.
 export const PORTAL = { x: 5150, y: 480 };
 export const PORTAL_OPENS = 1.5;   // seconds after the last bonk
 export const PORTAL_REACH = 70;
-export const portalOpen = (b) => b.state === "beaten" && b.world < BOSSES.length && b.timer >= PORTAL_OPENS;
+export const portalOpen = (b) => b.state === "beaten" && b.world < LAST && b.timer >= PORTAL_OPENS;
 
 export function newBoss(world = 1) {
   const { home } = BOSSES[world - 1];
@@ -93,17 +102,22 @@ export function stepBounce(b, p, dt) {
   if (k >= 1) b.bounce = null;
 }
 
+// You've gone to another world: it goes back to bed. Your bonks still count,
+// and a beaten boss stays beaten.
+export function tuckIn(b) {
+  if (b.state === "beaten") return;
+  Object.assign(b, { ...bossOf(b).home, facing: -1, state: "sleep", timer: 0, bounce: null });
+  b.hammer.held = false;
+}
+
 // One step of the boss, after the player `p` has moved. Returns events.
 export function stepBoss(b, p, dt) {
   const events = [];
   const h = b.hammer;
   b.timer += dt;
   h.air = Math.min(HAMMER_FLY, h.air + dt);
-  if (b.state === "beaten") {
-    if (portalOpen(b) && dist(p, PORTAL) <= PORTAL_REACH) events.push({ t: "portal" });
-    return events;
-  }
-  const { home, little, speeds } = bossOf(b);
+  if (b.state === "beaten") return events;
+  const { home, little, speeds, wake } = bossOf(b);
   const here = inYard(p) && !b.bounce;
 
   // Take the hammer out of the yard and it goes back where it was.
@@ -118,7 +132,7 @@ export function stepBoss(b, p, dt) {
   if (b.state === "sleep") {
     if (here) { go("wake"); events.push({ t: "wake" }); }
   } else if (b.state === "wake") {
-    if (b.timer >= WAKE) go(here ? "chase" : "home");
+    if (b.timer >= wake) go(here ? "chase" : "home");
   } else if (b.state === "dizzy") {
     if (b.timer >= DIZZY) go(here ? "chase" : "home");
   } else if (b.state === "home") {
@@ -140,7 +154,7 @@ export function stepBoss(b, p, dt) {
   if (here && h.held && b.state !== "dizzy" && dist(b, p) <= BONK) {
     b.bonks += 1;
     h.held = false;
-    if (b.bonks >= BONKS) {
+    if (b.bonks >= speeds.length) {
       go("beaten");
       events.push({ t: "bonk", bonks: b.bonks }, { t: "beaten" });
     } else {

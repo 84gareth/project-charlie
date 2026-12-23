@@ -126,7 +126,8 @@ playable (Gareth's choice).
    - ✅ the world 1 boss: hammer by a little chicken, three bonks (v0.8.0)
    - ✅ world 2, opened by beating that boss: a fiery pen and a fire
      chicken on a volcano (v0.9.0)
-   - the cosmic area: bronze, silver, and golden chickens, speed up to 100
-   - the ending, and starting again
+   - ✅ the cosmic area: bronze, silver, and golden chickens, speed up to
+     100, and doors between the worlds (v0.10.0)
+   - ✅ the last boss, the ending, and starting again (v0.10.0)
 5. Charlie's animals: what hatches from each egg, in his drawings
 - Gate: Charlie plays it and says whether it's fun

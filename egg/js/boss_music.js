@@ -4,7 +4,7 @@
 
 // Music plays from when the boss wakes until it's back asleep or beaten.
 export const musicOn = (b) => b.state === "wake" || b.state === "chase" || b.state === "dizzy";
-export const TEMPOS = [112, 130, 150];              // beats a minute, after 0, 1, 2 bonks
+export const TEMPOS = [112, 130, 150, 165, 180];    // beats a minute, after 0, 1, 2... bonks
 export const stepSeconds = (bonks) => 60 / TEMPOS[Math.min(bonks, TEMPOS.length - 1)] / 2;
 
 export const STEPS = 64;                            // 8 bars of 8 steps, then round again
