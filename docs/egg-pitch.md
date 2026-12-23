@@ -117,7 +117,7 @@ boss, a different area for the boss, and a fiery pen."
 - The same field, zones, eggs and animals. The chicken pen is on fire.
 - Claude's picks, to check with Charlie: the boss is a giant fire chicken
   on a volcano; you keep your coins, speed, treadmill and animals. The boss needs about 14 on the lightning bolt.
-- Beating it opens nothing yet: the cosmic area is next.
+- Beating it opens the way to world 3.
 - For testing (Gareth): world 1's door to world 2 is open from the start.
   Shut it before the game is finished (`SHORTCUT` in rules.js).
 
