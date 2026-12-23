@@ -152,6 +152,7 @@ test("ten egg levels: each animal faster than the last, and further out", () => 
 function escape(n, runLevel) {
   const g = R.newGame();
   g.runLevel = runLevel;
+  for (const m of g.minis) m.state = "beaten";   // mini bosses: test_mini.js
   const a = g.animals[n - 1];
   g.player.x = R.eggSpot(a).x; g.player.y = R.eggSpot(a).y;
   for (let t = 0; t < 30 && !R.atHome(g.player); t += 1 / 60) {
@@ -345,6 +346,7 @@ function escapeMetal(level, runLevel) {
   const g = R.newGame();
   R.goToWorld(g, 3);
   g.runLevel = runLevel;
+  for (const m of g.minis) m.state = "beaten";   // mini bosses: test_mini.js
   const e = R.eggSpot(g.animals.find((a) => a.level === level));
   g.player.x = e.x; g.player.y = e.y;
   const ev = [];

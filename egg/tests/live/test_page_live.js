@@ -179,3 +179,14 @@ test("in the page: every world draws, with its doors", async () => {
     assert.eq(page.game.world, Number(mode.slice(-1)));
   }
 });
+
+test("in the page: bonk a mini boss, then steal its chicken's egg", async () => {
+  const page = await startAt("mini");
+  const g = page.game, m = g.minis[0];
+  walkTo(page, () => (m.held ? m : m.hammerAt), () => m.state === "beaten");
+  assert.eq(m.state, "beaten");
+  for (const name of ["wake", "hammer", "bonk", "minibeaten"]) assert.ok(page.sounds.played.includes(name), name);
+  const e = R.eggSpot(g.animals[2]);
+  walkTo(page, () => e, () => g.player.carrying);
+  assert.eq(g.player.carrying, 3);
+});

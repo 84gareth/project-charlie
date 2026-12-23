@@ -77,6 +77,11 @@ export const EFFECTS = {
   bounced(ctx, out, t) {
     tone(ctx, out, t, { type: "triangle", freqs: [140, 420, 200, 480, 240, 520, 300, 560], len: 0.75, vol: 0.6 });
   },
+  // A mini boss is beaten and its bubble pops.
+  minibeaten(ctx, out, t) {
+    tone(ctx, out, t + 0.2, { freqs: [300, 1400], len: 0.09, vol: 0.5 });
+    [72, 76, 79].forEach((n, i) => tone(ctx, out, t + 0.3 + i * 0.1, { type: "square", freqs: [hz(n), hz(n)], len: 0.18, vol: 0.18, low: 3500 }));
+  },
   // You won!
   beaten(ctx, out, t) {
     [[67, 0], [72, 0.14], [76, 0.28], [79, 0.42], [76, 0.62], [79, 0.76]].forEach(([n, at]) =>
@@ -168,7 +173,7 @@ export function createSounds(win = window) {
   function update(events, boss, dt) {
     for (const e of events) {
       if (e.t in EFFECTS) play(e.t);
-      if (e.t === "bonk" && boss.state !== "beaten") play("whoosh");
+      if (e.t === "bonk" && !e.mini && boss.state !== "beaten") play("whoosh");
     }
     stompIn -= dt;
     if (boss.state !== "chase") stompIn = 0;

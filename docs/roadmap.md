@@ -129,5 +129,6 @@ playable (Gareth's choice).
    - ✅ the cosmic area: bronze, silver, and golden chickens, speed up to
      100, and doors between the worlds (v0.10.0)
    - ✅ the last boss, the ending, and starting again (v0.10.0)
+   - ✅ mini bosses behind some of the chickens (v0.11.0)
 5. Charlie's animals: what hatches from each egg, in his drawings
 - Gate: Charlie plays it and says whether it's fun

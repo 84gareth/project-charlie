@@ -170,7 +170,7 @@ Project 2126 (`~/Projects/project-2126/project-2126`) and Project Two
       cd "/Users/gareth/Projects/Project Charlie" && tools/playtest.sh fight
       ```
       Pages: `home` (default), `traitors` (Charlie's Traitors), `egg` (the egg
-      game), `boss` (the egg game by the boss, trained), `world2`, `boss2`, `world3`, `boss3`, and for the
+      game), `boss` (the egg game by the boss, trained), `world2`, `boss2`, `world3`, `boss3`, `mini` (the first mini boss), and for the
       street game `street`, `practice` (no baddies), `fight` (a wave
       straight away), `helpers` (700 gems, all three helpers), plus `boy`
       or `girl`; test pages `tests`, `traitors-tests`, `home-tests`. Add a
@@ -318,7 +318,7 @@ so, kindly.
   `sips --cropOffset 0 0` crops from the centre.
 
 ## Current status
-Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.10.0).
+Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.11.0).
 - **Charlie's egg game started (2026-12-21), the current focus**; the street
   game's Phase 4 is paused (Gareth). v0.1.0: four chickens on eggs, grab one,
   the chicken jumps then chases, cross the green line and it goes home and
@@ -344,7 +344,8 @@ Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.10.0).
   (space: `METALS`, run level up to 100), the last boss, the ending with a
   round-again button, and `doors` between worlds. World 1's door on is
   open early for TESTING (`SHORTCUT` in rules.js), to shut later. The
-  whole game can now be finished. Next: what animal hatches from each
+  whole game can now be finished. v0.11.0: mini bosses guard some eggs
+  (`mini.js`, `MINI_LEVELS` in rules.js). Next: what animal hatches from each
   egg, in Charlie's drawings.
 - **Two games and a home page (2026-10-30):** the street game moved into
   `street/`; Charlie's Traitors (a copy of Sam's game, placeholder

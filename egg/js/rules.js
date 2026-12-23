@@ -15,6 +15,7 @@
 // its animal.
 
 import { YARD, LAST, PORTAL, PORTAL_REACH, newBoss, tuckIn, portalOpen, stepBoss, stepBounce } from "./boss.js";
+import { newMini, settleMini, stepMini } from "./mini.js";
 
 // The field, then the boss's yard at the far end.
 export const WORLD = { w: YARD.to, h: 900 };
@@ -149,8 +150,18 @@ const newAnimals = (world) => levelsIn(world).map((L) => ({
   state: "sit", egg: true, timer: SETTLE,
 }));
 
+// Which chickens have a mini boss behind them. Each is a quarter slower
+// than you are when you're trained enough to rob its chicken.
+export const MINI_LEVELS = [3, 6, 9, 13];
+const speedAt = (runLevel) => playerSpeed({ runLevel });
+const newMinis = (world) => levelsIn(world).filter((L) => MINI_LEVELS.includes(L.level))
+  .map((L) => newMini(L.level, L, speedAt(L.needs || RUN_LEVEL_NEEDED(L.level)) * 0.75));
+// Is this chicken's egg still in its bubble? And have you a hammer?
+export const guarded = (g, level) => g.minis.some((m) => m.level === level && m.state !== "beaten");
+export const miniHammer = (g) => g.minis.some((m) => m.held);
+
 export function newGame() {
-  const boss = newBoss(1);
+  const boss = newBoss(1), minis = newMinis(1);
   return {
     world: 1,
     player: { x: START.x, y: START.y, facing: 1, carrying: null },
@@ -164,6 +175,8 @@ export function newGame() {
     training: 0,   // 0 to 1: the way to your next run level
     boss,          // this world's
     bosses: { 1: boss },   // each world's, once you've been there
+    minis,         // this world's mini bosses
+    allMinis: { 1: minis },   // each world's, once you've been there
     finished: false,       // the last boss is beaten: you've done it all
   };
 }
@@ -193,10 +206,13 @@ export function doors(g) {
 // field has all its eggs back.
 export function goToWorld(g, world) {
   tuckIn(g.boss);
+  g.minis.forEach(settleMini);
   g.world = world;
   g.animals = newAnimals(world);
   g.bosses[world] = g.bosses[world] || newBoss(world);
   g.boss = g.bosses[world];
+  g.allMinis[world] = g.allMinis[world] || newMinis(world);
+  g.minis = g.allMinis[world];
   g.player.x = START.x;
   g.player.y = START.y;
   g.player.facing = 1;
@@ -220,12 +236,20 @@ export function step(g, dir, dt) {
   if (d.x > 0.1) p.facing = 1;
   if (d.x < -0.1) p.facing = -1;
 
+  for (const m of g.minis) {
+    const busy = !!p.carrying || !!g.boss.bounce || g.boss.hammer.held || g.minis.some((o) => o !== m && o.held);
+    const ev = stepMini(m, p, busy, dt);
+    events.push(...ev);
+    const hit = ev.find((e) => e.t === "bounced");
+    if (hit) g.boss.bounce = { t: 0, x: p.x, y: p.y, to: hit.to };
+  }
+
   for (const a of g.animals) {
     a.timer += dt;
     const aspeed = levelOf(a.level).speed;
     if (a.state === "sit") {
       if (!a.egg && a.timer >= REGROW) { a.egg = true; events.push({ t: "regrow", id: a.id }); }
-      if (a.egg && a.timer >= SETTLE && !p.carrying && dist(p, eggSpot(a)) <= GRAB && !atHome(p)) {
+      if (a.egg && a.timer >= SETTLE && !p.carrying && !guarded(g, a.level) && !miniHammer(g) && !g.boss.bounce && dist(p, eggSpot(a)) <= GRAB && !atHome(p)) {
         a.egg = false;
         p.carrying = a.level;
         a.state = "startled";

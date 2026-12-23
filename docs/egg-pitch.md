@@ -139,6 +139,17 @@ final boss lurks. Add portals to go back and forth between each level."
 - The end: stars rain down, a gold cup, and a big round-again arrow. It
   asks with a tick and a cross, so one stray tap can't lose everything.
 
+## Mini bosses (v0.11.0, 2026-12-23)
+Charlie: "The final thing that I want to change in my game is there should
+be mini bosses behind some of the chickens."
+- Claude's picks, to check with Charlie: they're behind chickens 3, 6, and 9
+  in worlds 1 and 2, and the golden chicken in space (`MINI_LEVELS` in
+  rules.js). Each guards its chicken's egg, which sits in a bubble until
+  the mini boss is beaten.
+- A hammer lies near by; one bonk beats it, and it stays beaten. Without
+  the hammer it bounces you back, and you lose nothing. It leaves you alone
+  while you carry an egg, so the runs home are as fair as before.
+
 ## The world 1 boss (v0.8.0, 2026-12-23)
 Charlie: "you bonk it on the head by next to one of its little chickens.
 There's a weapon that you can bonk its head, the boss's head, on."

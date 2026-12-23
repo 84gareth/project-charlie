@@ -29,5 +29,5 @@ test("every step has real notes, and the tune goes round again", () => {
 });
 
 test("everything the boss does has a sound", () => {
-  for (const t of ["wake", "hammer", "bonk", "bounced", "beaten"]) assert.eq(typeof EFFECTS[t], "function", t);
+  for (const t of ["wake", "hammer", "bonk", "bounced", "beaten", "minibeaten"]) assert.eq(typeof EFFECTS[t], "function", t);
 });

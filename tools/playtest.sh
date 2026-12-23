@@ -16,6 +16,7 @@
 #   boss2      the egg game, by the second world's boss, trained
 #   world3     the egg game's last world, space, trained
 #   boss3      the egg game, by the last boss, trained all the way
+#   mini       the egg game, by the first mini boss, trained
 #   tests      the street game's tests, in a visible browser
 #   traitors-tests / home-tests   the other test pages
 #   boy, girl  play the street game as that hero
@@ -40,12 +41,12 @@ for arg in "$@"; do
     boy|girl) PAGE="street/"; HERO="$arg" ;;
     traitors) PAGE="traitors/" ;;
     egg) PAGE="egg/" ;;
-    boss|world2|boss2|world3|boss3) PAGE="egg/"; MODE="$arg" ;;
+    boss|world2|boss2|world3|boss3|mini) PAGE="egg/"; MODE="$arg" ;;
     tests) PAGE="street/tests/" ;;
     traitors-tests) PAGE="traitors/tests/" ;;
     home-tests) PAGE="tests/" ;;
-    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "Unknown option: $arg  (try: home, street, practice, fight, helpers, traitors, egg, boss, world2, boss2, world3, boss3, tests, boy, girl)"; exit 2 ;;
+    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $arg  (try: home, street, practice, fight, helpers, traitors, egg, boss, world2, boss2, world3, boss3, mini, tests, boy, girl)"; exit 2 ;;
   esac
 done
 

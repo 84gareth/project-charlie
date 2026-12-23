@@ -8,7 +8,7 @@ import { GAME_NAME, VERSION } from "./version.js";
 import * as R from "./rules.js";
 import { drawField, drawPenFence, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin, drawTreadmill, drawBolt, loadPictures, LEVEL_COLOURS } from "./art.js";
 import { BOUNCE, PORTAL_OPENS, bossOf } from "./boss.js";
-import { drawBoss, drawHammer, drawLittle, drawBonk, drawHeldHammer, drawPortal, drawParty, PARTY } from "./boss_art.js";
+import { drawBoss, drawHammer, drawLittle, drawBonk, drawHeldHammer, drawPortal, drawParty, PARTY, drawMini, drawLyingHammer } from "./boss_art.js";
 import { createSounds } from "./sound.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS } from "./controls.js";
@@ -23,14 +23,15 @@ const pictures = loadPictures(VERSION);
 
 const game = R.newGame();
 // For trying things quickly (tools/playtest.sh): by the boss, already
-// trained; in world 2 or 3; or by that world's boss.
-const TRY = { boss: [1, 12, true], world2: [2, 12, false], boss2: [2, 16, true], world3: [3, 85, false], boss3: [3, 100, true] };
+// trained; in world 2 or 3; by that world's boss; or by the first mini boss.
+const TRY = { boss: [1, 12, true], world2: [2, 12, false], boss2: [2, 16, true], world3: [3, 85, false], boss3: [3, 100, true], mini: [1, 6, true] };
 const asking = TRY[asked.get("mode")];
 if (asking) {
   const [world, runLevel, byBoss] = asking;
   R.goToWorld(game, world);
   game.runLevel = runLevel;
-  if (byBoss) { game.player.x = 4200; game.player.y = 470; }
+  if (asked.get("mode") === "mini") { game.player.x = 1250; game.player.y = 470; }
+  else if (byBoss) { game.player.x = 4200; game.player.y = 470; }
 }
 let time = 0, camX = 0, moving = false;
 // Coins floating up from your animals, for a moment.
@@ -70,7 +71,7 @@ function tick(dt) {
     if (e.t === "coin") pops.push({ ...R.penSpot(e.n), age: 0 });
     if (e.t === "levelup") flash = 1;
     if (e.t === "world") { arrive = 1; bonk = null; }
-    if (e.t === "bonk") bonk = { x: game.boss.x, y: game.boss.y - 260, age: 0 };
+    if (e.t === "bonk") bonk = e.mini ? { x: e.x, y: e.y - 160, age: 0 } : { x: game.boss.x, y: game.boss.y - 260, age: 0 };
   }
   sounds.update(events, game.boss, dt);
   pops = pops.filter((c) => (c.age += dt) < 0.8);
@@ -109,7 +110,9 @@ function draw() {
   // Back of the field first, so nearer things stand in front.
   const { little } = bossOf(game.boss);
   const things = [
-    ...game.animals.map((a) => ({ y: a.y, draw: () => drawAnimal(ctx, a, time) })),
+    ...game.animals.map((a) => ({ y: a.y, draw: () => drawAnimal(ctx, a, time, R.guarded(game, a.level)) })),
+    ...game.minis.map((m) => ({ y: m.y, draw: () => drawMini(ctx, m, time) })),
+    ...game.minis.filter((m) => m.state !== "beaten" && !m.held).map((m) => ({ y: m.hammerAt.y, draw: () => drawLyingHammer(ctx, m.hammerAt, time, 0.8) })),
     { y: game.boss.y, draw: () => drawBoss(ctx, game.boss, time) },
     ...little.map((c, i) => ({ y: c.y, draw: () => drawLittle(ctx, c, i, game.boss, time) })),
     ...(game.boss.state === "beaten" || game.boss.hammer.held ? [] : [{ y: little[game.boss.hammer.spot].y + 15, draw: () => drawHammer(ctx, game.boss, time) }]),
@@ -144,7 +147,7 @@ function drawYou() {
     return;
   }
   drawPlayer(ctx, p, time, moving);
-  if (game.boss.hammer.held) drawHeldHammer(ctx, p, time);
+  if (game.boss.hammer.held || R.miniHammer(game)) drawHeldHammer(ctx, p, time);
 }
 
 // Top left: a big coin and how many you have.

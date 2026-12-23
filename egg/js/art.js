@@ -160,7 +160,7 @@ export function drawChicken(ctx, x, y, facing, big = 1, hop = 0, colour = "#ffff
 
 // An animal out in the field, with its egg under it when it has one and a
 // big "!" when it's just been robbed.
-export function drawAnimal(ctx, a, now) {
+export function drawAnimal(ctx, a, now, guarded = false) {
   const chasing = a.state === "chase" || a.state === "return";
   // A pale outline in the black zone, or you couldn't see the dark ones.
   const zone = a.level > 10 ? null : zoneAt(a.x);
@@ -178,7 +178,17 @@ export function drawAnimal(ctx, a, now) {
     }
   }
   // Its egg, in front of it, easy to see.
-  if (a.state === "sit" && a.egg) { const e = eggSpot(a); drawEgg(ctx, e.x, e.y, a.level); }
+  if (a.state === "sit" && a.egg) { const e = eggSpot(a); drawEgg(ctx, e.x, e.y, a.level);
+    if (guarded) {
+      // Guarded by a mini boss: in a bubble, till you beat it.
+      const r = 74 + Math.sin(now * 3) * 3, y = e.y - 52;
+      ctx.beginPath(); ctx.arc(e.x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(190,235,255,0.45)"; ctx.fill();
+      ctx.lineWidth = 6; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+      ctx.lineCap = "round"; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(e.x, y, r - 16, Math.PI * 1.1, Math.PI * 1.4); ctx.stroke();
+    }
+  }
   if (a.state === "startled" || a.state === "chase") {
     ctx.fillStyle = "#e23b3b";
     ctx.font = "bold 64px ui-rounded, system-ui, sans-serif";

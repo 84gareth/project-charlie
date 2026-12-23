@@ -1,6 +1,6 @@
 // Drawing the boss, its little chickens and the hammer. Simple shapes until
 // Charlie draws them.
-import { drawChicken } from "./art.js";
+import { drawChicken, LEVEL_COLOURS } from "./art.js";
 import { flame } from "./zones_art.js";
 import { hammerSpot, hammerReady, HAMMER_FLY, PORTAL_REACH, bossOf } from "./boss.js";
 
@@ -82,6 +82,43 @@ export function drawBoss(ctx, b, now) {
   }
 }
 
+// A mini boss: half a boss, cross eyebrows, spiky hair, and one heart.
+export function drawMini(ctx, m, now) {
+  const big = 1.55, beaten = m.state === "beaten", down = beaten || m.state === "sleep";
+  const tall = down ? 0.84 + Math.sin(now * 2 + m.level) * 0.02 : 1;
+  const hop = m.state === "chase" || m.state === "home" ? now * 16 : 0;
+  ctx.save();
+  ctx.translate(m.x, m.y);
+  ctx.scale(1, tall);
+  ctx.save();
+  ctx.translate(0, -Math.abs(Math.sin(hop)) * 14);
+  ctx.scale(m.facing * big, big);
+  ctx.lineWidth = 4;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = "#ffe14a";
+  for (const [x, y, a] of [[8, -100, -0.7], [20, -108, -0.2], [34, -106, 0.3]]) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    ctx.beginPath(); ctx.moveTo(-9, 4); ctx.lineTo(0, -30); ctx.lineTo(9, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+  drawChicken(ctx, 0, 0, m.facing, big, hop, LEVEL_COLOURS[m.level - 1]);
+  if (!beaten) {
+    ctx.translate(0, -Math.abs(Math.sin(hop)) * 14);
+    ctx.scale(m.facing * big, big);
+    ctx.lineCap = "round";
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(22, -106); ctx.lineTo(42, -98); ctx.stroke();
+  }
+  ctx.restore();
+  const top = m.y - 140 * big * tall;
+  if (beaten) for (let i = 0; i < 3; i++) {
+    const a = now * 4 + (i * Math.PI * 2) / 3;
+    star(ctx, m.x + m.facing * 40 + Math.cos(a) * 56, top + 34 + Math.sin(a) * 15, 13, a);
+  } else heart(ctx, m.x + m.facing * 30, Math.max(30, top - 22), 17, true);
+}
+
 export function drawLittle(ctx, c, i, b, now) {
   const jumpy = b.state === "chase" || b.state === "wake";
   drawChicken(ctx, c.x, c.y, -1, 0.7, jumpy ? now * 9 + i : 0, BABY[b.world - 1]);
@@ -112,12 +149,15 @@ export function drawHammer(ctx, b, now) {
     hammer(ctx, f.x + (to.x - f.x) * k, f.y + (to.y - f.y) * k - Math.sin(k * Math.PI) * 160, k * 14);
     return;
   }
-  const r = 62 + Math.sin(now * 5) * 8;
+  drawLyingHammer(ctx, to, now);
+}
+export function drawLyingHammer(ctx, to, now, size = 1) {
+  const r = (62 + Math.sin(now * 5) * 8) * size;
   ctx.beginPath();
   ctx.ellipse(to.x, to.y - 10, r, r * 0.55, 0, 0, Math.PI * 2);
   ctx.fillStyle = "rgba(255,255,255,0.75)";
   ctx.fill();
-  hammer(ctx, to.x - 34, to.y + 12, 0.75);
+  hammer(ctx, to.x - 34 * size, to.y + 12 * size, 0.75, size);
 }
 
 export function drawHeldHammer(ctx, p, now) {

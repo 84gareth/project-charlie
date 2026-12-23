@@ -85,20 +85,20 @@ export function newBoss(world = 1) {
     bonks: 0,
     // Lying by little chicken `spot`, in your hands, or in the air.
     hammer: { spot: 0, held: false, air: HAMMER_FLY },
-    bounce: null,     // you, flying out of the yard: { t, x, y }
+    bounce: null,     // you, flying out of the yard: { t, x, y, to } (mini bosses use it too)
   };
 }
 
 // Is the hammer lying there, ready to pick up?
 export const hammerReady = (b) => b.state !== "beaten" && !b.hammer.held && b.hammer.air >= HAMMER_FLY;
 
-// While you're bouncing out of the yard, this moves you (not the joystick).
+// While you're bouncing through the air, this moves you (not the joystick).
 export function stepBounce(b, p, dt) {
   const o = b.bounce;
   o.t = Math.min(BOUNCE, o.t + dt);
   const k = o.t / BOUNCE;
-  p.x = o.x + (GATE.x - o.x) * k;
-  p.y = o.y + (GATE.y - o.y) * k;
+  p.x = o.x + (o.to.x - o.x) * k;
+  p.y = o.y + (o.to.y - o.y) * k;
   if (k >= 1) b.bounce = null;
 }
 
@@ -165,7 +165,7 @@ export function stepBoss(b, p, dt) {
       events.push({ t: "bonk", bonks: b.bonks });
     }
   } else if (here && !h.held && b.state === "chase" && dist(b, p) <= BUMP) {
-    b.bounce = { t: 0, x: p.x, y: p.y };
+    b.bounce = { t: 0, x: p.x, y: p.y, to: GATE };
     events.push({ t: "bounced" });
   }
   return events;
