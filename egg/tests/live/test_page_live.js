@@ -3,6 +3,7 @@
 import { test, assert, openPage, until } from "../framework.js";
 import { VERSION } from "../../js/version.js";
 import * as R from "../../js/rules.js";
+import { hammerSpot } from "../../js/boss.js";
 
 async function start(w = 1024, h = 768) {
   const page = await openPage("../index.html?manual=1", w, h);
@@ -97,4 +98,22 @@ test("no egg is see-through in the middle (egg 9 was, on the black zone)", async
       assert.eq(alpha, 255, `egg ${n}, ${down} of the way down`);
     }
   }
+});
+
+test("?mode=boss starts trained by the yard, and the boss fight draws all the way through", async () => {
+  const page = await openPage("../index.html?manual=1&mode=boss", 1024, 768);
+  await until(() => page.game !== undefined, "page script ran", 15000);
+  const g = page.game;
+  assert.eq(g.runLevel, 12);
+  const keys = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false };
+  const press = (code, on) => { if (keys[code] !== on) { keys[code] = on; key(page, on ? "keydown" : "keyup", code); } };
+  for (let t = 0; t < 40 && g.boss.state !== "beaten"; t += 1 / 30) {
+    const to = g.boss.hammer.held ? g.boss : hammerSpot(g.boss.hammer.spot);
+    const dx = to.x - g.player.x, dy = to.y - g.player.y;
+    press("ArrowRight", dx > 25); press("ArrowLeft", dx < -25);
+    press("ArrowDown", dy > 25); press("ArrowUp", dy < -25);
+    page.gameTick(1 / 30);
+  }
+  assert.eq(g.boss.state, "beaten");
+  run(page, 1);
 });

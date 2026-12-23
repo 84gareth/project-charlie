@@ -7,21 +7,32 @@
 import { GAME_NAME, VERSION } from "./version.js";
 import * as R from "./rules.js";
 import { drawField, drawPenFence, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin, drawTreadmill, drawBolt, loadPictures, LEVEL_COLOURS } from "./art.js";
+import { BONKS, BOUNCE, LITTLE } from "./boss.js";
+import { drawBoss, drawHammer, drawLittle, drawBonk, drawHeldHammer } from "./boss_art.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS } from "./controls.js";
 
-const manual = new URLSearchParams(location.search).get("manual") === "1";
+const asked = new URLSearchParams(location.search);
+const manual = asked.get("manual") === "1";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const input = createInput(canvas);
 const pictures = loadPictures(VERSION);
 
 const game = R.newGame();
+// For trying the boss quickly (tools/playtest.sh boss): by its yard, trained.
+if (asked.get("mode") === "boss") {
+  game.player.x = 4200;
+  game.player.y = 470;
+  game.runLevel = 12;
+}
 let time = 0, camX = 0, moving = false;
 // Coins floating up from your animals, for a moment.
 let pops = [];
 // A bolt flashing over you when you level up.
 let flash = 0;
+// A burst of stars where the hammer hit.
+let bonk = null;
 
 function tick(dt) {
   time += dt;
@@ -33,9 +44,11 @@ function tick(dt) {
   for (const e of events) {
     if (e.t === "coin") pops.push({ ...R.penSpot(e.n), age: 0 });
     if (e.t === "levelup") flash = 1;
+    if (e.t === "bonk") bonk = { x: game.boss.x, y: game.boss.y - 260, age: 0 };
   }
   pops = pops.filter((c) => (c.age += dt) < 0.8);
   flash = Math.max(0, flash - dt);
+  if (bonk && (bonk.age += dt) > 0.6) bonk = null;
   const v = R.view(canvas.clientWidth, canvas.clientHeight);
   camX += (R.cameraX(game.player.x, v.width) - camX) * Math.min(1, dt * 6);
   window.lastEvents = events;
@@ -64,14 +77,36 @@ function draw() {
   // Back of the field first, so nearer things stand in front.
   const things = [
     ...game.animals.map((a) => ({ y: a.y, draw: () => drawAnimal(ctx, a, time) })),
-    { y: game.player.y, draw: () => drawPlayer(ctx, game.player, time, moving) },
+    { y: game.boss.y, draw: () => drawBoss(ctx, game.boss, BONKS, time) },
+    ...LITTLE.map((c, i) => ({ y: c.y, draw: () => drawLittle(ctx, c, i, game.boss, time) })),
+    ...(game.boss.state === "beaten" || game.boss.hammer.held ? [] : [{ y: LITTLE[game.boss.hammer.spot].y + 15, draw: () => drawHammer(ctx, game.boss, time) }]),
+    { y: game.player.y, draw: drawYou },
   ].sort((a, b) => a.y - b.y);
   for (const t of things) t.draw();
+  if (bonk) drawBonk(ctx, bonk.x, bonk.y, bonk.age / 0.6);
   if (flash > 0) drawBolt(ctx, game.player.x + 60, game.player.y - 170 - (1 - flash) * 60, 1.2 + (1 - flash));
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawCoinCounter(game.coins);
   drawRunLevel(game.runLevel);
   drawStick(h);
+}
+
+// You: spinning through the air when the boss bounces you, and with the
+// hammer in your hand when you've got it.
+function drawYou() {
+  const p = game.player, b = game.boss.bounce;
+  if (b) {
+    const k = b.t / BOUNCE;
+    ctx.save();
+    ctx.translate(p.x, p.y - 95 - Math.sin(k * Math.PI) * 220);
+    ctx.rotate(-k * Math.PI * 2);
+    ctx.translate(-p.x, -p.y + 95);
+    drawPlayer(ctx, p, time, false);
+    ctx.restore();
+    return;
+  }
+  drawPlayer(ctx, p, time, moving);
+  if (game.boss.hammer.held) drawHeldHammer(ctx, p, time);
 }
 
 // Top left: a big coin and how many you have.

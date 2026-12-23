@@ -100,14 +100,27 @@ What that means so far:
   stops at 20 today).
 - Beat them and you've finished the game; then you can start again.
 
-Suggested order, for Gareth's OK (one small step at a time):
-1. A boss at the end of today's field (world 1).
+The order (Gareth: "order is good", 2026-12-23):
+1. ✅ A boss at the end of today's field (world 1): v0.8.0, below.
 2. World 2, opened by beating that boss, with its own boss.
 3. The cosmic area, the three metal chickens, and speed up to 100.
 4. The ending, and starting again.
 
 ## Still to ask Charlie
-- How do you beat a boss? (There's no fighting in this game yet.)
-- What are the bosses, and what is world 2 like?
+- What does the boss look like? (A plain giant white chicken for now.)
+- What is world 2 like, and who is its boss?
+
+## The world 1 boss (v0.8.0, 2026-12-23)
+Charlie: "you bonk it on the head by next to one of its little chickens.
+There's a weapon that you can bonk its head, the boss's head, on."
+- Its yard is past the black zone. Walk in and it wakes up and chases you.
+- The hammer lies next to one of its three little chickens; touch it to
+  pick it up, then run at the boss: bonk. No buttons, like the rest.
+- Claude's picks, to check with Charlie: the weapon is a hammer; it takes
+  three bonks (three hearts); each bonk sends the hammer to another little
+  chicken and makes the boss faster; without the hammer the boss bounces
+  you out of its yard, and your bonks still count.
+- You need about 10 on the lightning bolt to reach the first hammer.
+- A beaten boss stays sat down seeing stars. World 2 will open from there.
 - Do the zones do anything (hot, splashy, sticky)?
 - What animal is in each egg (and their drawings).

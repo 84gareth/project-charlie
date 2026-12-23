@@ -122,5 +122,10 @@ playable (Gareth's choice).
    (v0.1.0)
 3. ✅ Charlie's ten egg levels, faster animals further out, the treadmill
    and his character (v0.2.0)
-4. Charlie's animals: what hatches from each egg, in his drawings
+4. Charlie's three worlds (order OK'd by Gareth, 2026-12-23):
+   - ✅ the world 1 boss: hammer by a little chicken, three bonks (v0.8.0)
+   - world 2, opened by beating that boss, with its own boss
+   - the cosmic area: bronze, silver, and golden chickens, speed up to 100
+   - the ending, and starting again
+5. Charlie's animals: what hatches from each egg, in his drawings
 - Gate: Charlie plays it and says whether it's fun

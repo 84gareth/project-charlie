@@ -2,6 +2,7 @@
 // animal goes home, the egg hatches, your animals make money.
 import { test, assert } from "../framework.js";
 import * as R from "../../js/rules.js";
+import { YARD } from "../../js/boss.js";
 
 const run = (g, dir, seconds) => {
   const all = [];
@@ -330,9 +331,10 @@ test("two animals in each zone: grassy, fiery, watery, poisonous, black (Charlie
   }
 });
 
-test("the zones fill the field from the green line to the end, with no gaps", () => {
+test("the zones fill the field from the green line to the boss's yard, with no gaps", () => {
   assert.eq(R.ZONES[0].from, R.GREEN_LINE);
   for (let i = 1; i < 5; i++) assert.eq(R.ZONES[i].from, R.ZONES[i - 1].to);
-  assert.eq(R.ZONES[4].to, R.WORLD.w);
+  assert.eq(R.ZONES[4].to, YARD.from);
+  assert.eq(R.WORLD.w, YARD.to);
   assert.eq(R.zoneAt(R.START.x), null, "your base isn't in a zone");
 });

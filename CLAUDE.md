@@ -170,7 +170,7 @@ Project 2126 (`~/Projects/project-2126/project-2126`) and Project Two
       cd "/Users/gareth/Projects/Project Charlie" && tools/playtest.sh fight
       ```
       Pages: `home` (default), `traitors` (Charlie's Traitors), `egg` (the egg
-      game), and for the
+      game), `boss` (the egg game by the boss, trained), and for the
       street game `street`, `practice` (no baddies), `fight` (a wave
       straight away), `helpers` (700 gems, all three helpers), plus `boy`
       or `girl`; test pages `tests`, `traitors-tests`, `home-tests`. Add a
@@ -318,7 +318,7 @@ so, kindly.
   `sips --cropOffset 0 0` crops from the centre.
 
 ## Current status
-Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.7.0).
+Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.8.0).
 - **Charlie's egg game started (2026-12-21), the current focus**; the street
   game's Phase 4 is paused (Gareth). v0.1.0: four chickens on eggs, grab one,
   the chicken jumps then chases, cross the green line and it goes home and
@@ -335,7 +335,9 @@ Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.7.0).
   run levels than the last (`SPEEDS`, `RUN_LEVEL_NEEDED` in rules.js). v0.6.0:
   a round pen that holds 20 (`PEN`, `penSpot`). v0.7.0: five zones, two
   animals each (`ZONES` in rules.js, painted by `zones_art.js`; looks
-  only). Next: what animal hatches from each
+  only). v0.8.0: the world 1 boss (`boss.js` rules, `boss_art.js`):
+  hammer by a little chicken, three bonks. Next: world 2, the cosmic area,
+  the ending (roadmap); then what animal hatches from each
   egg, in Charlie's drawings.
 - **Two games and a home page (2026-10-30):** the street game moved into
   `street/`; Charlie's Traitors (a copy of Sam's game, placeholder

@@ -14,7 +14,10 @@
 // ten egg levels, the higher the level the further away and the faster
 // its animal.
 
-export const WORLD = { w: 4400, h: 900 };
+import { YARD, newBoss, stepBoss, stepBounce } from "./boss.js";
+
+// The field, then the boss's yard at the far end.
+export const WORLD = { w: YARD.to, h: 900 };
 export const WALK = { x: 60, y: 130, w: WORLD.w - 120, h: 700 };
 // Cross this (going left) and you're home.
 export const GREEN_LINE = 520;
@@ -76,7 +79,7 @@ export const ZONES = ["grass", "fire", "water", "poison", "black"].map((kind, i,
   return {
     kind,
     from: i === 0 ? GREEN_LINE : edge(i * 2),
-    to: i === all.length - 1 ? WORLD.w : edge(i * 2 + 2),
+    to: i === all.length - 1 ? YARD.from : edge(i * 2 + 2),
   };
 });
 export const zoneAt = (x) => ZONES.find((z) => x >= z.from && x < z.to) || null;
@@ -138,6 +141,7 @@ export function newGame() {
     treadWait: 0,
     runLevel: 0,   // how fast you've trained (see playerSpeed)
     training: 0,   // 0 to 1: the way to your next run level
+    boss: newBoss(),
   };
 }
 
@@ -150,8 +154,12 @@ export function step(g, dir, dt) {
   const d = len > 1 ? { x: dir.x / len, y: dir.y / len } : dir;
   const speed = playerSpeed(g);
   const belt = onTreadmill(p) ? speed : 0;
-  p.x = clamp(p.x + (d.x * speed - belt) * dt, WALK.x, WALK.x + WALK.w);
-  p.y = clamp(p.y + d.y * speed * dt, WALK.y, WALK.y + WALK.h);
+  if (g.boss.bounce) {
+    stepBounce(g.boss, p, dt);
+  } else {
+    p.x = clamp(p.x + (d.x * speed - belt) * dt, WALK.x, WALK.x + WALK.w);
+    p.y = clamp(p.y + d.y * speed * dt, WALK.y, WALK.y + WALK.h);
+  }
   if (d.x > 0.1) p.facing = 1;
   if (d.x < -0.1) p.facing = -1;
 
@@ -191,6 +199,8 @@ export function step(g, dir, dt) {
       if (a.x === a.home.x && a.y === a.home.y) { a.state = "sit"; a.timer = 0; }
     }
   }
+
+  events.push(...stepBoss(g.boss, p, dt));
 
   // Home with an egg: onto the hatching tile it goes.
   if (p.carrying && atHome(p)) {

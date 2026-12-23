@@ -1,8 +1,14 @@
-// Drawing Charlie's five zones: grassy, fiery, watery, poisonous and black.
+// Drawing Charlie's five zones: grassy, fiery, watery, poisonous and black,
+// then the boss's straw yard.
 // Where they are is a rule (ZONES in rules.js); this only paints the ground.
-import { WORLD, ZONES, LEVELS } from "./rules.js";
+import { WORLD, ZONES as FIELD, LEVELS } from "./rules.js";
+import { YARD, LITTLE } from "./boss.js";
 
-const GROUND = { grass: "#7cc96a", fire: "#f39a4a", water: "#58b8ee", poison: "#a77bd6", black: "#24202e" };
+const ZONES = [...FIELD, { kind: "yard", from: YARD.from, to: YARD.to }];
+// Where the animals stand: no scenery there.
+const STANDING = [...LEVELS, ...LITTLE];
+
+const GROUND = { grass: "#7cc96a", fire: "#f39a4a", water: "#58b8ee", poison: "#a77bd6", black: "#24202e", yard: "#ecc768" };
 // Painted past the top and bottom too, for an iPad held upright.
 const OVER = 1600;
 
@@ -79,6 +85,19 @@ const SCENERY = {
       ctx.globalAlpha = 1;
     }
   },
+  yard(ctx, x, y, s) {
+    // Bits of straw.
+    ctx.strokeStyle = s > 0.5 ? "#c9973a" : "#fbe6a4";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const a = s * 6 + i * 0.9;
+      ctx.moveTo(x - Math.cos(a) * 20 + i * 9, y - Math.sin(a) * 9);
+      ctx.lineTo(x + Math.cos(a) * 20 + i * 9, y + Math.sin(a) * 9);
+    }
+    ctx.stroke();
+  },
   black(ctx, x, y, s, now) {
     // Little twinkling stars.
     const r = (5 + s * 9) * (0.8 + 0.2 * Math.sin(now * 2.5 + s * 30));
@@ -117,7 +136,7 @@ export function drawZones(ctx, left, width, now) {
         const x = z.from + 75 + col * 130 + (rnd(col, row, z.from) - 0.5) * 50 + (row % 2) * 25;
         const y = 75 + row * 128 + (rnd(row, col, z.from) - 0.5) * 50;
         if (x < left - 80 || x > right + 80 || x > z.to - 50) continue;
-        if (LEVELS.some((l) => Math.abs(x - (l.x - 30)) < 135 && y > l.y - 150 && y < l.y + 75)) continue;
+        if (STANDING.some((l) => Math.abs(x - (l.x - 30)) < 135 && y > l.y - 150 && y < l.y + 75)) continue;
         SCENERY[z.kind](ctx, x, y, rnd(col, row, z.to), now);
       }
     }

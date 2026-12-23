@@ -11,6 +11,7 @@
 #   helpers    the street game with 700 gems (all three helpers), a close wave
 #   traitors   Charlie's Traitors
 #   egg        Charlie's egg game
+#   boss       the egg game, by the boss's yard and already trained
 #   tests      the street game's tests, in a visible browser
 #   traitors-tests / home-tests   the other test pages
 #   boy, girl  play the street game as that hero
@@ -35,11 +36,12 @@ for arg in "$@"; do
     boy|girl) PAGE="street/"; HERO="$arg" ;;
     traitors) PAGE="traitors/" ;;
     egg) PAGE="egg/" ;;
+    boss) PAGE="egg/"; MODE="boss" ;;
     tests) PAGE="street/tests/" ;;
     traitors-tests) PAGE="traitors/tests/" ;;
     home-tests) PAGE="tests/" ;;
-    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "Unknown option: $arg  (try: home, street, practice, fight, helpers, traitors, egg, tests, boy, girl)"; exit 2 ;;
+    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $arg  (try: home, street, practice, fight, helpers, traitors, egg, boss, tests, boy, girl)"; exit 2 ;;
   esac
 done
 
