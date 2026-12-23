@@ -84,6 +84,30 @@ Shapes for pictures until Charlie draws them.
   eggs 1-2 grass, 3-4 fire, 5-6 water, 7-8 poison, 9-10 black. Only the
   look for now: the ground doesn't do anything to you.
 
+## Charlie's big idea: three worlds and bosses (2026-12-23, not built yet)
+"There should be 3 worlds, and you must defeat the boss before you unlock
+the next boss, and then you will go to the cosmic area if you defeat the
+first 2 islands, and then there in the cosmic area you find a silver,
+golden, and bronze chicken, and they are the fastest chickens in the game.
+They are so fast, you need 100 speed to finish the whole game, and you can
+restart."
+
+What that means so far:
+- World 1 (an island), world 2 (an island), world 3 (the cosmic area).
+- A boss in worlds 1 and 2; beating it opens the next world.
+- The cosmic area has the bronze, silver, and golden chickens, the fastest
+  of all. You need 100 speed to beat them (the lightning bolt number, which
+  stops at 20 today).
+- Beat them and you've finished the game; then you can start again.
+
+Suggested order, for Gareth's OK (one small step at a time):
+1. A boss at the end of today's field (world 1).
+2. World 2, opened by beating that boss, with its own boss.
+3. The cosmic area, the three metal chickens, and speed up to 100.
+4. The ending, and starting again.
+
 ## Still to ask Charlie
+- How do you beat a boss? (There's no fighting in this game yet.)
+- What are the bosses, and what is world 2 like?
 - Do the zones do anything (hot, splashy, sticky)?
 - What animal is in each egg (and their drawings).
