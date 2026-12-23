@@ -7,8 +7,8 @@
 import { GAME_NAME, VERSION } from "./version.js";
 import * as R from "./rules.js";
 import { drawField, drawPenFence, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin, drawTreadmill, drawBolt, loadPictures, LEVEL_COLOURS } from "./art.js";
-import { BONKS, BOUNCE, LITTLE } from "./boss.js";
-import { drawBoss, drawHammer, drawLittle, drawBonk, drawHeldHammer } from "./boss_art.js";
+import { BONKS, BOUNCE, PORTAL_OPENS, bossOf, portalOpen } from "./boss.js";
+import { drawBoss, drawHammer, drawLittle, drawBonk, drawHeldHammer, drawPortal } from "./boss_art.js";
 import { createSounds } from "./sound.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS } from "./controls.js";
@@ -22,11 +22,15 @@ const sounds = createSounds();
 const pictures = loadPictures(VERSION);
 
 const game = R.newGame();
-// For trying the boss quickly (tools/playtest.sh boss): by its yard, trained.
-if (asked.get("mode") === "boss") {
-  game.player.x = 4200;
-  game.player.y = 470;
-  game.runLevel = 12;
+// For trying things quickly (tools/playtest.sh): by the boss, already
+// trained; in world 2; or by world 2's boss.
+const TRY = { boss: [1, 12, true], world2: [2, 12, false], boss2: [2, 16, true] };
+const asking = TRY[asked.get("mode")];
+if (asking) {
+  const [world, runLevel, byBoss] = asking;
+  R.goToWorld(game, world);
+  game.runLevel = runLevel;
+  if (byBoss) { game.player.x = 4200; game.player.y = 470; }
 }
 let time = 0, camX = 0, moving = false;
 // Coins floating up from your animals, for a moment.
@@ -35,6 +39,8 @@ let pops = [];
 let flash = 0;
 // A burst of stars where the hammer hit.
 let bonk = null;
+// White, fading, when you arrive in a new world.
+let arrive = 0;
 
 function tick(dt) {
   time += dt;
@@ -46,6 +52,7 @@ function tick(dt) {
   for (const e of events) {
     if (e.t === "coin") pops.push({ ...R.penSpot(e.n), age: 0 });
     if (e.t === "levelup") flash = 1;
+    if (e.t === "world") { arrive = 1; bonk = null; }
     if (e.t === "bonk") bonk = { x: game.boss.x, y: game.boss.y - 260, age: 0 };
   }
   sounds.update(events, game.boss, dt);
@@ -53,7 +60,9 @@ function tick(dt) {
   flash = Math.max(0, flash - dt);
   if (bonk && (bonk.age += dt) > 0.6) bonk = null;
   const v = R.view(canvas.clientWidth, canvas.clientHeight);
-  camX += (R.cameraX(game.player.x, v.width) - camX) * Math.min(1, dt * 6);
+  const want = R.cameraX(game.player.x, v.width);
+  camX = arrive === 1 ? want : camX + (want - camX) * Math.min(1, dt * 6);
+  arrive = Math.max(0, arrive - dt * 1.2);
   window.lastEvents = events;
 }
 
@@ -69,20 +78,22 @@ function draw() {
   ctx.fillStyle = "#7cc96a";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(dpr * v.scale, 0, 0, dpr * v.scale, -camX * dpr * v.scale, v.top * dpr);
-  drawField(ctx, camX, v.width, time);
+  drawField(ctx, camX, v.width, time, game.world);
+  if (portalOpen(game.boss)) drawPortal(ctx, game.boss.timer - PORTAL_OPENS, time);
   drawTreadmill(ctx, game.treadmill, R.nextPrice(game), time, game.training);
   game.nest.forEach((e, i) => drawEgg(ctx, R.tileSpot(i).x, R.tileSpot(i).y, e.level, 0.55, e.t * 6 * (e.t / R.HATCH)));
   // Your chickens, the ones at the back of the pen first.
   game.pets.map((pet, n) => ({ pet, n, ...R.penSpot(n) })).sort((a, b) => a.y - b.y)
     .forEach(({ pet, n, x, y }) => drawChicken(ctx, x, y, n % 2 ? 1 : -1, 0.6, time * 3 + n, LEVEL_COLOURS[pet.level - 1]));
-  drawPenFence(ctx, true);
+  drawPenFence(ctx, true, game.world, time);
   for (const c of pops) drawCoin(ctx, c.x, c.y - 70 - c.age * 80, 16);
   // Back of the field first, so nearer things stand in front.
+  const { little } = bossOf(game.boss);
   const things = [
     ...game.animals.map((a) => ({ y: a.y, draw: () => drawAnimal(ctx, a, time) })),
     { y: game.boss.y, draw: () => drawBoss(ctx, game.boss, BONKS, time) },
-    ...LITTLE.map((c, i) => ({ y: c.y, draw: () => drawLittle(ctx, c, i, game.boss, time) })),
-    ...(game.boss.state === "beaten" || game.boss.hammer.held ? [] : [{ y: LITTLE[game.boss.hammer.spot].y + 15, draw: () => drawHammer(ctx, game.boss, time) }]),
+    ...little.map((c, i) => ({ y: c.y, draw: () => drawLittle(ctx, c, i, game.boss, time) })),
+    ...(game.boss.state === "beaten" || game.boss.hammer.held ? [] : [{ y: little[game.boss.hammer.spot].y + 15, draw: () => drawHammer(ctx, game.boss, time) }]),
     { y: game.player.y, draw: drawYou },
   ].sort((a, b) => a.y - b.y);
   for (const t of things) t.draw();
@@ -92,6 +103,10 @@ function draw() {
   drawCoinCounter(game.coins);
   drawRunLevel(game.runLevel);
   drawStick(h);
+  if (arrive > 0) {
+    ctx.fillStyle = `rgba(255,255,255,${arrive})`;
+    ctx.fillRect(0, 0, w, h);
+  }
 }
 
 // You: spinning through the air when the boss bounces you, and with the

@@ -124,7 +124,8 @@ playable (Gareth's choice).
    and his character (v0.2.0)
 4. Charlie's three worlds (order OK'd by Gareth, 2026-12-23):
    - ✅ the world 1 boss: hammer by a little chicken, three bonks (v0.8.0)
-   - world 2, opened by beating that boss, with its own boss
+   - ✅ world 2, opened by beating that boss: a fiery pen and a fire
+     chicken on a volcano (v0.9.0)
    - the cosmic area: bronze, silver, and golden chickens, speed up to 100
    - the ending, and starting again
 5. Charlie's animals: what hatches from each egg, in his drawings

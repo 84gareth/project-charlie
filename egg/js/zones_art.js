@@ -1,14 +1,11 @@
 // Drawing Charlie's five zones: grassy, fiery, watery, poisonous and black,
-// then the boss's straw yard.
+// then the boss's yard: straw in world 1, a volcano in world 2.
 // Where they are is a rule (ZONES in rules.js); this only paints the ground.
 import { WORLD, ZONES as FIELD, LEVELS } from "./rules.js";
-import { YARD, LITTLE } from "./boss.js";
+import { YARD, BOSSES } from "./boss.js";
 
-const ZONES = [...FIELD, { kind: "yard", from: YARD.from, to: YARD.to }];
-// Where the animals stand: no scenery there.
-const STANDING = [...LEVELS, ...LITTLE];
-
-const GROUND = { grass: "#7cc96a", fire: "#f39a4a", water: "#58b8ee", poison: "#a77bd6", black: "#24202e", yard: "#ecc768" };
+const YARDS = ["yard", "volcano"];   // by world
+const GROUND = { grass: "#7cc96a", fire: "#f39a4a", water: "#58b8ee", poison: "#a77bd6", black: "#24202e", yard: "#ecc768", volcano: "#7d6470" };
 // Painted past the top and bottom too, for an iPad held upright.
 const OVER = 1600;
 
@@ -24,7 +21,7 @@ const blob = (ctx, x, y, rx, ry, fill) => {
   ctx.fill();
 };
 
-function flame(ctx, x, y, size, now, seed) {
+export function flame(ctx, x, y, size, now, seed) {
   const h = size * (1 + Math.sin(now * 7 + seed * 20) * 0.14);
   const sway = Math.sin(now * 4 + seed * 9) * size * 0.12;
   for (const [k, colour] of [[1, "#e8431f"], [0.68, "#ff9d1e"], [0.38, "#ffe45c"]]) {
@@ -98,6 +95,40 @@ const SCENERY = {
     }
     ctx.stroke();
   },
+  volcano(ctx, x, y, s, now) {
+    if (s < 0.4) {
+      // A crack of lava, glowing.
+      const glow = 0.5 + 0.5 * Math.sin(now * 2 + s * 40);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const [width, colour] of [[17, "#4a3642"], [10, "#e8431f"], [4, glow > 0.5 ? "#ffe45c" : "#ffb42e"]]) {
+        ctx.beginPath();
+        ctx.moveTo(x - 46, y + 6); ctx.lineTo(x - 18, y - 9); ctx.lineTo(x + 8, y + 7); ctx.lineTo(x + 44, y - 6);
+        ctx.lineWidth = width;
+        ctx.strokeStyle = colour;
+        ctx.stroke();
+      }
+      return;
+    }
+    if (s < 0.75) { blob(ctx, x, y, 24, 11, "#66505c"); return; }
+    // A little volcano, puffing.
+    const t = (now * 0.5 + s * 7) % 1;
+    ctx.globalAlpha = 0.6 * (1 - t);
+    blob(ctx, x + Math.sin(t * 5 + s * 9) * 8, y - 66 - t * 46, 9 + t * 14, 8 + t * 11, "#e9dfe4");
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - 46, y); ctx.lineTo(x - 15, y - 58); ctx.lineTo(x + 15, y - 58); ctx.lineTo(x + 46, y);
+    ctx.quadraticCurveTo(x, y + 14, x - 46, y);
+    ctx.fillStyle = "#523d4a";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x - 17, y - 56); ctx.lineTo(x - 23, y - 40); ctx.lineTo(x - 8, y - 46); ctx.lineTo(x, y - 26);
+    ctx.lineTo(x + 9, y - 46); ctx.lineTo(x + 21, y - 42); ctx.lineTo(x + 17, y - 56);
+    ctx.closePath();
+    ctx.fillStyle = "#ff7a26";
+    ctx.fill();
+    blob(ctx, x, y - 58, 17, 6, "#ffd23e");
+  },
   black(ctx, x, y, s, now) {
     // Little twinkling stars.
     const r = (5 + s * 9) * (0.8 + 0.2 * Math.sin(now * 2.5 + s * 30));
@@ -112,8 +143,11 @@ const SCENERY = {
   },
 };
 
-export function drawZones(ctx, left, width, now) {
+export function drawZones(ctx, left, width, now, world = 1) {
   const right = left + width;
+  const ZONES = [...FIELD, { kind: YARDS[world - 1], from: YARD.from, to: YARD.to }];
+  // Where the animals stand: no scenery there.
+  const STANDING = [...LEVELS, ...BOSSES[world - 1].little];
   for (const z of ZONES) {
     // Each zone is painted over the end of the one before, with a wavy edge.
     if (z.to < left - 60 || z.from > right + 60) continue;

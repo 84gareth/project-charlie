@@ -1,7 +1,7 @@
 // Drawing the egg game on a canvas, in world units. Charlie's drawings
 // where he's done them (you, and his ten eggs); simple shapes for the rest.
 import { WORLD, GREEN_LINE, TILE, PEN, STARTLE, TREADMILL, MAX_TREADMILL, eggSpot, zoneAt } from "./rules.js";
-import { drawZones } from "./zones_art.js";
+import { drawZones, flame } from "./zones_art.js";
 
 // Charlie's pictures: egg1.png to egg10.png, and you.
 const PICS = {};
@@ -37,8 +37,8 @@ const shadow = (ctx, x, y, r) => ellipse(ctx, x, y, r, r * 0.35, "rgba(0,0,0,0.2
 
 // The field: Charlie's five zones, your base (a lighter patch), the green line, the
 // hatching tile and the pen.
-export function drawField(ctx, left, width, now) {
-  drawZones(ctx, left, width, now);
+export function drawField(ctx, left, width, now, world = 1) {
+  drawZones(ctx, left, width, now, world);
   ctx.fillStyle = "#c9e8a8";
   ctx.fillRect(0, 0, GREEN_LINE, WORLD.h);
   // The green line: thick and bright, easy to see.
@@ -46,9 +46,14 @@ export function drawField(ctx, left, width, now) {
   ctx.fillRect(GREEN_LINE - 10, 0, 20, WORLD.h);
   ctx.fillStyle = "rgba(255,255,255,0.5)";
   for (let y = 0; y < WORLD.h; y += 60) ctx.fillRect(GREEN_LINE - 3, y, 6, 30);
-  // The pen: a round sandy yard, and the back of its fence.
-  circle(ctx, PEN.x, PEN.y, PEN.r, "#f0dba0");
-  drawPenFence(ctx, false);
+  // The pen: a round sandy yard, and the back of its fence. In world 2 it's
+  // fiery: a glowing yard, hottest round the edge.
+  circle(ctx, PEN.x, PEN.y, PEN.r, world === 2 ? "#f0692e" : "#f0dba0");
+  if (world === 2) {
+    circle(ctx, PEN.x, PEN.y, PEN.r * 0.9 + Math.sin(now * 2) * 4, "#ff9a3c");
+    circle(ctx, PEN.x, PEN.y, PEN.r * 0.72 + Math.sin(now * 2 + 1) * 5, "#ffc65c");
+  }
+  drawPenFence(ctx, false, world, now);
   // The hatching tile: a big chequered square, warm in the middle.
   ctx.save();
   ctx.beginPath();
@@ -70,13 +75,15 @@ export function drawField(ctx, left, width, now) {
 }
 
 // Half of the pen's round wooden fence: the back half goes behind the
-// chickens, the front half in front of them.
-export function drawPenFence(ctx, front) {
+// chickens, the front half in front of them. World 2's is burnt black with a
+// flame on every post.
+export function drawPenFence(ctx, front, world = 1, now = 0) {
+  const fiery = world === 2;
   const from = front ? 0 : Math.PI;
   ctx.save();
   ctx.lineCap = "round";
   for (const up of [10, 26]) {
-    for (const [width, colour] of [[13, INK], [7, "#c98d4e"]]) {
+    for (const [width, colour] of [[13, INK], [7, fiery ? "#7a3b30" : "#c98d4e"]]) {
       ctx.beginPath();
       ctx.arc(PEN.x, PEN.y - up, PEN.r, from, from + Math.PI);
       ctx.lineWidth = width;
@@ -88,9 +95,10 @@ export function drawPenFence(ctx, front) {
   for (let i = 0; i <= posts; i++) {
     const a = from + (i / posts) * Math.PI;
     const x = PEN.x + Math.cos(a) * PEN.r, y = PEN.y + Math.sin(a) * PEN.r;
+    if (fiery) flame(ctx, x, y - 32, 46, now, i * 0.37 + (front ? 0.2 : 0));
     ctx.beginPath();
     ctx.roundRect(x - 7, y - 38, 14, 42, 5);
-    ctx.fillStyle = "#a0703c";
+    ctx.fillStyle = fiery ? "#4a2a2c" : "#a0703c";
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = INK;

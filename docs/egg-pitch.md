@@ -102,13 +102,23 @@ What that means so far:
 
 The order (Gareth: "order is good", 2026-12-23):
 1. ✅ A boss at the end of today's field (world 1): v0.8.0, below.
-2. World 2, opened by beating that boss, with its own boss.
+2. ✅ World 2, opened by beating that boss, with its own boss: v0.9.0.
 3. The cosmic area, the three metal chickens, and speed up to 100.
 4. The ending, and starting again.
 
 ## Still to ask Charlie
 - What does the boss look like? (A plain giant white chicken for now.)
-- What is world 2 like, and who is its boss?
+- Does he like world 2's boss (a fire chicken, Claude's pick)?
+
+## World 2 (v0.9.0, 2026-12-23)
+Charlie: "I want in the next world to be all the same, but with a different
+boss, a different area for the boss, and a fiery pen."
+- Beat world 1's boss and a swirl opens in its yard; walk in to go.
+- The same field, zones, eggs and animals. The chicken pen is on fire.
+- Claude's picks, to check with Charlie: the boss is a giant fire chicken
+  on a volcano; you keep your coins, speed, treadmill and animals; there's
+  no way back to world 1. The boss needs about 14 on the lightning bolt.
+- Beating it opens nothing yet: the cosmic area is next.
 
 ## The world 1 boss (v0.8.0, 2026-12-23)
 Charlie: "you bonk it on the head by next to one of its little chickens.

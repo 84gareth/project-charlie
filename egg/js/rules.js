@@ -127,13 +127,16 @@ export function penSpot(n) {
   return { x: PEN.x + Math.cos(a) * r, y: PEN.y + 30 + Math.sin(a) * r };
 }
 
+const newAnimals = () => LEVELS.map((L) => ({
+  id: L.level, level: L.level, home: { x: L.x, y: L.y }, x: L.x, y: L.y,
+  state: "sit", egg: true, timer: SETTLE,
+}));
+
 export function newGame() {
   return {
+    world: 1,
     player: { x: START.x, y: START.y, facing: 1, carrying: null },
-    animals: LEVELS.map((L) => ({
-      id: L.level, level: L.level, home: { x: L.x, y: L.y }, x: L.x, y: L.y,
-      state: "sit", egg: true, timer: SETTLE,
-    })),
+    animals: newAnimals(),
     nest: [],      // eggs hatching: { level, t }
     pets: [],      // your animals: { level, t }
     coins: 0,
@@ -143,6 +146,19 @@ export function newGame() {
     training: 0,   // 0 to 1: the way to your next run level
     boss: newBoss(),
   };
+}
+
+// Off to a new world. Charlie: "all the same, but with a different boss, a
+// different area for the boss, and a fiery pen". You keep your coins, your
+// speed, your treadmill and all your animals; the field has all its eggs
+// back, and a new boss.
+export function goToWorld(g, world) {
+  g.world = world;
+  g.animals = newAnimals();
+  g.boss = newBoss(world);
+  g.player.x = START.x;
+  g.player.y = START.y;
+  g.player.facing = 1;
 }
 
 // One step of the game. `dir` is where the player is pushing (length 0 to
@@ -201,6 +217,10 @@ export function step(g, dir, dt) {
   }
 
   events.push(...stepBoss(g.boss, p, dt));
+  if (events.some((e) => e.t === "portal")) {
+    goToWorld(g, g.world + 1);
+    events.push({ t: "world", world: g.world });
+  }
 
   // Home with an egg: onto the hatching tile it goes.
   if (p.carrying && atHome(p)) {

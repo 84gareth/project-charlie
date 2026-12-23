@@ -1,10 +1,14 @@
 // Drawing the boss, its little chickens and the hammer. Simple shapes until
 // Charlie draws them.
 import { drawChicken } from "./art.js";
-import { hammerSpot, hammerReady, HAMMER_FLY, WAKE } from "./boss.js";
+import { flame } from "./zones_art.js";
+import { hammerSpot, hammerReady, HAMMER_FLY, WAKE, PORTAL, PORTAL_REACH } from "./boss.js";
 
 const INK = "#2a2238";
 const BIG = 2.5;
+// By world: the white giant chicken, then the fire chicken.
+const BODY = ["#ffffff", "#e8502a"];
+const BABY = ["#ffe27a", "#ffab4a"];
 
 function star(ctx, x, y, r, turn = 0, fill = "#ffe14a") {
   ctx.beginPath();
@@ -45,9 +49,16 @@ export function drawBoss(ctx, b, bonks, now) {
   ctx.translate(b.x, b.y);
   if (b.state === "dizzy") ctx.rotate(Math.sin(now * 9) * 0.05);
   ctx.scale(1, tall);
-  drawChicken(ctx, 0, 0, b.facing, BIG, b.state === "chase" ? now * 16 : 0, "#ffffff");
+  const hop = b.state === "chase" ? now * 16 : 0;
+  if (b.world === 2) {
+    // A tail of flames behind, and flames for hair.
+    const up = -Math.abs(Math.sin(hop)) * 14;
+    for (const [dx, dy, size] of [[-118, -120, 120], [-96, -160, 105], [-70, -185, 80]]) flame(ctx, b.facing * dx, dy + up, size, now, size / 50);
+    for (const [dx, size] of [[38, 70], [92, 70], [64, 105]]) flame(ctx, b.facing * dx, -258 + up, size, now, size / 30);
+  }
+  drawChicken(ctx, 0, 0, b.facing, BIG, hop, BODY[b.world - 1]);
   ctx.restore();
-  const top = b.y - 125 * BIG * tall;
+  const top = b.y - (b.world === 2 ? 145 : 125) * BIG * tall;
   if (b.state === "dizzy" || b.state === "beaten") {
     for (let i = 0; i < 4; i++) {
       const a = now * 4 + (i * Math.PI) / 2;
@@ -61,7 +72,7 @@ export function drawBoss(ctx, b, bonks, now) {
 
 export function drawLittle(ctx, c, i, b, now) {
   const jumpy = b.state === "chase" || b.state === "wake";
-  drawChicken(ctx, c.x, c.y, -1, 0.7, jumpy ? now * 9 + i : 0, "#ffe27a");
+  drawChicken(ctx, c.x, c.y, -1, 0.7, jumpy ? now * 9 + i : 0, BABY[b.world - 1]);
 }
 
 // The hammer, its head at the top, its handle's end at (0, 0).
@@ -83,7 +94,7 @@ function hammer(ctx, x, y, turn, size = 1) {
 
 // Lying by its little chicken with a glow under it, or spinning over there.
 export function drawHammer(ctx, b, now) {
-  const to = hammerSpot(b.hammer.spot);
+  const to = hammerSpot(b);
   if (!hammerReady(b) && b.hammer.from) {
     const k = b.hammer.air / HAMMER_FLY, f = b.hammer.from;
     hammer(ctx, f.x + (to.x - f.x) * k, f.y + (to.y - f.y) * k - Math.sin(k * Math.PI) * 160, k * 14);
@@ -109,4 +120,28 @@ export function drawBonk(ctx, x, y, k) {
   }
   star(ctx, x, y, 80 * (1 - k * 0.4), 0, "#ffffff");
   ctx.globalAlpha = 1;
+}
+
+// The way to the next world: a swirl that opens when the boss is beaten,
+// the next world's fire already showing in it. `age` is seconds since.
+export function drawPortal(ctx, age, now) {
+  const grow = Math.min(1, age * 2);
+  const { x, y } = PORTAL;
+  ctx.save();
+  ctx.translate(x, y - 40);
+  ctx.scale(grow, grow);
+  const rings = ["#5a2fa8", "#8a4be0", "#e8431f", "#ff9d1e", "#ffe45c", "#ffffff"];
+  rings.forEach((colour, i) => {
+    const r = (PORTAL_REACH + 50) * (1 - i / rings.length) + Math.sin(now * 4 + i) * 4;
+    ctx.beginPath();
+    ctx.ellipse(Math.cos(now * 3 + i) * i * 1.5, Math.sin(now * 3 + i) * i * 1.5, r * 0.8, r, 0, 0, Math.PI * 2);
+    ctx.fillStyle = colour;
+    ctx.fill();
+    if (i === 0) { ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke(); }
+  });
+  for (let i = 0; i < 6; i++) {
+    const a = now * 2 + (i / 6) * Math.PI * 2;
+    star(ctx, Math.cos(a) * 118, Math.sin(a) * 140, 16, a);
+  }
+  ctx.restore();
 }

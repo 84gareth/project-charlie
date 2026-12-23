@@ -1,4 +1,4 @@
-// World 1's boss (Charlie, 2026-12-23): "next to one of its little chickens
+// The bosses, one for each world (Charlie, 2026-12-23): "next to one of its little chickens
 // there's a weapon that you can bonk the boss's head" with.
 //
 // Past the black zone is the boss's yard. Walk in and the boss wakes up and
@@ -10,22 +10,37 @@
 
 export const YARD = { from: 4400, to: 5800 };
 export const inYard = (p) => p.x > YARD.from + 40;
-export const BOSS_HOME = { x: 5350, y: 720 };
 export const BONKS = 3;
-// Its little chickens, in the order the hammer visits them. Never behind the
-// boss: v0.8.0 had one in the bottom corner, and after a bounce nobody was
-// fast enough to get past the boss to it (Gareth, 2026-12-23). The test
-// "every hammer can be reached after a bounce" guards this.
-export const LITTLE = [{ x: 5600, y: 240 }, { x: 4750, y: 760 }, { x: 5450, y: 240 }];
+
+// Each boss: where it sleeps; its little chickens, in the order the hammer
+// visits them; its speed before each bonk (crosser each time); and the run
+// level that's sure to win, whichever way you go in. Measured on these
+// rules, running straight at the hammer and then the boss.
+// Never put a hammer behind the boss: v0.8.0 had one in the bottom corner,
+// and after a bounce nobody was fast enough to get past the boss to it
+// (Gareth, 2026-12-23). The test "every hammer can be reached after a
+// bounce" guards this. A boss is always slower than a trained you.
+export const BOSSES = [
+  { // World 1: the giant chicken in its straw yard.
+    home: { x: 5350, y: 720 },
+    little: [{ x: 5600, y: 240 }, { x: 4750, y: 760 }, { x: 5450, y: 240 }],
+    speeds: [450, 490, 530],
+    runLevel: 10,
+  },
+  { // World 2: the fire chicken on its volcano (all as world 1, but faster).
+    home: { x: 5350, y: 240 },
+    little: [{ x: 5600, y: 750 }, { x: 4750, y: 240 }, { x: 5450, y: 750 }],
+    speeds: [640, 655, 670],
+    runLevel: 14,
+  },
+];
+export const bossOf = (b) => BOSSES[b.world - 1];
 export const HAMMER_OFFSET = { x: -125, y: 14 };
-export const hammerSpot = (n) => ({ x: LITTLE[n].x + HAMMER_OFFSET.x, y: LITTLE[n].y + HAMMER_OFFSET.y });
-// Its speed before each bonk: crosser each time, but always slower than a
-// trained you (580 at run level 10, 830 at 20). Measured on these rules,
-// running straight at the hammer and then the boss: every hammer needs run
-// level 9 at most, whichever way you go in; at 4 you always get bounced
-// going for the first.
-export const BOSS_SPEEDS = [450, 490, 530];
-export const BOSS_RUN_LEVEL = 10;
+// Where the hammer lies (or is flying to).
+export function hammerSpot(b) {
+  const c = bossOf(b).little[b.hammer.spot];
+  return { x: c.x + HAMMER_OFFSET.x, y: c.y + HAMMER_OFFSET.y };
+}
 export const WAKE = 0.8;         // seconds it takes to stand up
 export const DIZZY = 1.2;        // seconds of seeing stars after a bonk
 export const HAMMER_FLY = 0.6;   // seconds the hammer is in the air
@@ -44,9 +59,18 @@ function walk(from, to, by) {
   from.y += (to.y - from.y) * k;
 }
 
-export function newBoss() {
+// Beat the boss and a way to the next world opens here. (World 2 has none
+// yet: the cosmic area isn't built.)
+export const PORTAL = { x: 5150, y: 480 };
+export const PORTAL_OPENS = 1.5;   // seconds after the last bonk
+export const PORTAL_REACH = 70;
+export const portalOpen = (b) => b.state === "beaten" && b.world < BOSSES.length && b.timer >= PORTAL_OPENS;
+
+export function newBoss(world = 1) {
+  const { home } = BOSSES[world - 1];
   return {
-    x: BOSS_HOME.x, y: BOSS_HOME.y, facing: -1,
+    world,
+    x: home.x, y: home.y, facing: -1,
     state: "sleep",   // sleep, wake, chase, dizzy, home, beaten
     timer: 0,
     bonks: 0,
@@ -75,13 +99,17 @@ export function stepBoss(b, p, dt) {
   const h = b.hammer;
   b.timer += dt;
   h.air = Math.min(HAMMER_FLY, h.air + dt);
-  if (b.state === "beaten") return events;
+  if (b.state === "beaten") {
+    if (portalOpen(b) && dist(p, PORTAL) <= PORTAL_REACH) events.push({ t: "portal" });
+    return events;
+  }
+  const { home, little, speeds } = bossOf(b);
   const here = inYard(p) && !b.bounce;
 
   // Take the hammer out of the yard and it goes back where it was.
   if (h.held && !here) h.held = false;
   // Hands full with an egg? Then you can't pick it up.
-  if (here && hammerReady(b) && !p.carrying && dist(p, hammerSpot(h.spot)) <= HAMMER_GRAB) {
+  if (here && hammerReady(b) && !p.carrying && dist(p, hammerSpot(b)) <= HAMMER_GRAB) {
     h.held = true;
     events.push({ t: "hammer" });
   }
@@ -96,14 +124,14 @@ export function stepBoss(b, p, dt) {
   } else if (b.state === "home") {
     // All the way home before it notices you again, or it would stand by the
     // way in and bounce you over and over.
-    b.facing = BOSS_HOME.x < b.x ? -1 : 1;
-    walk(b, BOSS_HOME, BOSS_SPEEDS[b.bonks] * dt);
-    if (dist(b, BOSS_HOME) < 1) { b.facing = -1; go("sleep"); }
+    b.facing = home.x < b.x ? -1 : 1;
+    walk(b, home, speeds[b.bonks] * dt);
+    if (dist(b, home) < 1) { b.facing = -1; go("sleep"); }
   } else if (b.state === "chase") {
     if (!here) go("home");
     else {
       b.facing = p.x < b.x ? -1 : 1;
-      walk(b, p, BOSS_SPEEDS[b.bonks] * dt);
+      walk(b, p, speeds[b.bonks] * dt);
       b.x = Math.max(YARD.from + 100, b.x);   // it never leaves its yard
     }
   }
@@ -119,7 +147,7 @@ export function stepBoss(b, p, dt) {
       go("dizzy");
       h.from = { x: b.x, y: b.y - 200 };
       h.air = 0;
-      h.spot = b.bonks % LITTLE.length;
+      h.spot = b.bonks % little.length;
       events.push({ t: "bonk", bonks: b.bonks });
     }
   } else if (here && !h.held && b.state === "chase" && dist(b, p) <= BUMP) {

@@ -3,7 +3,7 @@
 import { test, assert, openPage, until } from "../framework.js";
 import { VERSION } from "../../js/version.js";
 import * as R from "../../js/rules.js";
-import { hammerSpot } from "../../js/boss.js";
+import { hammerSpot, PORTAL, PORTAL_OPENS } from "../../js/boss.js";
 
 async function start(w = 1024, h = 768) {
   const page = await openPage("../index.html?manual=1", w, h);
@@ -100,25 +100,49 @@ test("no egg is see-through in the middle (egg 9 was, on the black zone)", async
   }
 });
 
-test("?mode=boss starts trained by the yard, and the boss fight draws all the way through", async () => {
-  const page = await openPage("../index.html?manual=1&mode=boss", 1024, 768);
+async function startAt(mode) {
+  const page = await openPage(`../index.html?manual=1&mode=${mode}`, 1024, 768);
   await until(() => page.game !== undefined, "page script ran", 15000);
+  return page;
+}
+// Walk with the arrow keys to wherever `where()` says, until `done()`.
+function walkTo(page, where, done, seconds = 40) {
   const g = page.game;
-  assert.eq(g.runLevel, 12);
-  const keys = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false };
-  const press = (code, on) => { if (keys[code] !== on) { keys[code] = on; key(page, on ? "keydown" : "keyup", code); } };
-  for (let t = 0; t < 40 && g.boss.state !== "beaten"; t += 1 / 30) {
-    const to = g.boss.hammer.held ? g.boss : hammerSpot(g.boss.hammer.spot);
-    const dx = to.x - g.player.x, dy = to.y - g.player.y;
+  const keys = {};
+  const press = (code, on) => { if (!!keys[code] !== on) { keys[code] = on; key(page, on ? "keydown" : "keyup", code); } };
+  for (let t = 0; t < seconds && !done(); t += 1 / 30) {
+    const to = where(), dx = to.x - g.player.x, dy = to.y - g.player.y;
     press("ArrowRight", dx > 25); press("ArrowLeft", dx < -25);
     press("ArrowDown", dy > 25); press("ArrowUp", dy < -25);
     page.gameTick(1 / 30);
     if (g.boss.state === "chase") assert.eq(page.sounds.music, true, "scary music in the chase");
   }
+  for (const code of Object.keys(keys)) press(code, false);
+}
+function beatBoss(page) {
+  const g = page.game;
+  walkTo(page, () => (g.boss.hammer.held ? g.boss : hammerSpot(g.boss)), () => g.boss.state === "beaten");
   assert.eq(g.boss.state, "beaten");
+}
+
+test("in the page: beat the boss, hear it, and walk through to world 2", async () => {
+  const page = await startAt("boss");
+  const g = page.game;
+  assert.eq([g.world, g.runLevel], [1, 12]);
+  beatBoss(page);
   // Its sounds came with it, and the scary music has stopped.
   const heard = new Set(page.sounds.played);
   for (const name of ["wake", "stomp", "hammer", "bonk", "whoosh", "beaten"]) assert.ok(heard.has(name), name);
   assert.eq(page.sounds.music, false);
+  run(page, PORTAL_OPENS + 0.1);
+  walkTo(page, () => PORTAL, () => g.world === 2);
+  assert.eq(g.world, 2);
   run(page, 1);
+});
+
+test("in the page: world 2's boss can be beaten too", async () => {
+  const page = await startAt("boss2");
+  assert.eq([page.game.world, page.game.runLevel], [2, 16]);
+  beatBoss(page);
+  run(page, 3);
 });
