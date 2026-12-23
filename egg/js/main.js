@@ -9,6 +9,7 @@ import * as R from "./rules.js";
 import { drawField, drawPenFence, drawAnimal, drawPlayer, drawChicken, drawEgg, drawCoin, drawTreadmill, drawBolt, loadPictures, LEVEL_COLOURS } from "./art.js";
 import { BONKS, BOUNCE, LITTLE } from "./boss.js";
 import { drawBoss, drawHammer, drawLittle, drawBonk, drawHeldHammer } from "./boss_art.js";
+import { createSounds } from "./sound.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS } from "./controls.js";
 
@@ -17,6 +18,7 @@ const manual = asked.get("manual") === "1";
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const input = createInput(canvas);
+const sounds = createSounds();
 const pictures = loadPictures(VERSION);
 
 const game = R.newGame();
@@ -46,6 +48,7 @@ function tick(dt) {
     if (e.t === "levelup") flash = 1;
     if (e.t === "bonk") bonk = { x: game.boss.x, y: game.boss.y - 260, age: 0 };
   }
+  sounds.update(events, game.boss, dt);
   pops = pops.filter((c) => (c.age += dt) < 0.8);
   flash = Math.max(0, flash - dt);
   if (bonk && (bonk.age += dt) > 0.6) bonk = null;
@@ -173,6 +176,7 @@ document.title = GAME_NAME;
 document.getElementById("version").textContent = "v" + VERSION;
 camX = R.cameraX(game.player.x, R.view(canvas.clientWidth, canvas.clientHeight).width);
 window.game = game;
+window.sounds = sounds;
 window.pictures = pictures;
 window.gameTick = (dt) => { tick(dt); draw(); };
 if (manual) draw();

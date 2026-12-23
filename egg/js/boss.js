@@ -10,18 +10,21 @@
 
 export const YARD = { from: 4400, to: 5800 };
 export const inYard = (p) => p.x > YARD.from + 40;
-export const BOSS_HOME = { x: 5150, y: 650 };
+export const BOSS_HOME = { x: 5350, y: 720 };
 export const BONKS = 3;
-// Its little chickens, in the order the hammer visits them: far apart, so
-// you have to be quick.
-export const LITTLE = [{ x: 5690, y: 240 }, { x: 4700, y: 770 }, { x: 5690, y: 770 }];
+// Its little chickens, in the order the hammer visits them. Never behind the
+// boss: v0.8.0 had one in the bottom corner, and after a bounce nobody was
+// fast enough to get past the boss to it (Gareth, 2026-12-23). The test
+// "every hammer can be reached after a bounce" guards this.
+export const LITTLE = [{ x: 5600, y: 240 }, { x: 4750, y: 760 }, { x: 5450, y: 240 }];
 export const HAMMER_OFFSET = { x: -125, y: 14 };
 export const hammerSpot = (n) => ({ x: LITTLE[n].x + HAMMER_OFFSET.x, y: LITTLE[n].y + HAMMER_OFFSET.y });
-// Its speed before each bonk: crosser each time. Measured on these rules
-// (2026-12-23), running straight at the hammer and then at the boss: the
-// first hammer is the hard one, and needs about run level 10 of 20 (going
-// in by the middle); under level 5 you always get bounced.
-export const BOSS_SPEEDS = [500, 750, 900];
+// Its speed before each bonk: crosser each time, but always slower than a
+// trained you (580 at run level 10, 830 at 20). Measured on these rules,
+// running straight at the hammer and then the boss: every hammer needs run
+// level 9 at most, whichever way you go in; at 4 you always get bounced
+// going for the first.
+export const BOSS_SPEEDS = [450, 490, 530];
 export const BOSS_RUN_LEVEL = 10;
 export const WAKE = 0.8;         // seconds it takes to stand up
 export const DIZZY = 1.2;        // seconds of seeing stars after a bonk
@@ -91,12 +94,11 @@ export function stepBoss(b, p, dt) {
   } else if (b.state === "dizzy") {
     if (b.timer >= DIZZY) go(here ? "chase" : "home");
   } else if (b.state === "home") {
-    if (here) go("chase");
-    else {
-      b.facing = BOSS_HOME.x < b.x ? -1 : 1;
-      walk(b, BOSS_HOME, BOSS_SPEEDS[b.bonks] * dt);
-      if (dist(b, BOSS_HOME) < 1) { b.facing = -1; go("sleep"); }
-    }
+    // All the way home before it notices you again, or it would stand by the
+    // way in and bounce you over and over.
+    b.facing = BOSS_HOME.x < b.x ? -1 : 1;
+    walk(b, BOSS_HOME, BOSS_SPEEDS[b.bonks] * dt);
+    if (dist(b, BOSS_HOME) < 1) { b.facing = -1; go("sleep"); }
   } else if (b.state === "chase") {
     if (!here) go("home");
     else {

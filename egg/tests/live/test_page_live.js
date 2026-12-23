@@ -113,7 +113,12 @@ test("?mode=boss starts trained by the yard, and the boss fight draws all the wa
     press("ArrowRight", dx > 25); press("ArrowLeft", dx < -25);
     press("ArrowDown", dy > 25); press("ArrowUp", dy < -25);
     page.gameTick(1 / 30);
+    if (g.boss.state === "chase") assert.eq(page.sounds.music, true, "scary music in the chase");
   }
   assert.eq(g.boss.state, "beaten");
+  // Its sounds came with it, and the scary music has stopped.
+  const heard = new Set(page.sounds.played);
+  for (const name of ["wake", "stomp", "hammer", "bonk", "whoosh", "beaten"]) assert.ok(heard.has(name), name);
+  assert.eq(page.sounds.music, false);
   run(page, 1);
 });

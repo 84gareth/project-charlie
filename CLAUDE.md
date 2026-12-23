@@ -318,7 +318,7 @@ so, kindly.
   `sips --cropOffset 0 0` crops from the centre.
 
 ## Current status
-Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.8.0).
+Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.8.1).
 - **Charlie's egg game started (2026-12-21), the current focus**; the street
   game's Phase 4 is paused (Gareth). v0.1.0: four chickens on eggs, grab one,
   the chicken jumps then chases, cross the green line and it goes home and
@@ -336,7 +336,9 @@ Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.8.0).
   a round pen that holds 20 (`PEN`, `penSpot`). v0.7.0: five zones, two
   animals each (`ZONES` in rules.js, painted by `zones_art.js`; looks
   only). v0.8.0: the world 1 boss (`boss.js` rules, `boss_art.js`):
-  hammer by a little chicken, three bonks. Next: world 2, the cosmic area,
+  hammer by a little chicken, three bonks. v0.8.1: boss sounds and scary
+  music made with Web Audio (`sound.js`, notes in `boss_music.js`), and
+  every hammer reachable after a bounce. Next: world 2, the cosmic area,
   the ending (roadmap); then what animal hatches from each
   egg, in Charlie's drawings.
 - **Two games and a home page (2026-10-30):** the street game moved into

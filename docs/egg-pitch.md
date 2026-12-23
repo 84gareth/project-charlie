@@ -120,7 +120,15 @@ There's a weapon that you can bonk its head, the boss's head, on."
   three bonks (three hearts); each bonk sends the hammer to another little
   chicken and makes the boss faster; without the hammer the boss bounces
   you out of its yard, and your bonks still count.
-- You need about 10 on the lightning bolt to reach the first hammer.
+- You need about 9 on the lightning bolt to be sure of every hammer,
+  whichever way you go in (v0.8.1).
+- v0.8.0 bug, found by Charlie and Gareth: after two bonks and a bounce,
+  the hammer lay in a corner behind a boss faster than anyone could run.
+  Now no hammer is behind the boss, a trained you is always faster than it,
+  and after a bounce it goes all the way home before it wakes again.
+- Sound (v0.8.1): "For the music, I want it to be scary music." Creeping
+  bass, a heartbeat and ghost notes, quicker with every bonk; squawk,
+  stomps, bonk, whoosh, boing and a winning tune. Only the boss has sound.
 - A beaten boss stays sat down seeing stars. World 2 will open from there.
 - Do the zones do anything (hot, splashy, sticky)?
 - What animal is in each egg (and their drawings).

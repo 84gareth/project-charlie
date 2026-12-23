@@ -113,3 +113,40 @@ test("a beaten boss stays beaten and never bounces you", () => {
   for (let i = 0; i < 300; i++) assert.eq(R.step(g, STILL, 1 / 60).length, 0);
   assert.eq(g.boss.state, "beaten");
 });
+
+// Gareth, 2026-12-23: the hammer sat in a corner behind the boss, and even
+// fully trained nobody could reach it after being bounced.
+test("every hammer can be reached after a bounce, whichever way you go back in", () => {
+  for (let bonks = 0; bonks < B.BONKS; bonks++) {
+    for (const level of [B.BOSS_RUN_LEVEL, 15, R.MAX_RUN_LEVEL]) for (const y of [150, 300, 470, 640, 800]) {
+      const g = atYard(level, y);
+      g.boss.bonks = bonks;
+      g.boss.hammer.spot = bonks;
+      const ev = fight(g, (e) => e.some((x) => x.t === "bonk" || x.t === "bounced"));
+      assert.ok(ev.includes("bonk") && !ev.includes("bounced"), `${bonks} bonks done, run level ${level}, going in at ${y}`);
+    }
+  }
+});
+
+test("wherever the boss is when you run back in, you never get stuck", () => {
+  for (let bonks = 0; bonks < B.BONKS; bonks++) for (const bx of [4500, 4800, 5100, 5400, 5700]) for (const by of [200, 500, 800]) {
+    const g = atYard(B.BOSS_RUN_LEVEL);
+    Object.assign(g.boss, { bonks, state: "home", x: bx, y: by });
+    g.boss.hammer.spot = bonks;
+    const ev = fight(g, (e) => e.some((x) => x.t === "bonk"), 20);
+    assert.ok(ev.includes("bonk"), `${bonks} bonks done, boss at ${bx},${by}`);
+    assert.ok(ev.filter((t) => t === "bounced").length <= 1, `no more than one more bounce (boss at ${bx},${by})`);
+  }
+});
+
+test("a trained you is always faster than the boss", () => {
+  const g = atYard(B.BOSS_RUN_LEVEL);
+  for (const s of B.BOSS_SPEEDS) assert.lt(s, R.playerSpeed(g));
+});
+
+test("not trained at all, going back in after a bounce doesn't help", () => {
+  const g = atYard(0);
+  const ev = fight(g, (e) => e.some((x) => x.t === "hammer"), 40);
+  assert.notOk(ev.includes("hammer"));
+  assert.gt(ev.filter((t) => t === "bounced").length, 3);
+});
