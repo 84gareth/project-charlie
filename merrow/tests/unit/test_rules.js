@@ -143,6 +143,24 @@ test("no baddies where you learn the songs (Charlie)", () => {
   assert.eq([R.left(g), wait(g, 1)], [0, []]);
 });
 
+test("from the pools to Merrow Town, into the castle, and all the way back (Charlie)", () => {
+  const g = R.newGame(), go = (x, y, to) => {
+    walk(g, { x, y }, () => g.place === to);
+    assert.eq(g.place, to);
+    assert.eq(wait(g, 1), [], "and you stay there");
+    assert.eq(g.place, to);
+  };
+  g.place = "pools";
+  Object.assign(g.hero, { x: 3000, y: 1080 });
+  go(9999, 1080, "town");
+  walk(g, { x: 1500, y: 1000 }, () => near(g.hero, { x: 1500, y: 1000 }) < 20);
+  go(1500, -999, "hall");
+  go(700, 9999, "town");
+  assert.lt(near(g.hero, R.CASTLE_DOOR), 150, "out by the castle door");
+  walk(g, { x: 1250, y: 1400 }, () => near(g.hero, { x: 1250, y: 1400 }) < 20);
+  go(-999, 1400, "pools");
+});
+
 test("into the puddles, but never the swimming pools (Charlie)", () => {
   const go = (to) => {
     const g = R.newGame();
@@ -276,7 +294,7 @@ test("in and out of the tree as often as you like, and it doesn't pull you back"
 });
 
 test("you can't walk out of a place or through the tree", () => {
-  for (const place of ["glade", "inside", "field", "pools"]) for (let a = 0; a < 6.28; a += 0.3) {
+  for (const place of ["glade", "inside", "field", "pools", "town", "hall"]) for (let a = 0; a < 6.28; a += 0.3) {
     const g = R.newGame();
     g.place = place;
     Object.assign(g.hero, R.PLACES[place].start);
@@ -284,7 +302,7 @@ test("you can't walk out of a place or through the tree", () => {
       R.step(g, { dir: { x: Math.cos(a), y: Math.sin(a) } }, 1 / 60);
       const h = g.hero, p = R.PLACES[g.place];
       assert.ok(h.x > 0 && h.x < p.w && h.y > 0 && h.y < p.h);
-      if (g.place !== "inside") for (const s of { glade: R.SOLID, field: R.FIELD_SOLID, pools: R.POOLS_SOLID }[g.place]) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
+      if (g.place !== "inside") for (const s of { glade: R.SOLID, field: R.FIELD_SOLID, pools: R.POOLS_SOLID, town: R.TOWN_SOLID, hall: [] }[g.place]) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
     }
   }
 });

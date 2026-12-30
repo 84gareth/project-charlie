@@ -8,13 +8,14 @@ import * as R from "./rules.js";
 import * as A from "./art.js";
 import * as F from "./field_art.js";
 import * as P from "./pools_art.js";
+import * as T from "./town_art.js";
 import { KINDS } from "./mobs.js";
 import * as O from "./ocarina.js";
 import { createPanel } from "./panel.js";
 import { whistle, heard } from "./ocarina_sound.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS, buttons } from "./controls.js";
-import { say, said, speaking, hush } from "./voice.js";
+import { say, said, speaking, hush, NARRATOR } from "./voice.js";
 
 const asked = new URLSearchParams(location.search);
 const canvas = document.getElementById("game");
@@ -31,9 +32,11 @@ if (mode === "inside") Object.assign(game, { sword: true, place: "inside", hero:
 // In the field; or there with the ocarina and every song.
 if (mode === "field" || mode === "songs") Object.assign(game, { sword: true, place: "field", hero: { ...R.PLACES.field.start, facing: "down", moving: false } });
 if (mode === "pools") Object.assign(game, { sword: true, place: "pools", hero: { ...R.PLACES.pools.start, facing: "down", moving: false } });
+if (mode === "town") Object.assign(game, { sword: true, place: "town", hero: { ...R.PLACES.town.start, facing: "right", moving: false } });
 if (mode === "songs") Object.assign(game, { ocarina: true, learned: O.SONGS.map((x) => x.id) });
 
 const see = () => R.view(canvas.clientWidth, canvas.clientHeight);
+let from = game.place;   // where you were, just before
 let time = 0, cam = R.camera(game, see());
 let cheer = 0;    // stars, when you've learned a song or beaten all the pool baddies
 let chat = 0;     // seconds till another baddie may talk
@@ -73,6 +76,7 @@ function happen(events) {
   for (const e of events) {
     if (e.t === "line") say(R.LINES[e.n].text);
     if (e.t === "place") arrive = 1;
+    if (e.t === "place" && e.place === "town" && from !== "hall") say("Merrow Town!", NARRATOR);
     if (e.t === "note") { whistle(e.n); panel.flash(e.n); }
     if (e.t === "learned") { O.songOf(e.song).tune.forEach((n, i) => whistle(n, 0.6 + i * 0.16, 0.25)); cheer = 1.6; }
     // One baddie talks at a time; seeing you comes before "ouch".
@@ -90,6 +94,7 @@ function tick(dt) {
   time += dt;
   input.poll();
   const sword = input.takePresses().includes("sword");
+  from = game.place;
   const events = R.step(game, { dir: input.direction(), sword, speaking: speaking() }, dt);
   chat = Math.max(0, chat - dt);
   happen(events);
@@ -129,6 +134,12 @@ function draw() {
     const things = [...P.poolsThings(ctx, time), ...mobs, { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
     for (const m of game.mobs.pools) things.push({ y: m.y + 1, draw: () => P.drawSplash(ctx, m, m.state === "chase", time) });
     things.push({ y: game.hero.y + 1, draw: () => P.drawSplash(ctx, game.hero, game.hero.moving, time) });
+    for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
+  } else if (game.place === "town" || game.place === "hall") {
+    const town = game.place === "town";
+    town ? T.drawTown(ctx, cam, v, time) : T.drawHall(ctx, cam, v, time);
+    F.drawBlooms(ctx, game, time);
+    const things = [...(town ? T.townThings(ctx, time) : []), { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
   } else {
     A.drawGround(ctx, cam, v, time);

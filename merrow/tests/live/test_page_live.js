@@ -91,6 +91,24 @@ test("the pools: draws either way up, and a baddie talks in its own words", asyn
   }
 });
 
+test("Merrow Town: it says its name as you arrive, and the castle draws, either way up", async () => {
+  for (const [w, h] of [[1024, 768], [768, 1024]]) {
+    const page = await start("pools", w, h), g = page.game;
+    Object.assign(g.hero, { x: 3420, y: 1080 });
+    g.mobs.pools = [];
+    key(page, "keydown", "ArrowRight");
+    run(page, 0.3);
+    key(page, "keyup", "ArrowRight");
+    assert.eq([g.place, page.said.pop()], ["town", "Merrow Town!"]);
+    Object.assign(g.hero, { x: 1500, y: 800 });
+    key(page, "keydown", "ArrowUp");
+    run(page, 0.4);
+    key(page, "keyup", "ArrowUp");
+    assert.eq(g.place, "hall");
+    run(page, 0.5);
+  }
+});
+
 test("start again: it asks first, everything waits, and yes takes you to the start", async () => {
   for (const [w, h] of [[1024, 768], [768, 1024]]) {
     const page = await start("inside", w, h);

@@ -29,6 +29,8 @@ export function say(text, who = null) {
   talking = u;
   synth.speak(u);
 }
+// A friendly voice for the names of places.
+export const NARRATOR = { pitch: 1.1, rate: 0.9 };
 export function hush() { talking = null; synth?.cancel(); }
 // Is it still talking? (The rules stop waiting after a while, whatever.)
 export const speaking = () => talking !== null;

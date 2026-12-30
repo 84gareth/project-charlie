@@ -2,8 +2,8 @@
 
 Charlie's fourth game, in `merrow/`. Built so far: the start (v0.1.0),
 the baddies (v0.2.0), the field with the fairy ocarina
-(v0.3.0), the sun song (v0.4.0), and the
-pools (v0.5.0).
+(v0.3.0), the sun song (v0.4.0), the pools
+(v0.5.0), and Merrow Town with its castle (v0.6.0).
 
 ## Charlie's words (2026-12-30)
 "In my game, there's going to be a character, and you're going to be playing
@@ -91,7 +91,19 @@ voices".
   fast), a star (sing-song), and a wobbly blob (low and slow); what they say
   (`KINDS` in `merrow/js/mobs.js`). They use the iPad's own voices.
 
+## Merrow Town and the castle (v0.6.0, 2026-12-30)
+Charlie: "I want to be there in the castle, and the castle town", then "It's
+called Merrow Town". And: "there's a secret that something happens in a very
+long time in this game."
+- A path out of the right-hand side of the pools leads to the town: a castle,
+  eight houses, and a fountain. A voice says its name as you arrive. The
+  castle door is open; inside is a hall with a window for each season.
+- No baddies and no people yet: ask Charlie who lives there.
+- **The secret isn't built.** What happens, and when, is Charlie's to say.
+
 ## To ask Charlie, one at a time
+- What is the secret that happens after a very long time?
+- Who lives in Merrow Town, and in the castle?
 - What happens when all the pool baddies are beaten?
 - Should a song take you to the pools?
 - Where should the bottom row go next?

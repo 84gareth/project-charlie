@@ -142,5 +142,6 @@ Pitch in `docs/merrow-pitch.md`. One small place at a time, each playable.
    (v0.3.0)
    (v0.4.0: a seventh song, sun)
 4. In progress: the pools, with puddles and talking baddies in four shapes
-   (v0.5.0). More new places for the songs to take you (ask Charlie)
+   (v0.5.0); Merrow Town and its castle (v0.6.0). Then who lives there, and
+   Charlie's secret that happens after a very long time. More places for the songs to take you (ask Charlie)
 5. Saving, so a long game can be carried on another day (needs Gareth's OK)

@@ -15,7 +15,8 @@
 //   bump     a baddie bumped you back (you lose nothing)
 //   ocarina  you found the fairy ocarina
 //   note     a singing stone plays you note n (ocarina.js)
-//   place    you walked into g.place ("glade", "inside", "field" or "pools")
+//   place    you walked into g.place ("glade", "inside", "field",
+//            "pools", "town" or "hall")
 
 import { KINDS, newMob, stepMob, canHit, inReach, strike, HOP, BUMP, POP } from "./mobs.js";
 import { SONGS, openOcarina, stepOcarina } from "./ocarina.js";
@@ -29,7 +30,10 @@ export const PLACES = {
   // The big field outside Raru Forest.
   field: { w: 3000, h: 1900, start: { x: 1500, y: 400 }, gate: { x: 1500, y: 1680 } },
   // Past it: full of fields, with puddles and swimming pools.
-  pools: { w: 3600, h: 2400, start: { x: 1800, y: 400 } },
+  pools: { w: 3600, h: 2400, start: { x: 1800, y: 400 }, gate: { x: 3370, y: 1080 } },
+  // Merrow Town, and the hall inside its castle.
+  town: { w: 3000, h: 2200, start: { x: 240, y: 1400 }, back: { x: 1500, y: 860 } },
+  hall: { w: 1400, h: 960, start: { x: 700, y: 760 } },
 };
 export const WALK = { x: 150, y: 800, w: 2100, h: 870 };        // the glade's grass
 export const ROOM = { x: 700, y: 520, rx: 500, ry: 300 };       // the hollow's floor
@@ -76,7 +80,17 @@ export const PUDDLES = [[1420, 680, 120, 48], [2240, 640, 135, 52], [1230, 1240,
   [2130, 1830, 145, 56], [400, 1300, 125, 50], [3200, 1360, 130, 52], [1800, 2100, 155, 58]].map(([x, y, rx, ry]) => ({ x, y, rx, ry }));
 export const puddleAt = (p) => PUDDLES.find((q) => Math.hypot((p.x - q.x) / q.rx, (p.y - q.y) / q.ry) <= 1);
 
-const LAND = { glade: [SOLID, WALK], field: [FIELD_SOLID, FIELD], pools: [POOLS_SOLID, POOLS] };
+// Merrow Town (Charlie): a castle across the top, houses, and a fountain.
+export const TOWN = { x: 150, y: 760, w: 2700, h: 1290 };
+export const CASTLE_DOOR = { x: 1500, y: TOWN.y };
+export const TOWN_SOLID = [
+  { x: 1500, y: 1400, rx: 150, ry: 72, kind: "fountain" },
+  ...[[520, 1100], [1000, 1060], [2000, 1060], [2480, 1100], [520, 1760], [1010, 1820], [1990, 1820], [2480, 1760]]
+    .map(([x, y]) => ({ x, y, rx: 145, ry: 62, kind: "house" })),
+];
+export const HALL = { x: 150, y: 420, w: 1100, h: 420 };
+
+const LAND = { town: [TOWN_SOLID, TOWN], hall: [[], HALL],  glade: [SOLID, WALK], field: [FIELD_SOLID, FIELD], pools: [POOLS_SOLID, POOLS] };
 const GAP = 95;                    // half the width of the way in and out
 
 // ─── The hero ─────────────────────────────────────────────────────────────
@@ -133,7 +147,7 @@ export function newGame() {
     swings: 0,     // how many you've done
     knock: { x: 0, y: 0, t: 0 },
     safe: 0,
-    mobs: { glade: [], inside: INSIDE.map((m) => newMob(m.x, m.y)), field: [],
+    mobs: { glade: [], inside: INSIDE.map((m) => newMob(m.x, m.y)), field: [], town: [], hall: [],
       pools: IN_POOLS.map((m) => ({ ...newMob(m.x, m.y), kind: m.kind, state: "wait" })) },
     cleared: false,   // are the ones inside all beaten?
     ocarina: false,
@@ -326,6 +340,19 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
   if (g.place === "pools") {
     // Back up to the field with the singing stones.
     if (dir.y < 0 && h.y <= POOLS.y + 5 && Math.abs(h.x - PLACES.pools.start.x) < GAP) events.push(goTo(g, "field", PLACES.field.gate, "up"));
+    // Or on to Merrow Town, out of the right-hand side.
+    else if (dir.x > 0 && h.x >= POOLS.x + POOLS.w - 5 && Math.abs(h.y - PLACES.pools.gate.y) < GAP) events.push(goTo(g, "town", PLACES.town.start, "right"));
+    return events;
+  }
+
+  if (g.place === "town") {
+    if (dir.x < 0 && h.x <= TOWN.x + 5 && Math.abs(h.y - PLACES.town.start.y) < GAP) events.push(goTo(g, "pools", PLACES.pools.gate, "left"));
+    else if (dir.y < 0 && h.y <= TOWN.y + 5 && Math.abs(h.x - CASTLE_DOOR.x) < DOOR_WIDE) events.push(goTo(g, "hall", PLACES.hall.start, "up"));
+    return events;
+  }
+
+  if (g.place === "hall") {
+    if (dir.y > 0 && h.y >= HALL.y + HALL.h - 5 && Math.abs(h.x - PLACES.hall.start.x) < DOOR_WIDE) events.push(goTo(g, "town", PLACES.town.back, "down"));
     return events;
   }
 
@@ -374,6 +401,8 @@ export function view(w, h) {
 export function camera(g, v) {
   const p = PLACES[g.place], tree = g.tree;
   const at = (nearTree(g) && tree.state !== "fighting") || (g.place === "glade" && tree.state === "talking") ? { x: TREE.x, y: 860 } : { x: g.hero.x, y: g.hero.y - 80 };
+  // In town, look up at the castle as you walk to it.
+  if (g.place === "town") at.y -= Math.max(0, 1150 - g.hero.y) * 0.5;
   const fit = (c, size, all) => (all <= size ? (all - size) / 2 : Math.min(all - size, Math.max(0, c - size / 2)));
   return { x: fit(at.x, v.w, p.w), y: fit(at.y, v.h, p.h) };
 }
