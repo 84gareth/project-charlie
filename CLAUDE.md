@@ -320,7 +320,8 @@ so, kindly.
 ## Current status
 Updated 2026-12-30 (street v0.14.2, Charlie's Traitors v0.4.1, egg v0.11.0).
 - **Charlie wants a fourth game (2026-12-30)**, with its own panel on the
-  home page. Interview under way; nothing built yet. Every game must always
+  home page: The Legend of Merrow (`docs/merrow-pitch.md`). Interview under
+  way; nothing built yet. Every game must always
   have a way back to the home page (Gareth): Traitors v0.4.1 shows its
   house on every screen with no pause button, missions too.
 - **Charlie's egg game started (2026-12-21), the current focus**; the street
