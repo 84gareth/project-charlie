@@ -85,3 +85,41 @@ html, body {
 #sure > svg { width: 96px; height: 96px; }
 #yes { background: #35b34e; }
 #no { background: #e23b3b; }
+
+/* The ocarina: its button, left of the sword; and the panel, with two rows
+   of songs above and five big notes on the ocarina itself. */
+#play {
+  position: fixed; right: 172px; bottom: 74px; width: 112px; height: 112px; padding: 8px;
+  border-radius: 50%; border: 6px solid #261a40; background: rgba(191, 240, 255, 0.92); touch-action: manipulation;
+}
+#play svg { width: 100%; height: 100%; }
+#ocarina {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box;
+  width: min(680px, 94vw); max-height: 96vh; padding: 2.4vh 20px; border-radius: 40px;
+  border: 6px solid #261a40; background: #fff6dc; display: flex; flex-direction: column; align-items: center; gap: 2vh;
+}
+#songs { display: grid; grid-template-columns: repeat(3, auto); gap: 1.6vh 18px; }
+.song {
+  width: min(118px, 17vh); height: min(118px, 17vh); padding: 6px; border-radius: 26px; border: 5px solid #261a40;
+  background: #cfd2de; touch-action: manipulation;
+}
+.song svg { width: 100%; height: 100%; filter: grayscale(1) opacity(0.35); }
+.song.known { background: #bfe9ff; }
+.song.known svg { filter: none; }
+.song.magic { background: #ffe57a; box-shadow: 0 0 18px 4px #ffc93c; }
+#lesson { height: min(180px, 30vh); }
+#lesson svg { height: 100%; width: auto; }
+#body { position: relative; width: 100%; }
+#body > svg { display: block; width: 100%; height: auto; max-height: 40vh; }
+#notes { position: absolute; left: 0; right: 9.5%; top: 59%; transform: translateY(-50%); display: flex; justify-content: center; gap: 2%; }
+.note {
+  width: min(92px, 15vw); height: min(92px, 15vw); border-radius: 50%; border: 6px solid #261a40; padding: 0;
+  touch-action: manipulation;
+}
+.note.next { animation: beckon 0.7s ease-in-out infinite alternate; }
+.note.lit { transform: scale(1.18); box-shadow: 0 0 0 10px #ffffff, 0 0 30px 14px #ffe14a; animation: none; }
+@keyframes beckon { from { box-shadow: 0 0 0 4px #ffffff; } to { transform: scale(1.12); box-shadow: 0 0 0 12px #ffffff; } }
+#stop {
+  position: absolute; right: -14px; top: -14px; width: 68px; height: 68px; padding: 8px; border-radius: 50%;
+  border: 5px solid #261a40; background: #e23b3b; touch-action: manipulation;
+}

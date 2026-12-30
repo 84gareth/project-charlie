@@ -1,7 +1,7 @@
 # The Legend of Merrow: Seasons of the Sky
 
-Charlie's fourth game, in `merrow/`. Built so far: the start (v0.1.0) and
-the baddies (v0.2.0).
+Charlie's fourth game, in `merrow/`. Built so far: the start (v0.1.0),
+the baddies (v0.2.0), and the field with the fairy ocarina (v0.3.0).
 
 ## Charlie's words (2026-12-30)
 "In my game, there's going to be a character, and you're going to be playing
@@ -43,8 +43,26 @@ have to kill all of them with only your sword."
   one left. A bump knocks you back and you lose nothing: no hearts yet.
 - Rules in `merrow/js/mobs.js`.
 
+## The field and the fairy ocarina (v0.3.0, 2026-12-30)
+Charlie: "First I wanted to make a field where when you go out of Raru Forest,
+then you will find a fairy ocarina, which is a Play-Doh ocarina that you can
+play with, and you can play different songs on. And when you've learned all
+the songs, then you can do whatever you want with them. So the top row of the
+songs can do stuff, and the bottom row take you somewhere."
+- Walk out of the bottom of the glade into a big sunny field. The ocarina
+  floats over a stump in a ring of toadstools. You can go any time; once the
+  baddies are gone the tree tells you to go and find it.
+- Five coloured notes to press, freely, any time you like.
+- Claude's picks, to check with Charlie: six singing stones, one for each
+  song. A stone plays four notes, then you copy them (the next one glows; a
+  wrong one does no harm). Top row: flowers grow, rain, night. Bottom row: the
+  Raru Tree, inside the tree, the field. Tunes are our own.
+- The magic works once all six are learned: play the notes or tap the
+  picture. Playing makes everything wait.
+- Rules in `merrow/js/ocarina.js`; `sing` in `rules.js` is what songs do.
+
 ## To ask Charlie, one at a time
-- What happens when all the baddies are gone?
+- What should each song do, and where should the bottom row go next?
 - Do you have hearts?
 - Who is Merrow: you, or someone you're looking for?
 - What are the Seasons of the Sky?

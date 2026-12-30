@@ -6,6 +6,10 @@
 import { GAME_NAME, VERSION } from "./version.js";
 import * as R from "./rules.js";
 import * as A from "./art.js";
+import * as F from "./field_art.js";
+import * as O from "./ocarina.js";
+import { createPanel } from "./panel.js";
+import { whistle, heard } from "./ocarina_sound.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS, buttons } from "./controls.js";
 import { say, speaking, hush } from "./voice.js";
@@ -22,9 +26,13 @@ const mode = asked.get("mode");
 if (mode === "tree") { game.sword = true; game.hero.y = 1330; }
 if (mode === "baddies") { game.sword = true; game.hero.y = 1220; Object.assign(game.tree, { state: "talking", line: R.BURST_LINE, timer: 0 }); }
 if (mode === "inside") Object.assign(game, { sword: true, place: "inside", hero: { ...R.PLACES.inside.start, facing: "up", moving: false }, tree: { state: "open", line: R.COME_IN_LINE, timer: 0 } });
+// In the field; or there with the ocarina and every song.
+if (mode === "field" || mode === "songs") Object.assign(game, { sword: true, place: "field", hero: { ...R.PLACES.field.start, facing: "down", moving: false } });
+if (mode === "songs") Object.assign(game, { ocarina: true, learned: O.SONGS.map((x) => x.id) });
 
 const see = () => R.view(canvas.clientWidth, canvas.clientHeight);
 let time = 0, cam = R.camera(game, see());
+let cheer = 0;    // stars, when you've learned a song
 let arrive = 0;   // a fade from black when you walk into a new place
 
 // Start again. Everything waits while it asks, so nothing bumps you.
@@ -37,16 +45,45 @@ document.getElementById("yes").addEventListener("click", () => {
   arrive = 1;
 });
 
+// The ocarina.
+const begin = () => { if (game.ocarina && !R.still(game)) { input.letGo(); O.openOcarina(game); } };
+const end = () => O.closeOcarina(game);
+const note = (n) => happen(O.playNote(game, n));
+// Tap a song's picture to hear it; once you know them all, it works.
+function song(id) {
+  if (!game.learned.includes(id)) return;
+  O.songOf(id).tune.forEach((n, i) => whistle(n, i * 0.22, 0.3));
+  happen(O.playSong(game, id));
+}
+const panel = createPanel(game, { note, song, begin, end });
+// On the Mac: O gets it out and puts it away, 1 to 5 are the notes.
+window.addEventListener("keydown", (e) => {
+  if (e.repeat || !sure.hidden) return;
+  if (e.code === "KeyO") game.panel ? end() : begin();
+  const n = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5"].indexOf(e.code);
+  if (n >= 0) note(n);
+});
+
+// Show and sound what the rules say happened.
+function happen(events) {
+  for (const e of events) {
+    if (e.t === "line") say(R.LINES[e.n].text);
+    if (e.t === "place") arrive = 1;
+    if (e.t === "note") { whistle(e.n); panel.flash(e.n); }
+    if (e.t === "learned") { O.songOf(e.song).tune.forEach((n, i) => whistle(n, 0.6 + i * 0.16, 0.25)); cheer = 1.6; }
+    if (e.t === "song") happen(R.sing(game, e.song));
+  }
+}
+
 function tick(dt) {
   if (!sure.hidden) { input.takePresses(); return; }
   time += dt;
   input.poll();
   const sword = input.takePresses().includes("sword");
   const events = R.step(game, { dir: input.direction(), sword, speaking: speaking() }, dt);
-  for (const e of events) {
-    if (e.t === "line") say(R.LINES[e.n].text);
-    if (e.t === "place") arrive = 1;
-  }
+  happen(events);
+  cheer = Math.max(0, cheer - dt);
+  panel.show(dt, !R.still(game));
   const want = R.camera(game, see()), k = arrive === 1 ? 1 : Math.min(1, dt * 5);
   cam = { x: cam.x + (want.x - cam.x) * k, y: cam.y + (want.y - cam.y) * k };
   arrive = Math.max(0, arrive - dt * 1.6);
@@ -67,15 +104,25 @@ function draw() {
   const mobs = game.mobs[game.place].map((m) => ({ y: m.y, draw: () => A.drawMob(ctx, m, time, colour) }));
   if (game.place === "inside") {
     A.drawInside(ctx, cam, v, time);
+    F.drawBlooms(ctx, game, time);
     const things = [...mobs, { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
+    for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
+  } else if (game.place === "field") {
+    F.drawField(ctx, cam, v, time);
+    F.drawBlooms(ctx, game, time);
+    const things = [...F.fieldThings(ctx, game, time), { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
   } else {
     A.drawGround(ctx, cam, v, time);
+    F.drawBlooms(ctx, game, time);
     const things = [...A.gladeThings(ctx, game, time), ...mobs, { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
     if (R.dreaming(game)) A.drawDream(ctx, time);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const you = { x: (game.hero.x - cam.x) * v.scale, y: (game.hero.y - 60 - cam.y) * v.scale };
+  F.drawWeather(ctx, game, w, h, time, you);
+  for (let i = 0; cheer > 0 && i < 12; i++) A.twinkle(ctx, you.x + Math.cos(i * 0.52) * (170 - cheer * 90), you.y + Math.sin(i * 0.52) * (170 - cheer * 90), 22 * Math.min(1, cheer), i % 2 ? "#ffe14a" : "#ff9ecb");
   if (game.tree.state === "talking") A.drawSpeech(ctx, R.LINES[game.tree.line], w, h, time);
   A.drawLeft(ctx, R.left(game), colour);
   drawStick(h);
@@ -115,6 +162,7 @@ function frame(now) {
 document.title = GAME_NAME;
 document.getElementById("version").textContent = "v" + VERSION;
 window.game = game;
+window.heard = heard;
 window.gameTick = (dt) => { tick(dt); draw(); };
 if (asked.get("manual") === "1") draw();
 else requestAnimationFrame(frame);

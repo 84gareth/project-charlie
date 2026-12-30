@@ -177,7 +177,7 @@ Project 2126 (`~/Projects/project-2126/project-2126`) and Project Two
       ```
       Pages: `home` (default), `traitors` (Charlie's Traitors), `egg` (the egg
       game), `boss` (the egg game by the boss, trained), `world2`, `boss2`, `world3`, `boss3`, `mini` (the first mini boss), `merrow`
-      (from the start), `tree` (by the tree with the sword), `baddies` (as they jump out), `inside`, and for the
+      (from the start), `tree` (by the tree with the sword), `baddies` (as they jump out), `inside`, `field`, `songs` (every song known), and for the
       street game `street`, `practice` (no baddies), `fight` (a wave
       straight away), `helpers` (700 gems, all three helpers), plus `boy`
       or `girl`; test pages `tests`, `traitors-tests`, `home-tests`. Add a
@@ -330,12 +330,14 @@ so, kindly.
 
 ## Current status
 Updated 2026-12-30 (street v0.14.3, Charlie's Traitors v0.4.1, egg v0.11.1,
-merrow v0.2.1).
+merrow v0.3.0).
 - **The Legend of Merrow (2026-12-30), the current focus**, `merrow/`
   v0.1.0: find the sword, talk to the Great Raru Tree, go inside it
   (`docs/merrow-pitch.md`). v0.2.0: baddies outside and inside the tree
-  (`mobs.js`). Next: what happens when they're all gone, and hearts or not,
-  Charlie's choices. Every
+  (`mobs.js`). v0.3.0: the field outside the forest and the Play-Doh fairy
+  ocarina (`ocarina.js` rules, `panel.js` buttons, `field_art.js`): six stones
+  teach six songs; the top row does things, the bottom row takes you places.
+  Next: Charlie's choices of what the songs do, new places, and hearts or not. Every
   game must always have a way back to the home page (Gareth): Traitors
   v0.4.1 shows its house on every screen with no pause button, missions too.
 - **Charlie's egg game started (2026-12-21), on hold since 2026-12-30**; the street

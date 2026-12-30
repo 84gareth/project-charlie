@@ -11,16 +11,21 @@
 //   burst    baddies jump out of it
 //   hit      your sword hit a baddie; beaten: and that finished it
 //   bump     a baddie bumped you back (you lose nothing)
-//   place    you walked into g.place ("glade" or "inside")
+//   ocarina  you found the fairy ocarina
+//   note     a singing stone plays you note n (ocarina.js)
+//   place    you walked into g.place ("glade", "inside" or "field")
 
 import { newMob, stepMob, canHit, inReach, strike, HOP, BUMP, POP } from "./mobs.js";
+import { SONGS, openOcarina, stepOcarina } from "./ocarina.js";
 
 // ─── Places ───────────────────────────────────────────────────────────────
 export const PLACES = {
   // The glade round the Great Raru Tree.
-  glade: { w: 2400, h: 1800, start: { x: 1200, y: 1600 }, back: { x: 1200, y: 1080 } },
+  glade: { w: 2400, h: 1800, start: { x: 1200, y: 1480 }, back: { x: 1200, y: 1080 }, gate: { x: 1200, y: 1580 } },
   // The hollow inside it: a round room.
   inside: { w: 1400, h: 900, start: { x: 700, y: 730 } },
+  // The big field outside Raru Forest.
+  field: { w: 3000, h: 1900, start: { x: 1500, y: 400 } },
 };
 export const WALK = { x: 150, y: 800, w: 2100, h: 870 };        // the glade's grass
 export const ROOM = { x: 700, y: 520, rx: 500, ry: 300 };       // the hollow's floor
@@ -37,6 +42,23 @@ export const SOLID = [
   { x: 560, y: 1080, rx: 62, ry: 36, kind: "rock" },
   { x: 1560, y: 1180, rx: 62, ry: 36, kind: "rock" },
 ];
+
+// The field: its grass, what you find there, and what you walk round.
+export const FIELD = { x: 150, y: 300, w: 2700, h: 1470 };
+export const OCARINA_AT = { x: 1500, y: 800 };
+export const STONES = [[760, 640], [2240, 640], [500, 1180], [2560, 1240], [1040, 1540], [1960, 1540]]
+  .map(([x, y], i) => ({ x, y, song: SONGS[i].id }));
+export const STONE_REACH = 105;    // this close and a stone teaches you
+export const FIELD_SOLID = [
+  { x: 2000, y: 1040, rx: 190, ry: 85, kind: "pond" },
+  { x: 1100, y: 1100, rx: 60, ry: 34, kind: "tree" },
+  { x: 350, y: 850, rx: 60, ry: 34, kind: "tree" },
+  { x: 2650, y: 900, rx: 60, ry: 34, kind: "tree" },
+  { x: 1500, y: 1480, rx: 60, ry: 34, kind: "tree" },
+  { ...OCARINA_AT, rx: 60, ry: 26, kind: "stump" },
+  ...STONES.map((s) => ({ x: s.x, y: s.y, rx: 66, ry: 30, kind: "stone" })),
+];
+const GAP = 95;                    // half the width of the way in and out
 
 // ─── The hero ─────────────────────────────────────────────────────────────
 export const SPEED = 330;
@@ -59,8 +81,9 @@ export const LINES = [
   { text: "Hooray! But more are inside. Come in and help me!", pic: "door" },
   // Once you've beaten the ones inside.
   { text: "You did it! They are all gone. Thank you, little hero!", pic: "tree" },
+  { text: "Now go out of my forest. Find the fairy ocarina!", pic: "ocarina" },
 ];
-export const BURST_LINE = 3, COME_IN_LINE = 4, THANKS_LINE = 5;
+export const BURST_LINE = 3, COME_IN_LINE = 4, THANKS_LINE = 5, GO_LINE = 6;
 // About how long a line takes to say.
 export const lineSeconds = (n) => 1.2 + LINES[n].text.length * 0.065;
 
@@ -84,8 +107,16 @@ export function newGame() {
     swings: 0,     // how many you've done
     knock: { x: 0, y: 0, t: 0 },
     safe: 0,
-    mobs: { glade: [], inside: INSIDE.map((m) => newMob(m.x, m.y)) },
+    mobs: { glade: [], inside: INSIDE.map((m) => newMob(m.x, m.y)), field: [] },
     cleared: false,   // are the ones inside all beaten?
+    ocarina: false,
+    prize: "sword",   // what you're holding up
+    learned: [],      // songs you know
+    panel: null,      // the ocarina, while you play it (ocarina.js)
+    skip: null,       // a stone whose lesson you left
+    blooms: [],       // flowers the flower song grew
+    rain: false,
+    night: false,
     // asleep, talking, burst (baddies jumping out), fighting (door shut),
     // opening, open
     tree: { state: "asleep", line: -1, timer: 0 },
@@ -97,8 +128,9 @@ const DOORSTEP = { x: TREE.x, y: TREE.y + 40 };
 export const nearTree = (g) => g.place === "glade" && dist(g.hero, DOORSTEP) <= TALK_REACH;
 // Asleep, and you've no sword yet: it dreams of one, to give you a clue.
 export const dreaming = (g) => g.tree.state === "asleep" && !g.sword && nearTree(g);
-// You stand still while you hold the sword up and while the tree talks.
-export const still = (g) => g.holdUp > 0 || g.tree.state === "talking";
+// You stand still while you hold something up, while the tree talks, and
+// while you play the ocarina.
+export const still = (g) => g.holdUp > 0 || !!g.panel || g.tree.state === "talking";
 
 // Keep the hero on the floor and out of solid things.
 export function keepIn(place, p) {
@@ -107,14 +139,15 @@ export function keepIn(place, p) {
     if (k > 1) { p.x = ROOM.x + (p.x - ROOM.x) / k; p.y = ROOM.y + (p.y - ROOM.y) / k; }
     return;
   }
-  for (const s of SOLID) {
+  const [solid, walk] = place === "field" ? [FIELD_SOLID, FIELD] : [SOLID, WALK];
+  for (const s of solid) {
     const dx = p.x - s.x, dy = p.y - s.y, k = Math.hypot(dx / s.rx, dy / s.ry);
     if (k >= 1) continue;
     if (k < 0.01) p.y = s.y + s.ry;
     else { p.x = s.x + dx / k; p.y = s.y + dy / k; }
   }
-  p.x = Math.min(WALK.x + WALK.w, Math.max(WALK.x, p.x));
-  p.y = Math.min(WALK.y + WALK.h, Math.max(WALK.y, p.y));
+  p.x = Math.min(walk.x + walk.w, Math.max(walk.x, p.x));
+  p.y = Math.min(walk.y + walk.h, Math.max(walk.y, p.y));
 }
 
 // A baddie heads for you; past the tree it goes round the front, not into it.
@@ -143,11 +176,24 @@ function fight(g, dt) {
 }
 
 function goTo(g, place, at, facing) {
-  // Baddies still inside go back to their places.
-  if (place === "inside") g.mobs.inside.forEach((m) => Object.assign(m, m.spot, { state: "look", timer: 0 }));
+  // Baddies still there go back to their places.
+  g.mobs[place] = g.mobs[place].filter((m) => m.state !== "pop");
+  g.mobs[place].forEach((m) => Object.assign(m, m.spot, { state: "look", timer: 0 }));
   g.place = place;
   Object.assign(g.hero, { x: at.x, y: at.y, facing });
   return { t: "place", place };
+}
+
+// What a song does. The top row changes the world; the bottom row takes you
+// somewhere (inside the tree only once its door is open).
+export function sing(g, song) {
+  if (song === "flowers") g.blooms = [...g.blooms, { place: g.place, x: g.hero.x, y: g.hero.y, age: 0 }].slice(-12);
+  if (song === "rain") g.rain = !g.rain;
+  if (song === "night") g.night = !g.night;
+  if (song === "field") return [goTo(g, "field", PLACES.field.start, "down")];
+  if (song === "inside" && g.tree.state === "open") return [goTo(g, "inside", PLACES.inside.start, "up")];
+  if (song === "tree" || song === "inside") return [goTo(g, "glade", PLACES.glade.back, "up")];
+  return [];
 }
 
 // `input`: dir (length 0 to 1), sword (pressed just now), speaking (the
@@ -158,6 +204,8 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
   g.holdUp = Math.max(0, g.holdUp - dt);
 
   g.safe = Math.max(0, g.safe - dt);
+  for (const b of g.blooms) b.age += dt;
+  if (g.panel) return stepOcarina(g, dt);
   if (g.knock.t > 0) {
     g.knock.t -= dt;
     h.x += g.knock.x * dt;
@@ -187,6 +235,7 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
   // Find the sword.
   if (g.place === "glade" && !g.sword && dist(h, SWORD_AT) <= SWORD_REACH) {
     g.sword = true;
+    g.prize = "sword";
     g.holdUp = HOLD_UP;
     h.facing = "down";
     h.moving = false;
@@ -212,7 +261,8 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
     } else if (done && tree.line === COME_IN_LINE) {
       Object.assign(tree, { state: "opening", timer: 0 });
       events.push({ t: "open" });
-    } else if (done) Object.assign(tree, { state: "open", timer: 0 });
+    } else if (done && tree.line === THANKS_LINE) say(GO_LINE);
+    else if (done) Object.assign(tree, { state: "open", timer: 0 });
   } else if (tree.state === "burst" && tree.timer >= BURST) {
     Object.assign(tree, { state: "fighting", timer: 0 });
   } else if (tree.state === "fighting" && g.mobs.glade.length === 0) {
@@ -228,6 +278,30 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
   // Back out through the doorway at the bottom.
   if (g.place === "inside") {
     if (dir.y > 0 && h.y > ROOM.y + ROOM.ry - 25 && Math.abs(h.x - ROOM.x) < DOOR_WIDE) events.push(goTo(g, "glade", PLACES.glade.back, "down"));
+    return events;
+  }
+
+  if (g.place === "field") {
+    // Back into the forest.
+    if (dir.y < 0 && h.y <= FIELD.y + 5 && Math.abs(h.x - PLACES.field.start.x) < GAP) events.push(goTo(g, "glade", PLACES.glade.gate, "up"));
+    else if (!g.ocarina && dist(h, OCARINA_AT) <= SWORD_REACH) {
+      g.ocarina = true;
+      g.prize = "ocarina";
+      g.holdUp = HOLD_UP;
+      h.facing = "down";
+      h.moving = false;
+      events.push({ t: "ocarina" });
+    } else {
+      // A stone with a song you don't know teaches it to you.
+      const stone = STONES.find((s) => dist(h, s) <= STONE_REACH);
+      if (!stone) g.skip = null;
+      else if (g.ocarina && !g.learned.includes(stone.song) && g.skip !== stone.song) openOcarina(g, stone.song);
+    }
+    return events;
+  }
+  // Out of the forest, into the field.
+  if (dir.y > 0 && h.y >= WALK.y + WALK.h - 5 && Math.abs(h.x - PLACES.glade.gate.x) < GAP) {
+    events.push(goTo(g, "field", PLACES.field.start, "down"));
     return events;
   }
 

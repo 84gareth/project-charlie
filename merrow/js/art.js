@@ -2,30 +2,31 @@
 // let Claude choose). (x, y) is always where a thing's feet are.
 import { TREE, SOLID, SWORD_AT, ROOM, SWING, DOOR_OPENS } from "./rules.js";
 import { HOP, POP } from "./mobs.js";
+import { OCARINA, drawPic } from "./pics.js";
 
 export const INK = "#261a40";
-const rand = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+export const rand = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
-function oval(ctx, x, y, rx, ry, fill, line = 0, stroke = INK) {
+export function oval(ctx, x, y, rx, ry, fill, line = 0, stroke = INK) {
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
   if (line) { ctx.lineWidth = line; ctx.strokeStyle = stroke; ctx.stroke(); }
 }
-function shape(ctx, path, fill, line = 0, stroke = INK) {
+export function shape(ctx, path, fill, line = 0, stroke = INK) {
   const p = new Path2D(path);
   ctx.lineJoin = ctx.lineCap = "round";
   if (fill) { ctx.fillStyle = fill; ctx.fill(p); }
   if (line) { ctx.lineWidth = line; ctx.strokeStyle = stroke; ctx.stroke(p); }
 }
-const shadow = (ctx, x, y, rx, ry = rx * 0.32) => oval(ctx, x, y, rx, ry, "rgba(20,30,50,0.25)");
+export const shadow = (ctx, x, y, rx, ry = rx * 0.32) => oval(ctx, x, y, rx, ry, "rgba(20,30,50,0.25)");
 // A bunch of leaves: all the outlines first, so they join into one shape.
 function leaves(ctx, blobs, line = 9) {
   for (const [x, y, r] of blobs) oval(ctx, x, y, r + line, r + line, INK);
   for (const [x, y, r, c] of blobs) oval(ctx, x, y, r, r, c);
   for (const [x, y, r] of blobs) oval(ctx, x - r * 0.25, y - r * 0.35, r * 0.5, r * 0.32, "rgba(255,255,255,0.22)");
 }
-function twinkle(ctx, x, y, r, colour = "#ffffff") {
+export function twinkle(ctx, x, y, r, colour = "#ffffff") {
   if (r <= 0) return;
   ctx.fillStyle = colour;
   ctx.beginPath();
@@ -73,6 +74,7 @@ export function drawHero(ctx, g, now) {
   const up = g.holdUp > 0;
   shadow(ctx, x, y + 2, 34, 11);
   const sword = () => {
+    if (up && g.prize === "ocarina") { drawPic(ctx, OCARINA, 0, -166, 82); return; }
     if (!g.sword) return;
     if (up) { drawSword(ctx, 0, -146, 0, 0.85); return; }
     if (g.swing > 0) {
@@ -267,7 +269,7 @@ export function drawDream(ctx, now) {
 }
 
 // ─── The glade ────────────────────────────────────────────────────────────
-function smallTree(ctx, x, y, n, now) {
+export function smallTree(ctx, x, y, n, now) {
   shadow(ctx, x, y, 90);
   shape(ctx, `M${x - 26} ${y + 6} Q${x - 16} ${y - 50} ${x - 18} ${y - 110} H${x + 18} Q${x + 16} ${y - 50} ${x + 26} ${y + 6} Q${x} ${y + 16} ${x - 26} ${y + 6} Z`, "#8a5e3e", 7);
   const s = Math.sin(now * 0.9 + n) * 3, a = n % 2 ? "#4fae55" : "#3f9d5a", b = n % 2 ? "#6cc463" : "#57b566";
@@ -366,6 +368,7 @@ export function drawSpeech(ctx, line, w, h, now) {
   ctx.save();
   ctx.translate(x + 74, y + tall / 2);
   if (line.pic === "sword") drawSword(ctx, -14, 34 + Math.sin(now * 5) * 3, 0.4, 0.85);
+  else if (line.pic === "ocarina") drawPic(ctx, OCARINA, 0, 0, 108, Math.sin(now * 4) * 0.1);
   else if (line.pic === "baddie") drawMob(ctx, { x: 0, y: 42, facing: -1, state: "chase", spot: { x: 0 } }, now);
   else if (line.pic === "door") {
     ctx.scale(0.62, 0.62);

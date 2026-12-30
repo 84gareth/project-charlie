@@ -21,6 +21,8 @@
 #   tree       The Legend of Merrow, by the Great Raru Tree with the sword
 #   baddies    The Legend of Merrow, as the baddies jump out of the tree
 #   inside     The Legend of Merrow, inside the tree
+#   field      The Legend of Merrow, in the field outside the forest
+#   songs      The Legend of Merrow, in the field, knowing every song
 #   tests      the street game's tests, in a visible browser
 #   traitors-tests / home-tests   the other test pages
 #   boy, girl  play the street game as that hero
@@ -47,12 +49,12 @@ for arg in "$@"; do
     egg) PAGE="egg/" ;;
     boss|world2|boss2|world3|boss3|mini) PAGE="egg/"; MODE="$arg" ;;
     merrow) PAGE="merrow/" ;;
-    tree|baddies|inside) PAGE="merrow/"; MODE="$arg" ;;
+    tree|baddies|inside|field|songs) PAGE="merrow/"; MODE="$arg" ;;
     tests) PAGE="street/tests/" ;;
     traitors-tests) PAGE="traitors/tests/" ;;
     home-tests) PAGE="tests/" ;;
-    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "Unknown option: $arg  (try: home, street, practice, fight, helpers, traitors, egg, boss, world2, boss2, world3, boss3, mini, merrow, tree, baddies, inside, tests, boy, girl)"; exit 2 ;;
+    -h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $arg  (try: home, street, practice, fight, helpers, traitors, egg, boss, world2, boss2, world3, boss3, mini, merrow, tree, baddies, inside, field, songs, tests, boy, girl)"; exit 2 ;;
   esac
 done
 

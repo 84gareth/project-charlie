@@ -138,5 +138,7 @@ Pitch in `docs/merrow-pitch.md`. One small place at a time, each playable.
 1. ✅ The start: find the sword, talk to the Great Raru Tree, go inside
    (v0.1.0)
 2. ✅ Baddies outside the tree and inside it, beaten with the sword (v0.2.0)
-3. What happens when they're all gone (ask Charlie)
-4. Saving, so a long game can be carried on another day (needs Gareth's OK)
+3. ✅ The field outside the forest, the fairy ocarina, and its six songs
+   (v0.3.0)
+4. New places for the songs to take you (ask Charlie)
+5. Saving, so a long game can be carried on another day (needs Gareth's OK)

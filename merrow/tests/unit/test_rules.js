@@ -47,12 +47,12 @@ test("the whole start, in Charlie's order: sword, talk, go inside", () => {
   assert.eq(g.tree.state, "open");
   ev.push(...walk(g, R.TREE, () => g.place === "inside"));
   assert.eq(g.place, "inside");
-  ev.push(...battle(g), ...wait(g, 10));
+  ev.push(...battle(g), ...wait(g, 20));
   assert.ok(g.cleared, "all of them beaten");
   const all = R.OUTSIDE.length + R.INSIDE.length;
   assert.eq(ev.filter((t) => t === "beaten").length, all);
   assert.eq(ev.filter((t) => !["hit", "beaten", "bump", "swing"].includes(t)),
-    ["sword", "line", "line", "line", "line", "burst", "line", "open", "place", "line"]);
+    ["sword", "line", "line", "line", "line", "burst", "line", "open", "place", "line", "line"]);
 });
 
 test("baddies jump out of the tree and its door shuts: beat them all to go in", () => {
@@ -199,7 +199,7 @@ test("in and out of the tree as often as you like, and it doesn't pull you back"
 });
 
 test("you can't walk out of a place or through the tree", () => {
-  for (const place of ["glade", "inside"]) for (let a = 0; a < 6.28; a += 0.3) {
+  for (const place of ["glade", "inside", "field"]) for (let a = 0; a < 6.28; a += 0.3) {
     const g = R.newGame();
     g.place = place;
     Object.assign(g.hero, R.PLACES[place].start);
@@ -207,7 +207,7 @@ test("you can't walk out of a place or through the tree", () => {
       R.step(g, { dir: { x: Math.cos(a), y: Math.sin(a) } }, 1 / 60);
       const h = g.hero, p = R.PLACES[g.place];
       assert.ok(h.x > 0 && h.x < p.w && h.y > 0 && h.y < p.h);
-      if (g.place === "glade") for (const s of R.SOLID) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
+      if (g.place !== "inside") for (const s of g.place === "field" ? R.FIELD_SOLID : R.SOLID) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
     }
   }
 });

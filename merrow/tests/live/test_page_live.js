@@ -2,6 +2,7 @@
 import { test, assert, openPage, until } from "../framework.js";
 import { VERSION, GAME_NAME } from "../../js/version.js";
 import * as R from "../../js/rules.js";
+import { SONGS } from "../../js/ocarina.js";
 import { buttons } from "../../js/controls.js";
 
 async function start(mode = "", w = 1024, h = 768) {
@@ -95,5 +96,46 @@ test("start again: it asks first, everything waits, and yes takes you to the sta
     assert.eq([g.place, g.sword, g.tree.state, g.mobs.inside.length], ["glade", false, "asleep", R.INSIDE.length]);
     assert.eq([g.hero.x, g.hero.y], [R.PLACES.glade.start.x, R.PLACES.glade.start.y]);
     assert.ok(el("sure").hidden);
+  }
+});
+
+test("the ocarina on the page: a lesson, then songs from both rows, with taps", async () => {
+  for (const [w, h] of [[1024, 768], [768, 1024]]) {
+    const page = await start("field", w, h);
+    const g = page.game, doc = page.document, el = (id) => doc.getElementById(id);
+    const notes = [...doc.querySelectorAll(".note")], songs = [...doc.querySelectorAll(".song")];
+    run(page, 0.1);
+    assert.ok(el("play").hidden, "no button before you find it");
+    Object.assign(g.hero, R.OCARINA_AT);
+    run(page, R.HOLD_UP + 0.2);
+    assert.ok(g.ocarina && !el("play").hidden);
+    g.learned = SONGS.slice(1).map((x) => x.id);
+    Object.assign(g.hero, { x: R.STONES[0].x, y: R.STONES[0].y + 40 });
+    run(page, 0.1);
+    assert.notOk(el("ocarina").hidden);
+    run(page, 4);
+    for (const n of SONGS[0].tune) {
+      run(page, 0.05);
+      assert.ok(notes[n].classList.contains("next"), "the one to press glows");
+      notes[n].click();
+    }
+    assert.eq(page.heard.slice(0, 8), [...SONGS[0].tune, ...SONGS[0].tune], "its turn, then yours");
+    run(page, 0.2);
+    assert.ok(el("ocarina").hidden);
+    el("play").click();
+    run(page, 1);
+    for (const b of [...notes, ...songs, el("stop")]) {
+      const r = b.getBoundingClientRect();
+      assert.ok(r.width >= 60 && r.height >= 60 && r.left >= 0 && r.right <= w && r.top >= 0 && r.bottom <= h, `big and on screen: ${b.getAttribute("aria-label")}`);
+    }
+    const top = songs.map((b) => b.getBoundingClientRect().top);
+    assert.ok(top[0] === top[2] && top[3] === top[5] && top[3] > top[0], "two rows of three");
+    songs[1].click();
+    run(page, 0.1);
+    assert.ok(g.rain && el("ocarina").hidden);
+    el("play").click();
+    for (const n of SONGS[3].tune) notes[n].click();
+    run(page, 0.5);
+    assert.eq(g.place, "glade");
   }
 });
