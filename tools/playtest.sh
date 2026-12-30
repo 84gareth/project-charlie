@@ -53,7 +53,7 @@ for arg in "$@"; do
     tests) PAGE="street/tests/" ;;
     traitors-tests) PAGE="traitors/tests/" ;;
     home-tests) PAGE="tests/" ;;
-    -h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg  (try: home, street, practice, fight, helpers, traitors, egg, boss, world2, boss2, world3, boss3, mini, merrow, tree, baddies, inside, field, songs, tests, boy, girl)"; exit 2 ;;
   esac
 done
