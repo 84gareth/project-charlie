@@ -2,7 +2,8 @@
 
 Charlie's fourth game, in `merrow/`. Built so far: the start (v0.1.0),
 the baddies (v0.2.0), the field with the fairy ocarina
-(v0.3.0), and the field's baddies and sun song (v0.4.0).
+(v0.3.0), the sun song (v0.4.0), and the
+pools (v0.5.0).
 
 ## Charlie's words (2026-12-30)
 "In my game, there's going to be a character, and you're going to be playing
@@ -77,8 +78,22 @@ night song makes it night."
   they're all beaten.
 - Our field is "the big field": Zelda's field name is Nintendo's.
 
+## The pools (v0.5.0, 2026-12-30)
+Charlie: "Where you learn the songs, I do not want bad guys there. And there
+should be a whole new area that is full of fields, and it has got puddles in it
+and swimming pools in it. But you can't go in the swimming pools. You can only
+go in the puddles, and then there's bad guys", with "different shapes and
+voices".
+- The song field has no baddies now. A path out of its bottom leads to the
+  pools: a patchwork of fields, nine puddles that splash, five swimming pools
+  you walk round. The 21 baddies moved here.
+- Claude's picks, to check with Charlie: a square (beepy), a triangle (high and
+  fast), a star (sing-song), and a wobbly blob (low and slow); what they say
+  (`KINDS` in `merrow/js/mobs.js`). They use the iPad's own voices.
+
 ## To ask Charlie, one at a time
-- What happens when all the field's baddies are beaten?
+- What happens when all the pool baddies are beaten?
+- Should a song take you to the pools?
 - Where should the bottom row go next?
 - Do you have hearts?
 - Who is Merrow: you, or someone you're looking for?

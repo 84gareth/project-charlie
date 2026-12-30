@@ -1,7 +1,7 @@
 // Charlie's start: find the sword, talk to the great tree, go inside it.
 import { test, assert } from "../framework.js";
 import * as R from "../../js/rules.js";
-import { newMob, HITS } from "../../js/mobs.js";
+import { KINDS, newMob, HITS } from "../../js/mobs.js";
 import { buttons, buttonAt } from "../../js/controls.js";
 
 const STILL = { x: 0, y: 0 };
@@ -98,43 +98,81 @@ test("a bump knocks you back but you lose nothing, and you get a moment's peace"
   assert.ok(g.sword);
 });
 
-test("the field is full of baddies: they wait till you're near, and you can beat them all (Charlie)", () => {
+test("the pools are full of baddies: they wait till you're near, and you can beat them all (Charlie)", () => {
   const g = R.newGame();
-  g.place = "field";
-  Object.assign(g.hero, R.PLACES.field.start);
+  g.place = "pools";
+  Object.assign(g.hero, R.PLACES.pools.start);
   assert.ok(R.left(g) >= 20, "a lot");
-  for (const m of R.IN_FIELD) {
-    assert.gt(near(m, R.PLACES.field.start), R.SIGHT, "none at the way in");
+  for (const m of R.IN_POOLS) {
+    assert.gt(near(m, R.PLACES.pools.start), R.SIGHT, "none at the way in");
     const p = { ...m };
-    R.keepIn("field", p);
+    R.keepIn("pools", p);
     assert.eq(p, m, "none stuck in a tree");
   }
-  Object.assign(g.hero, { x: 780, y: 1010 });
+  Object.assign(g.hero, { x: 1250, y: 900 });
   assert.eq(wait(g, 3), [], "they leave you be while you've no sword");
   g.sword = true;
-  Object.assign(g.hero, R.PLACES.field.start);
+  Object.assign(g.hero, R.PLACES.pools.start);
   wait(g, 3);
-  assert.ok(g.mobs.field.every((m) => m.state === "wait"), "too far off to see you");
+  assert.ok(g.mobs.pools.every((m) => m.state === "wait"), "too far off to see you");
   const ev = [];
   for (let i = 0; i < 8 && R.left(g); i++) ev.push(...battle(g));
   ev.push(...wait(g, 1));
-  assert.eq(ev.filter((t) => t === "beaten").length, R.IN_FIELD.length);
+  assert.eq(ev.filter((t) => t === "beaten").length, R.IN_POOLS.length);
   assert.eq(ev.filter((t) => t === "won").length, 1);
   R.sing(g, "tree");
   assert.eq(g.place, "glade", "the tree song takes you back to the forest");
-  R.sing(g, "field");
-  assert.eq([R.left(g), ...wait(g, 1)], [0], "and they stay beaten");
+  assert.eq(g.mobs.pools, [], "and they stay beaten");
 });
 
-test("leave the field and the ones left go back to waiting", () => {
+test("leave the pools and the ones left go back to waiting", () => {
+  const g = R.newGame();
+  Object.assign(g, { place: "pools", sword: true });
+  Object.assign(g.hero, { x: 1250, y: 720 });
+  wait(g, 2);
+  assert.ok(g.mobs.pools.some((m) => m.state !== "wait"));
+  walk(g, { x: 1800, y: 420 }, () => near(g.hero, R.PLACES.pools.start) < 60);
+  walk(g, { x: 1800, y: -999 }, () => g.place === "field");
+  walk(g, { x: 1500, y: 9999 }, () => g.place === "pools");
+  assert.ok(g.mobs.pools.every((m) => m.state === "wait" && near(m, m.spot) === 0));
+});
+
+test("no baddies where you learn the songs (Charlie)", () => {
   const g = R.newGame();
   Object.assign(g, { place: "field", sword: true });
-  Object.assign(g.hero, { x: 780, y: 800 });
-  wait(g, 2);
-  assert.ok(g.mobs.field.some((m) => m.state !== "wait"));
-  R.sing(g, "tree");
-  R.sing(g, "field");
-  assert.ok(g.mobs.field.every((m) => m.state === "wait" && near(m, m.spot) === 0));
+  assert.eq([R.left(g), wait(g, 1)], [0, []]);
+});
+
+test("into the puddles, but never the swimming pools (Charlie)", () => {
+  const go = (to) => {
+    const g = R.newGame();
+    Object.assign(g, { place: "pools" });
+    Object.assign(g.hero, { x: to.x, y: to.y + to.ry + 90 });
+    let wet = false;
+    for (let t = 0; t < 2; t += 1 / 60) { R.step(g, { dir: { x: 0, y: -1 } }, 1 / 60); wet = wet || Math.hypot((g.hero.x - to.x) / to.rx, (g.hero.y - to.y) / to.ry) < 0.9; }
+    return wet;
+  };
+  for (const p of R.PUDDLES) assert.ok(go(p), `puddle at ${p.x}`);
+  const pools = R.POOLS_SOLID.filter((s) => s.kind === "pool");
+  assert.ok(pools.length >= 3);
+  for (const p of pools) assert.notOk(go(p), `pool at ${p.x}`);
+});
+
+test("pool baddies come in different shapes, each shouts its own thing, and they get round a pool", () => {
+  assert.eq(new Set(R.IN_POOLS.map((m) => m.kind)).size, 4);
+  assert.eq(new Set(Object.values(KINDS).map((k) => k.hello)).size, 4);
+  assert.eq(new Set(Object.values(KINDS).map((k) => k.pitch)).size, 4);
+  const p = R.POOLS_SOLID[2], g = R.newGame();
+  Object.assign(g, { place: "pools", sword: true });
+  for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+    Object.assign(g.hero, { x: p.x + dx * (p.rx + 50), y: p.y + dy * (p.ry + 50) });
+    g.mobs.pools = [{ ...newMob(p.x - dx * (p.rx + 20), p.y - dy * (p.ry + 20)), kind: "star", state: "wait" }];
+    Object.assign(g, { safe: 0, knock: { x: 0, y: 0, t: 0 } });
+    const seen = R.step(g, { dir: STILL }, 1 / 60);
+    if (dy) assert.eq(seen, [{ t: "shout", kind: "star" }]);
+    else g.mobs.pools[0].state = "chase";
+    assert.ok(wait(g, 12).includes("bump"), `round it from ${dx},${dy}`);
+  }
 });
 
 test("baddies always find you, even from behind the tree", () => {
@@ -238,7 +276,7 @@ test("in and out of the tree as often as you like, and it doesn't pull you back"
 });
 
 test("you can't walk out of a place or through the tree", () => {
-  for (const place of ["glade", "inside", "field"]) for (let a = 0; a < 6.28; a += 0.3) {
+  for (const place of ["glade", "inside", "field", "pools"]) for (let a = 0; a < 6.28; a += 0.3) {
     const g = R.newGame();
     g.place = place;
     Object.assign(g.hero, R.PLACES[place].start);
@@ -246,7 +284,7 @@ test("you can't walk out of a place or through the tree", () => {
       R.step(g, { dir: { x: Math.cos(a), y: Math.sin(a) } }, 1 / 60);
       const h = g.hero, p = R.PLACES[g.place];
       assert.ok(h.x > 0 && h.x < p.w && h.y > 0 && h.y < p.h);
-      if (g.place !== "inside") for (const s of g.place === "field" ? R.FIELD_SOLID : R.SOLID) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
+      if (g.place !== "inside") for (const s of { glade: R.SOLID, field: R.FIELD_SOLID, pools: R.POOLS_SOLID }[g.place]) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
     }
   }
 });

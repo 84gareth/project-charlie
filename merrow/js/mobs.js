@@ -13,6 +13,16 @@ export const REST = 1;            // seconds it stops for after a bump
 export const STAGGER = 0.4;       // seconds knocked back by the sword
 export const POP = 0.6;           // seconds bursting into leaves
 
+// The ones by the swimming pools: "different shapes and voices" (Charlie).
+// What each says when it sees you, and when you beat it; how high and how
+// fast it talks. `voice` picks a different one of the iPad's, if it can.
+export const KINDS = {
+  square: { hello: "Beep! Boop! Stop, you!", bye: "Oh, bonk!", pitch: 0.1, rate: 0.9, voice: 1 },
+  triangle: { hello: "Pointy, pointy, pointy!", bye: "Ouchy!", pitch: 2, rate: 1.4, voice: 2 },
+  star: { hello: "Yoo hoo! Catch you!", bye: "Wheee!", pitch: 1.5, rate: 0.9, voice: 3 },
+  blob: { hello: "Blub, blub, blub!", bye: "Splat!", pitch: 0.6, rate: 0.6, voice: 4 },
+};
+
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // `from`: jumping from there to (x, y), after `wait` seconds.

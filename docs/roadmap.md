@@ -140,6 +140,7 @@ Pitch in `docs/merrow-pitch.md`. One small place at a time, each playable.
 2. ✅ Baddies outside the tree and inside it, beaten with the sword (v0.2.0)
 3. ✅ The field outside the forest, the fairy ocarina, and its six songs
    (v0.3.0)
-   (v0.4.0: lots of baddies there, and a seventh song, sun)
-4. New places for the songs to take you (ask Charlie)
+   (v0.4.0: a seventh song, sun)
+4. In progress: the pools, with puddles and talking baddies in four shapes
+   (v0.5.0). More new places for the songs to take you (ask Charlie)
 5. Saving, so a long game can be carried on another day (needs Gareth's OK)

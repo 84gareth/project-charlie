@@ -10,13 +10,14 @@
 //   open     its door opens
 //   burst    baddies jump out of it
 //   hit      your sword hit a baddie; beaten: and that finished it
-//   won      that was the last baddie in the field
+//   shout    a baddie of that `kind` saw you
+//   won      that was the last baddie in the pools
 //   bump     a baddie bumped you back (you lose nothing)
 //   ocarina  you found the fairy ocarina
 //   note     a singing stone plays you note n (ocarina.js)
-//   place    you walked into g.place ("glade", "inside" or "field")
+//   place    you walked into g.place ("glade", "inside", "field" or "pools")
 
-import { newMob, stepMob, canHit, inReach, strike, HOP, BUMP, POP } from "./mobs.js";
+import { KINDS, newMob, stepMob, canHit, inReach, strike, HOP, BUMP, POP } from "./mobs.js";
 import { SONGS, openOcarina, stepOcarina } from "./ocarina.js";
 
 // ─── Places ───────────────────────────────────────────────────────────────
@@ -26,7 +27,9 @@ export const PLACES = {
   // The hollow inside it: a round room.
   inside: { w: 1400, h: 900, start: { x: 700, y: 730 } },
   // The big field outside Raru Forest.
-  field: { w: 3000, h: 1900, start: { x: 1500, y: 400 } },
+  field: { w: 3000, h: 1900, start: { x: 1500, y: 400 }, gate: { x: 1500, y: 1680 } },
+  // Past it: full of fields, with puddles and swimming pools.
+  pools: { w: 3600, h: 2400, start: { x: 1800, y: 400 } },
 };
 export const WALK = { x: 150, y: 800, w: 2100, h: 870 };        // the glade's grass
 export const ROOM = { x: 700, y: 520, rx: 500, ry: 300 };       // the hollow's floor
@@ -59,6 +62,21 @@ export const FIELD_SOLID = [
   { ...OCARINA_AT, rx: 60, ry: 26, kind: "stump" },
   ...STONES.map((s) => ({ x: s.x, y: s.y, rx: 66, ry: 30, kind: "stone" })),
 ];
+
+// The pools (Charlie): "a whole new area that is full of fields, and it has got
+// puddles in it and swimming pools in it. But you can't go in the swimming
+// pools. You can only go in the puddles."
+export const POOLS = { x: 150, y: 300, w: 3300, h: 1950 };
+export const POOLS_SOLID = [
+  ...[[800, 800, 250, 120], [2800, 800, 250, 120], [1800, 1250, 300, 140], [800, 1800, 250, 120], [2850, 1800, 250, 120]]
+    .map(([x, y, rx, ry]) => ({ x, y, rx, ry, kind: "pool" })),
+  ...[[380, 560], [3200, 560], [1180, 1560], [2440, 1560]].map(([x, y]) => ({ x, y, rx: 60, ry: 34, kind: "tree" })),
+];
+export const PUDDLES = [[1420, 680, 120, 48], [2240, 640, 135, 52], [1230, 1240, 140, 55], [2430, 1230, 125, 50], [1520, 1800, 135, 52],
+  [2130, 1830, 145, 56], [400, 1300, 125, 50], [3200, 1360, 130, 52], [1800, 2100, 155, 58]].map(([x, y, rx, ry]) => ({ x, y, rx, ry }));
+export const puddleAt = (p) => PUDDLES.find((q) => Math.hypot((p.x - q.x) / q.rx, (p.y - q.y) / q.ry) <= 1);
+
+const LAND = { glade: [SOLID, WALK], field: [FIELD_SOLID, FIELD], pools: [POOLS_SOLID, POOLS] };
 const GAP = 95;                    // half the width of the way in and out
 
 // ─── The hero ─────────────────────────────────────────────────────────────
@@ -92,10 +110,12 @@ export const lineSeconds = (n) => 1.2 + LINES[n].text.length * 0.065;
 // Where the ones from the tree land, and where the ones inside wait.
 export const OUTSIDE = [{ x: 960, y: 1130 }, { x: 1440, y: 1130 }, { x: 1010, y: 1330 }, { x: 1390, y: 1330 }];
 export const INSIDE = [{ x: 420, y: 430 }, { x: 980, y: 430 }, { x: 560, y: 330 }, { x: 840, y: 330 }, { x: 700, y: 420 }, { x: 700, y: 290 }];
-// "There's a big field. There's a lot of bad guys" (Charlie): gangs of three.
-// Each waits till you come near with your sword, so they don't all come at once.
-const GANGS = [[400, 480], [2600, 480], [780, 1000], [2380, 960], [420, 1560], [2600, 1600], [1500, 1640]];
-export const IN_FIELD = GANGS.flatMap(([x, y]) => [{ x, y: y - 60 }, { x: x - 70, y: y + 50 }, { x: x + 70, y: y + 50 }]);
+// The ones in the pools, in gangs of three, a different shape each gang
+// (mobs.js). Each waits till you come near with your sword, so they don't all
+// come at once.
+const GANGS = [[800, 1180], [2800, 1180], [1250, 920], [2350, 920], [1800, 1560], [1300, 2020], [2400, 2040]];
+export const IN_POOLS = GANGS.flatMap(([x, y], i) => [[x, y - 60], [x - 70, y + 50], [x + 70, y + 50]]
+  .map(([a, b]) => ({ x: a, y: b, kind: Object.keys(KINDS)[i % 4] })));
 export const SIGHT = 430;
 const EVERY = 0.45;               // seconds between one jumping out and the next
 export const BURST = OUTSIDE.length * EVERY + HOP;
@@ -113,7 +133,8 @@ export function newGame() {
     swings: 0,     // how many you've done
     knock: { x: 0, y: 0, t: 0 },
     safe: 0,
-    mobs: { glade: [], inside: INSIDE.map((m) => newMob(m.x, m.y)), field: IN_FIELD.map((m) => ({ ...newMob(m.x, m.y), state: "wait" })) },
+    mobs: { glade: [], inside: INSIDE.map((m) => newMob(m.x, m.y)), field: [],
+      pools: IN_POOLS.map((m) => ({ ...newMob(m.x, m.y), kind: m.kind, state: "wait" })) },
     cleared: false,   // are the ones inside all beaten?
     ocarina: false,
     prize: "sword",   // what you're holding up
@@ -146,7 +167,7 @@ export function keepIn(place, p) {
     if (k > 1) { p.x = ROOM.x + (p.x - ROOM.x) / k; p.y = ROOM.y + (p.y - ROOM.y) / k; }
     return;
   }
-  const [solid, walk] = place === "field" ? [FIELD_SOLID, FIELD] : [SOLID, WALK];
+  const [solid, walk] = LAND[place];
   for (const s of solid) {
     const dx = p.x - s.x, dy = p.y - s.y, k = Math.hypot(dx / s.rx, dy / s.ry);
     if (k >= 1) continue;
@@ -161,16 +182,26 @@ export function keepIn(place, p) {
 function steer(g, m) {
   const h = g.hero;
   if (g.place === "glade" && m.y < TREE.y + 40 && (m.x - TREE.x) * (h.x - TREE.x) < 0) return { x: m.x, y: TREE.y + 80 };
+  // Round the edge of a pool in the way, not stuck against it.
+  if (g.place === "pools") for (const s of POOLS_SOLID) {
+    const x = (m.x - s.x) / s.rx, y = (m.y - s.y) / s.ry, dx = (h.x - m.x) / s.rx, dy = (h.y - m.y) / s.ry;
+    if (Math.hypot(x, y) > 1.1 || dx * x + dy * y >= 0) continue;
+    const way = dy * x - dx * y < 0 ? -1 : 1;
+    return { x: m.x - y * way * s.rx, y: m.y + x * way * s.ry };
+  }
   return h;
 }
 
 function fight(g, dt) {
   const events = [], h = g.hero, mobs = g.mobs[g.place];
-  for (const m of mobs) if (m.state === "wait" && g.sword && dist(m, h) <= SIGHT) Object.assign(m, { state: "look", timer: 0 });
+  for (const m of mobs) if (m.state === "wait" && g.sword && dist(m, h) <= SIGHT) {
+    Object.assign(m, { state: "look", timer: 0 });
+    events.push({ t: "shout", kind: m.kind });
+  }
   for (const m of mobs) stepMob(m, mobs, () => steer(g, m), (x) => keepIn(g.place, x), dt);
   for (const m of mobs) {
     if (g.swing > 0 && canHit(m) && m.swing !== g.swings && inReach(h, m)) {
-      events.push({ t: strike(m, h, g.swings) ? "beaten" : "hit" });
+      events.push({ t: strike(m, h, g.swings) ? "beaten" : "hit", kind: m.kind });
     } else if (m.state === "chase" && g.safe === 0 && Math.hypot(m.x - h.x, m.y - h.y) <= BUMP) {
       const d = Math.hypot(h.x - m.x, h.y - m.y) || 1;
       g.knock = { x: ((h.x - m.x) / d) * 520, y: ((h.y - m.y) / d) * 520, t: KNOCK };
@@ -180,14 +211,14 @@ function fight(g, dt) {
     }
   }
   g.mobs[g.place] = mobs.filter((m) => m.state !== "pop" || m.timer < POP);
-  if (g.place === "field" && mobs.length && !g.mobs.field.length) events.push({ t: "won" });
+  if (g.place === "pools" && mobs.length && !g.mobs.pools.length) events.push({ t: "won" });
   return events;
 }
 
 function goTo(g, place, at, facing) {
   // Baddies still there go back to their places.
   g.mobs[place] = g.mobs[place].filter((m) => m.state !== "pop");
-  g.mobs[place].forEach((m) => Object.assign(m, m.spot, { state: place === "field" ? "wait" : "look", timer: 0 }));
+  g.mobs[place].forEach((m) => Object.assign(m, m.spot, { state: place === "pools" ? "wait" : "look", timer: 0 }));
   g.place = place;
   Object.assign(g.hero, { x: at.x, y: at.y, facing });
   return { t: "place", place };
@@ -292,9 +323,17 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
     return events;
   }
 
+  if (g.place === "pools") {
+    // Back up to the field with the singing stones.
+    if (dir.y < 0 && h.y <= POOLS.y + 5 && Math.abs(h.x - PLACES.pools.start.x) < GAP) events.push(goTo(g, "field", PLACES.field.gate, "up"));
+    return events;
+  }
+
   if (g.place === "field") {
     // Back into the forest.
     if (dir.y < 0 && h.y <= FIELD.y + 5 && Math.abs(h.x - PLACES.field.start.x) < GAP) events.push(goTo(g, "glade", PLACES.glade.gate, "up"));
+    // Or on, out of the bottom.
+    else if (dir.y > 0 && h.y >= FIELD.y + FIELD.h - 5 && Math.abs(h.x - PLACES.field.gate.x) < GAP) events.push(goTo(g, "pools", PLACES.pools.start, "down"));
     else if (!g.ocarina && dist(h, OCARINA_AT) <= SWORD_REACH) {
       g.ocarina = true;
       g.prize = "ocarina";

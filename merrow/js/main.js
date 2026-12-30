@@ -7,12 +7,14 @@ import { GAME_NAME, VERSION } from "./version.js";
 import * as R from "./rules.js";
 import * as A from "./art.js";
 import * as F from "./field_art.js";
+import * as P from "./pools_art.js";
+import { KINDS } from "./mobs.js";
 import * as O from "./ocarina.js";
 import { createPanel } from "./panel.js";
 import { whistle, heard } from "./ocarina_sound.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS, buttons } from "./controls.js";
-import { say, speaking, hush } from "./voice.js";
+import { say, said, speaking, hush } from "./voice.js";
 
 const asked = new URLSearchParams(location.search);
 const canvas = document.getElementById("game");
@@ -28,11 +30,13 @@ if (mode === "baddies") { game.sword = true; game.hero.y = 1220; Object.assign(g
 if (mode === "inside") Object.assign(game, { sword: true, place: "inside", hero: { ...R.PLACES.inside.start, facing: "up", moving: false }, tree: { state: "open", line: R.COME_IN_LINE, timer: 0 } });
 // In the field; or there with the ocarina and every song.
 if (mode === "field" || mode === "songs") Object.assign(game, { sword: true, place: "field", hero: { ...R.PLACES.field.start, facing: "down", moving: false } });
+if (mode === "pools") Object.assign(game, { sword: true, place: "pools", hero: { ...R.PLACES.pools.start, facing: "down", moving: false } });
 if (mode === "songs") Object.assign(game, { ocarina: true, learned: O.SONGS.map((x) => x.id) });
 
 const see = () => R.view(canvas.clientWidth, canvas.clientHeight);
 let time = 0, cam = R.camera(game, see());
-let cheer = 0;    // stars, when you've learned a song or won the field
+let cheer = 0;    // stars, when you've learned a song or beaten all the pool baddies
+let chat = 0;     // seconds till another baddie may talk
 let arrive = 0;   // a fade from black when you walk into a new place
 
 // Start again. Everything waits while it asks, so nothing bumps you.
@@ -71,6 +75,11 @@ function happen(events) {
     if (e.t === "place") arrive = 1;
     if (e.t === "note") { whistle(e.n); panel.flash(e.n); }
     if (e.t === "learned") { O.songOf(e.song).tune.forEach((n, i) => whistle(n, 0.6 + i * 0.16, 0.25)); cheer = 1.6; }
+    // One baddie talks at a time; seeing you comes before "ouch".
+    if (e.kind && (e.t === "shout" || e.t === "beaten") && chat <= 0) {
+      say(e.t === "shout" ? KINDS[e.kind].hello : KINDS[e.kind].bye, KINDS[e.kind]);
+      chat = e.t === "shout" ? 2 : 1;
+    }
     if (e.t === "won") cheer = 1.6;
     if (e.t === "song") happen(R.sing(game, e.song));
   }
@@ -82,6 +91,7 @@ function tick(dt) {
   input.poll();
   const sword = input.takePresses().includes("sword");
   const events = R.step(game, { dir: input.direction(), sword, speaking: speaking() }, dt);
+  chat = Math.max(0, chat - dt);
   happen(events);
   cheer = Math.max(0, cheer - dt);
   panel.show(dt, !R.still(game));
@@ -111,7 +121,14 @@ function draw() {
   } else if (game.place === "field") {
     F.drawField(ctx, cam, v, time);
     F.drawBlooms(ctx, game, time);
-    const things = [...F.fieldThings(ctx, game, time), ...mobs, { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
+    const things = [...F.fieldThings(ctx, game, time), { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
+    for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
+  } else if (game.place === "pools") {
+    P.drawPools(ctx, cam, v, time);
+    F.drawBlooms(ctx, game, time);
+    const things = [...P.poolsThings(ctx, time), ...mobs, { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
+    for (const m of game.mobs.pools) things.push({ y: m.y + 1, draw: () => P.drawSplash(ctx, m, m.state === "chase", time) });
+    things.push({ y: game.hero.y + 1, draw: () => P.drawSplash(ctx, game.hero, game.hero.moving, time) });
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
   } else {
     A.drawGround(ctx, cam, v, time);
@@ -125,7 +142,7 @@ function draw() {
   F.drawWeather(ctx, game, w, h, time, you);
   for (let i = 0; cheer > 0 && i < 12; i++) A.twinkle(ctx, you.x + Math.cos(i * 0.52) * (170 - cheer * 90), you.y + Math.sin(i * 0.52) * (170 - cheer * 90), 22 * Math.min(1, cheer), i % 2 ? "#ffe14a" : "#ff9ecb");
   if (game.tree.state === "talking") A.drawSpeech(ctx, R.LINES[game.tree.line], w, h, time);
-  A.drawLeft(ctx, R.left(game), colour);
+  A.drawLeft(ctx, game.mobs[game.place], colour);
   drawStick(h);
   for (const b of buttons(w, h, game.sword)) A.drawSwordButton(ctx, b, input.buttonsDown().has("sword"));
   if (arrive > 0) {
@@ -164,6 +181,7 @@ document.title = GAME_NAME;
 document.getElementById("version").textContent = "v" + VERSION;
 window.game = game;
 window.heard = heard;
+window.said = said;
 window.gameTick = (dt) => { tick(dt); draw(); };
 if (asked.get("manual") === "1") draw();
 else requestAnimationFrame(frame);

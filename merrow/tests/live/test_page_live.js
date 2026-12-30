@@ -2,6 +2,7 @@
 import { test, assert, openPage, until } from "../framework.js";
 import { VERSION, GAME_NAME } from "../../js/version.js";
 import * as R from "../../js/rules.js";
+import { KINDS, newMob } from "../../js/mobs.js";
 import { SONGS } from "../../js/ocarina.js";
 import { buttons } from "../../js/controls.js";
 
@@ -72,6 +73,21 @@ test("each place to start from works, either way up", async () => {
     const inside = await start("inside", w, h);
     run(inside, 2);
     assert.eq(inside.game.place, "inside");
+  }
+});
+
+test("the pools: draws either way up, and a baddie talks in its own words", async () => {
+  for (const [w, h] of [[1024, 768], [768, 1024]]) {
+    const page = await start("pools", w, h), g = page.game;
+    run(page, 0.5);
+    assert.eq(page.said.length, 0);
+    for (const [kind, k] of Object.entries(KINDS)) {
+      Object.assign(g.hero, { ...R.PUDDLES[0] });
+      g.mobs.pools = [{ ...newMob(g.hero.x + 200, g.hero.y), kind, state: "wait" }];
+      run(page, 1);
+      assert.eq(page.said.pop(), k.hello);
+      run(page, 1.5);
+    }
   }
 });
 

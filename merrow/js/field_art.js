@@ -19,8 +19,8 @@ export function drawField(ctx, cam, v, now) {
   ctx.fillRect(cam.x, cam.y, v.w, Math.max(0, 170 - cam.y));
   // Trodden grass from the ocarina to the singing stones.
   for (const s of STONES) shape(ctx, `M${OCARINA_AT.x} ${OCARINA_AT.y + 20} Q${(OCARINA_AT.x + s.x) / 2} ${s.y} ${s.x} ${s.y + 14}`, null, 44, "#c4e58c");
-  // The path out of the forest.
-  for (const [wide, c] of [[116, "#c9a56b"], [94, "#e6c98d"]]) shape(ctx, `M${OCARINA_AT.x} 0 V${OCARINA_AT.y - 40}`, null, wide, c);
+  // The paths out of the forest, and on to the pools.
+  for (const [wide, c] of [[116, "#c9a56b"], [94, "#e6c98d"]]) shape(ctx, `M${OCARINA_AT.x} 0 V${OCARINA_AT.y - 40} M${OCARINA_AT.x} 1300 V${h}`, null, wide, c);
   for (let i = 0; i < 260; i++) {
     const x = rand(i + 900) * w, y = 230 + rand(i + 1300) * (h - 230);
     if (x < cam.x - 30 || x > cam.x + v.w + 30 || y < cam.y - 30 || y > cam.y + v.h + 30) continue;
@@ -86,10 +86,10 @@ function drawStone(ctx, s, g, now) {
 export function fieldThings(ctx, g, now) {
   const { w, h } = PLACES.field, things = [];
   const tree = (x, y, n) => things.push({ y, draw: () => smallTree(ctx, x, y, n, now) });
-  // Trees all round, with a gap where you come out of the forest.
+  // Trees all round, with gaps to the forest and to the pools.
   for (let i = 0; i < 17; i++) if (i !== 8) tree(1500 + (i - 8) * 190, 235 + rand(i + 60) * 20, i);
   for (let i = 0; i < 14; i++) { tree(20 + rand(i) * 30, 340 + i * 120, i); tree(w - 20 - rand(i + 7) * 30, 340 + i * 120, i + 1); }
-  for (let i = 0; i < 17; i++) tree(60 + i * 185, h + 30 + rand(i + 3) * 15, i);
+  for (let i = 0; i < 17; i++) if (i !== 8) tree(20 + i * 185, h + 30 + rand(i + 3) * 15, i);
   FIELD_SOLID.forEach((s, n) => { if (s.kind === "tree") tree(s.x, s.y + 10, n); });
   things.push({ y: OCARINA_AT.y, draw: () => drawStump(ctx, g.ocarina, now) });
   for (const s of STONES) things.push({ y: s.y, draw: () => drawStone(ctx, s, g, now) });
