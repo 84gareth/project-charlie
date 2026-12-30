@@ -17,10 +17,11 @@ const game = R.newGame();
 const input = createInput(canvas, () => game.sword);
 
 // For trying things quickly (tools/playtest.sh): by the tree with the
-// sword, or inside it.
+// sword, as the baddies jump out, or inside the tree.
 const mode = asked.get("mode");
 if (mode === "tree") { game.sword = true; game.hero.y = 1330; }
-if (mode === "inside") Object.assign(game, { sword: true, place: "inside", hero: { ...R.PLACES.inside.start, facing: "up", moving: false }, tree: { state: "open", line: 3, timer: 0 } });
+if (mode === "baddies") { game.sword = true; game.hero.y = 1220; Object.assign(game.tree, { state: "talking", line: R.BURST_LINE, timer: 0 }); }
+if (mode === "inside") Object.assign(game, { sword: true, place: "inside", hero: { ...R.PLACES.inside.start, facing: "up", moving: false }, tree: { state: "open", line: R.COME_IN_LINE, timer: 0 } });
 
 const see = () => R.view(canvas.clientWidth, canvas.clientHeight);
 let time = 0, cam = R.camera(game, see());
@@ -51,17 +52,21 @@ function draw() {
   }
   const s = dpr * v.scale;
   ctx.setTransform(s, 0, 0, s, -cam.x * s, -cam.y * s);
+  const colour = game.place === "inside" ? "#d8543f" : "#8d4fc0";
+  const mobs = game.mobs[game.place].map((m) => ({ y: m.y, draw: () => A.drawMob(ctx, m, time, colour) }));
   if (game.place === "inside") {
     A.drawInside(ctx, cam, v, time);
-    A.drawHero(ctx, game, time);
+    const things = [...mobs, { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
+    for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
   } else {
     A.drawGround(ctx, cam, v, time);
-    const things = [...A.gladeThings(ctx, game, time), { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
+    const things = [...A.gladeThings(ctx, game, time), ...mobs, { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
     if (R.dreaming(game)) A.drawDream(ctx, time);
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (game.tree.state === "talking") A.drawSpeech(ctx, R.LINES[game.tree.line], w, h, time);
+  A.drawLeft(ctx, R.left(game), colour);
   drawStick(h);
   for (const b of buttons(w, h, game.sword)) A.drawSwordButton(ctx, b, input.buttonsDown().has("sword"));
   if (arrive > 0) {

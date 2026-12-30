@@ -1,13 +1,14 @@
 // Charlie's start: find the sword, talk to the great tree, go inside it.
 import { test, assert } from "../framework.js";
 import * as R from "../../js/rules.js";
+import { newMob, HITS } from "../../js/mobs.js";
 import { buttons, buttonAt } from "../../js/controls.js";
 
 const STILL = { x: 0, y: 0 };
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-function wait(g, seconds, input = {}) {
+function wait(g, seconds, input = {}, done = () => false) {
   const ev = [];
-  for (let t = 0; t < seconds; t += 1 / 60) ev.push(...R.step(g, { dir: STILL, ...input }, 1 / 60).map((e) => e.t));
+  for (let t = 0; t < seconds && !done(); t += 1 / 60) ev.push(...R.step(g, { dir: STILL, ...input }, 1 / 60).map((e) => e.t));
   return ev;
 }
 // Walk straight at `to` until `done`; gives up after 30 seconds.
@@ -19,6 +20,22 @@ function walk(g, to, done) {
   }
   return ev;
 }
+// Fight whatever's here: walk at the nearest baddie, swinging when close.
+// Gives up after 60 seconds.
+function battle(g) {
+  const ev = [];
+  for (let t = 0; t < 60 && R.left(g) > 0; t += 1 / 60) {
+    const m = g.mobs[g.place].filter((x) => x.state !== "pop").sort((a, b) => near(a, g.hero) - near(b, g.hero))[0], d = near(m, g.hero) || 1;
+    ev.push(...R.step(g, { dir: { x: (m.x - g.hero.x) / d, y: (m.y - g.hero.y) / d }, sword: d < 115 }, 1 / 60).map((e) => e.t));
+  }
+  return ev;
+}
+// Talk, beat the ones outside, and the door is open.
+function openDoor(g) {
+  const ev = wait(g, 25, {}, () => g.tree.state === "fighting");
+  ev.push(...battle(g), ...wait(g, 12));
+  return ev;
+}
 const withSword = () => { const g = R.newGame(); g.sword = true; Object.assign(g.hero, { x: R.TREE.x, y: R.TREE.y + 60 }); return g; };
 
 test("the whole start, in Charlie's order: sword, talk, go inside", () => {
@@ -26,11 +43,82 @@ test("the whole start, in Charlie's order: sword, talk, go inside", () => {
   ev.push(...walk(g, R.SWORD_AT, () => g.sword));
   assert.ok(g.sword, "found the sword");
   ev.push(...walk(g, { x: R.TREE.x, y: R.TREE.y + 100 }, () => g.tree.state === "talking"));
-  ev.push(...wait(g, 30));
+  ev.push(...openDoor(g));
   assert.eq(g.tree.state, "open");
   ev.push(...walk(g, R.TREE, () => g.place === "inside"));
   assert.eq(g.place, "inside");
-  assert.eq(ev, ["sword", ...R.LINES.map(() => "line"), "open", "place"]);
+  ev.push(...battle(g), ...wait(g, 10));
+  assert.ok(g.cleared, "all of them beaten");
+  const all = R.OUTSIDE.length + R.INSIDE.length;
+  assert.eq(ev.filter((t) => t === "beaten").length, all);
+  assert.eq(ev.filter((t) => !["hit", "beaten", "bump", "swing"].includes(t)),
+    ["sword", "line", "line", "line", "line", "burst", "line", "open", "place", "line"]);
+});
+
+test("baddies jump out of the tree and its door shuts: beat them all to go in", () => {
+  const g = withSword();
+  wait(g, 25, {}, () => g.tree.state === "burst");
+  assert.eq(g.mobs.glade.length, R.OUTSIDE.length);
+  for (const m of g.mobs.glade) assert.lt(near(m, R.TREE), 40, "out of its door");
+  wait(g, 8, {}, () => g.tree.state === "fighting");
+  g.mobs.glade.splice(1);
+  for (let t = 0; t < 4; t += 1 / 60) { g.hero.x = R.TREE.x; R.step(g, { dir: { x: 0, y: -1 } }, 1 / 60); }
+  assert.eq([g.place, g.tree.state], ["glade", "fighting"]);
+  battle(g);
+  wait(g, 12);
+  assert.eq(g.tree.state, "open");
+});
+
+test("only the sword beats a baddie, and one swing counts once", () => {
+  const g = withSword();
+  g.tree.state = "fighting";
+  Object.assign(g.hero, { x: 1000, y: 1300, facing: "right" });
+  g.mobs.glade = [newMob(1080, 1300)];
+  const [m] = g.mobs.glade;
+  wait(g, 5);
+  assert.eq(m.hits, HITS, "bumping it does nothing");
+  Object.assign(m, { x: g.hero.x + 80, y: g.hero.y, state: "rest", timer: 0 });
+  g.hero.facing = "right";
+  R.step(g, { dir: STILL, sword: true }, 1 / 60);
+  wait(g, R.SWING);
+  assert.eq(m.hits, HITS - 1);
+  Object.assign(m, { x: g.hero.x - 100, y: g.hero.y, state: "rest", timer: 0 });
+  R.step(g, { dir: STILL, sword: true }, 1 / 60);
+  assert.eq(m.hits, HITS - 1, "not behind your back");
+});
+
+test("a bump knocks you back but you lose nothing, and you get a moment's peace", () => {
+  const g = withSword();
+  g.tree.state = "fighting";
+  Object.assign(g.hero, { x: 1000, y: 1300 });
+  g.mobs.glade = [newMob(1060, 1300), newMob(1000, 1370), newMob(930, 1300)];
+  const ev = wait(g, 10);
+  const bumps = ev.filter((t) => t === "bump").length;
+  assert.ok(bumps >= 1 && bumps <= 10 / R.SAFE + 1, `${bumps} bumps`);
+  assert.ok(g.sword);
+});
+
+test("baddies always find you, even from behind the tree", () => {
+  for (const [mx, hx] of [[1560, 840], [840, 1560]]) {
+    const g = withSword();
+    g.tree.state = "fighting";
+    Object.assign(g.hero, { x: hx, y: 850 });
+    g.mobs.glade = [newMob(mx, 850)];
+    assert.ok(wait(g, 15).includes("bump"), `from ${mx} to ${hx}`);
+  }
+});
+
+test("leave the tree and come back: beaten ones stay beaten", () => {
+  const g = withSword();
+  g.tree.state = "open";
+  walk(g, R.TREE, () => g.place === "inside");
+  g.mobs.inside.splice(0, 4);
+  walk(g, { x: R.ROOM.x, y: 2000 }, () => g.place === "glade");
+  assert.eq(g.place, "glade");
+  wait(g, 1);
+  walk(g, R.TREE, () => g.place === "inside");
+  assert.eq(R.left(g), R.INSIDE.length - 4);
+  assert.notOk(g.cleared);
 });
 
 test("no sword yet: the tree sleeps, shut, and dreams of a sword as a clue", () => {
@@ -68,18 +156,18 @@ test("the tree waits for its voice, but never gets stuck if the voice does", () 
   wait(g, R.lineSeconds(0) + 0.3, { speaking: true });
   assert.eq(g.tree.line, 0, "still saying it");
   wait(g, 60, { speaking: true });
-  assert.eq(g.tree.state, "open");
+  assert.eq(g.tree.state, "fighting");
 });
 
 test("the sword button hurries the talk on, one line for each press", () => {
   const g = withSword();
   wait(g, 0.1);
-  for (let n = 0; n < R.LINES.length; n++) {
+  for (let n = 0; n <= R.BURST_LINE; n++) {
     assert.eq(g.tree.line, n);
-    wait(g, 0.5);
+    wait(g, R.HURRY + 0.1);
     R.step(g, { dir: STILL, sword: true }, 1 / 60);
   }
-  assert.eq(g.tree.state, "opening");
+  assert.eq(g.tree.state, "burst");
 });
 
 test("the sword swings only once you've found it", () => {
@@ -98,7 +186,9 @@ test("the sword swings only once you've found it", () => {
 
 test("in and out of the tree as often as you like, and it doesn't pull you back", () => {
   const g = withSword();
-  wait(g, 30);
+  g.tree.state = "open";
+  g.cleared = true;
+  g.mobs.inside = [];
   for (let i = 0; i < 3; i++) {
     walk(g, R.TREE, () => g.place === "inside");
     assert.eq(wait(g, 1), [], "you stay in");

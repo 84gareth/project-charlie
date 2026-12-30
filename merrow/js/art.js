@@ -1,6 +1,7 @@
 // How The Legend of Merrow looks: drawn shapes, our own designs (Charlie
 // let Claude choose). (x, y) is always where a thing's feet are.
 import { TREE, SOLID, SWORD_AT, ROOM, SWING, DOOR_OPENS } from "./rules.js";
+import { HOP, POP } from "./mobs.js";
 
 export const INK = "#261a40";
 const rand = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -85,6 +86,8 @@ export function drawHero(ctx, g, now) {
     } else drawSword(ctx, across ? 20 : back ? 34 : -34, -44 + bob, across ? 0.9 : back ? 0.35 : -0.35, 0.72);
   };
   ctx.save();
+  // Blinking for a moment after a bump, while nothing can touch you.
+  if (g.safe > 0 && Math.sin(now * 30) > 0.3) ctx.globalAlpha = 0.45;
   ctx.translate(x, y);
   if (across) ctx.scale(side, 1);
   if (back) sword();
@@ -122,13 +125,69 @@ export function drawHero(ctx, g, now) {
   ctx.restore();
 }
 
+// ─── The baddies ──────────────────────────────────────────────────────────
+// Prickly round burrs with a cross face. Beaten, they burst into leaves.
+export function drawMob(ctx, m, now, colour = "#8d4fc0") {
+  if (m.state === "hop" && m.timer < m.wait) return;
+  if (m.state === "pop") {
+    const k = m.timer / POP;
+    ctx.globalAlpha = 1 - k * k;
+    for (let i = 0; i < 10; i++) {
+      const a = i * 0.628;
+      ctx.save();
+      ctx.translate(m.x + Math.cos(a) * 95 * k, m.y - 38 + Math.sin(a) * 80 * k);
+      ctx.rotate(a + k * 5);
+      oval(ctx, 0, 0, 15, 8, ["#77cf66", "#ffb8da", "#ffab45", "#e3f5ff"][i % 4], 4);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
+  const jump = m.state === "hop" ? Math.sin(Math.min(1, (m.timer - m.wait) / HOP) * Math.PI) * 130
+    : m.state === "chase" ? Math.abs(Math.sin(now * 9 + m.spot.x)) * 13 : 0;
+  shadow(ctx, m.x, m.y + 2, 36, 12);
+  ctx.save();
+  ctx.translate(m.x, m.y - jump);
+  ctx.scale(m.facing < 0 ? 1 : -1, m.state === "rest" ? 0.86 : 1);
+  if (m.state === "hurt") ctx.rotate(Math.sin(m.timer * 40) * 0.2);
+  for (const s of [-1, 1]) oval(ctx, s * 15, -4, 12, 8, "#5a371f", 5);
+  // Leaf sprout, prickles, body.
+  shape(ctx, "M0 -72 Q4 -98 26 -100 Q24 -80 0 -72 Z", "#77cf66", 5);
+  ctx.beginPath();
+  for (let i = 0; i < 26; i++) {
+    const r = i % 2 ? 34 : 47, a = (i * Math.PI) / 13 + 0.12;
+    ctx.lineTo(Math.cos(a) * r, -40 + Math.sin(a) * r * 0.92);
+  }
+  ctx.closePath();
+  ctx.fillStyle = m.state === "hurt" ? "#ffffff" : colour;
+  ctx.fill(); ctx.lineWidth = 6; ctx.lineJoin = "round"; ctx.strokeStyle = INK; ctx.stroke();
+  for (const e of [-20, 6]) {
+    oval(ctx, e, -44, 10, 11, "#fffbe8", 4);
+    oval(ctx, e - 3, -42, 4, 5, INK);
+  }
+  shape(ctx, "M-34 -61 L-14 -54 M16 -61 L0 -54", null, 6);
+  shape(ctx, m.state === "hurt" || m.state === "rest" ? "M-14 -22 a7 6 0 1 0 14 0 a7 6 0 1 0 -14 0" : "M-18 -21 Q-7 -30 4 -21", null, 5);
+  ctx.restore();
+}
+// Top left: a face for each one still to beat.
+export function drawLeft(ctx, n, colour) {
+  for (let i = 0; i < n; i++) {
+    ctx.save();
+    ctx.translate(48 + i * 62, 74);
+    ctx.scale(0.62, 0.62);
+    drawMob(ctx, { x: 0, y: 0, facing: -1, state: "look", spot: { x: 0 } }, 0, colour);
+    ctx.restore();
+  }
+}
+
 // ─── The Great Raru Tree ──────────────────────────────────────────────────
 // Its leaves show all four seasons at once: blossom, summer, autumn, snow.
 const [SPRING, SUMMER, AUTUMN, WINTER] = [["#ff9ecb", "#ffb8da"], ["#58b851", "#77cf66"], ["#f58a2e", "#ffab45"], ["#bfe4fb", "#e3f5ff"]];
 export function drawRaru(ctx, tree, now) {
   const { x, y } = TREE;
   const asleep = tree.state === "asleep", talking = tree.state === "talking";
-  const open = tree.state === "open" ? 1 : tree.state === "opening" ? Math.min(1, tree.timer / DOOR_OPENS) : 0;
+  const open = tree.state === "open" ? 1 : tree.state === "opening" ? Math.min(1, tree.timer / DOOR_OPENS)
+    : tree.state === "burst" ? Math.min(1, tree.timer / 0.25) : tree.state === "fighting" ? Math.max(0, 1 - tree.timer / 0.4) : 0;
   const sway = Math.sin(now * 0.8) * 6;
   ctx.save();
   ctx.translate(x, y);
@@ -307,6 +366,7 @@ export function drawSpeech(ctx, line, w, h, now) {
   ctx.save();
   ctx.translate(x + 74, y + tall / 2);
   if (line.pic === "sword") drawSword(ctx, -14, 34 + Math.sin(now * 5) * 3, 0.4, 0.85);
+  else if (line.pic === "baddie") drawMob(ctx, { x: 0, y: 42, facing: -1, state: "chase", spot: { x: 0 } }, now);
   else if (line.pic === "door") {
     ctx.scale(0.62, 0.62);
     shape(ctx, "M-52 72 V-20 A52 52 0 0 1 52 -20 V72 Z", "#ffe08a", 11);

@@ -52,7 +52,10 @@ test("the whole start plays through in the page, with the arrow keys", async () 
   key(page, "keydown", "ArrowUp");
   run(page, 1);
   assert.eq(g.tree.state, "talking");
-  run(page, 40);
+  for (let t = 0; t < 40 && g.tree.state !== "fighting"; t += 0.1) run(page, 0.1);
+  assert.eq(g.mobs.glade.length, R.OUTSIDE.length);
+  g.mobs.glade = [];
+  run(page, 14);
   key(page, "keyup", "ArrowUp");
   assert.eq(g.place, "inside");
 });
@@ -62,8 +65,11 @@ test("each place to start from works, either way up", async () => {
     const tree = await start("tree", w, h);
     assert.ok(tree.game.sword);
     run(tree, 0.5);
+    const out = await start("baddies", w, h);
+    run(out, 12);
+    assert.gt(out.game.mobs.glade.length, 0);
     const inside = await start("inside", w, h);
-    run(inside, 0.5);
+    run(inside, 2);
     assert.eq(inside.game.place, "inside");
   }
 });
