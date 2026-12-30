@@ -46,13 +46,17 @@ export function nameInto(el, id, text) {
   return el;
 }
 
-// Screens with no pause button: before the game, and during missions.
+// Screens with no pause button: before the game, and during missions. They
+// have the house button instead, so there's always a way back to Charlie's
+// home page (the pause menu has one too).
 const NO_PAUSE = ["screen-station", "screen-mode", "screen-multi", "screen-mp-join", "screen-lobby", "screen-pick", "screen-ready", "screen-train", "screen-mission", "screen-debug"];
 
 export function show(screenId) {
   for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== screenId;
   const pause = document.getElementById("pause");
   if (pause) pause.hidden = NO_PAUSE.includes(screenId);
+  const home = document.getElementById("home");
+  if (home) home.hidden = !NO_PAUSE.includes(screenId);
 }
 
 // Sam's drawing of the character if there is one, else a coloured circle

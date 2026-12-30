@@ -86,3 +86,40 @@ test("Sam's drawings show on the picker; the rest show their initials", async ()
   assert.ok(cards[1].querySelector("img.portrait"), "Granny Gumdrop's card has a picture");
   assert.eq(doc.querySelectorAll("#cards .card img.portrait").length, 22, "all 22 are Sam's drawings now");
 });
+
+// Every screen without a pause button has the house, and it covers nothing
+// you need to tap (Charlie should always be able to get back to his games).
+test("a house back to Charlie's games before the game and in every mission", async () => {
+  for (const [w, h] of [[1024, 768], [768, 1024]]) {
+    const page = await openPage("../index.html?debug&seed=3&fast=1", w, h);
+    const doc = page.document, el = (id) => doc.getElementById(id);
+    await until(() => !el("debug").hidden, "the page started", 15000);
+    const clear = (name) => {
+      const house = el("home").getBoundingClientRect();
+      assert.ok(house.width >= 60 && house.left >= 0 && house.top >= 0, `${name}: a big house at ${w}x${h}`);
+      const screen = [...doc.querySelectorAll(".screen")].find((s) => !s.hidden);
+      for (const b of screen.querySelectorAll("button")) {
+        const r = b.getBoundingClientRect();
+        const over = r.width && r.left < house.right && r.right > house.left && r.top < house.bottom && r.bottom > house.top;
+        assert.notOk(over, `${name}: the house is on top of "${b.textContent.trim()}" at ${w}x${h}`);
+      }
+    };
+    clear("station");
+    el("start").click();
+    clear("single or multiplayer");
+    el("mode-single").click();
+    clear("pick a character");
+    el("debug").click();
+    const ids = [...doc.querySelectorAll("#debug-missions .question")].map((b) => b.dataset.mission);
+    assert.eq(ids.length, 13);
+    for (const id of ids) {
+      doc.querySelector(`#debug-missions [data-mission="${id}"]`).click();
+      clear(id);
+      el("mission-go").click();
+      clear(`${id}, playing`);
+      page.missionGiveUp();
+      await until(() => !el("mission-result").hidden, "the result");
+      el("mission-done").click();
+    }
+  }
+});

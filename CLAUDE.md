@@ -318,7 +318,11 @@ so, kindly.
   `sips --cropOffset 0 0` crops from the centre.
 
 ## Current status
-Updated 2026-12-23 (street v0.14.2, Charlie's Traitors v0.4.0, egg v0.11.0).
+Updated 2026-12-30 (street v0.14.2, Charlie's Traitors v0.4.1, egg v0.11.0).
+- **Charlie wants a fourth game (2026-12-30)**, with its own panel on the
+  home page. Interview under way; nothing built yet. Every game must always
+  have a way back to the home page (Gareth): Traitors v0.4.1 shows its
+  house on every screen with no pause button, missions too.
 - **Charlie's egg game started (2026-12-21), the current focus**; the street
   game's Phase 4 is paused (Gareth). v0.1.0: four chickens on eggs, grab one,
   the chicken jumps then chases, cross the green line and it goes home and

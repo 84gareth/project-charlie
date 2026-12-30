@@ -15,31 +15,31 @@
   <!-- STAMP (tools/stamp.py writes this; don't edit by hand) -->
   <script type="importmap">{
   "imports": {
-    "./js/castle-ui.js": "./js/castle-ui.js?v=0.4.0",
-    "./js/castle.js": "./js/castle.js?v=0.4.0",
-    "./js/characters.js": "./js/characters.js?v=0.4.0",
-    "./js/dialogue.js": "./js/dialogue.js?v=0.4.0",
-    "./js/engine.js": "./js/engine.js?v=0.4.0",
-    "./js/firebase-net.js": "./js/firebase-net.js?v=0.4.0",
-    "./js/fit.js": "./js/fit.js?v=0.4.0",
-    "./js/game.js": "./js/game.js?v=0.4.0",
-    "./js/lobby.js": "./js/lobby.js?v=0.4.0",
-    "./js/main.js": "./js/main.js?v=0.4.0",
-    "./js/mission-more.js": "./js/mission-more.js?v=0.4.0",
-    "./js/mission-ui.js": "./js/mission-ui.js?v=0.4.0",
-    "./js/missions.js": "./js/missions.js?v=0.4.0",
-    "./js/multiplayer-ui.js": "./js/multiplayer-ui.js?v=0.4.0",
-    "./js/net-engine.js": "./js/net-engine.js?v=0.4.0",
-    "./js/net.js": "./js/net.js?v=0.4.0",
-    "./js/puppets.js": "./js/puppets.js?v=0.4.0",
-    "./js/save.js": "./js/save.js?v=0.4.0",
-    "./js/sound.js": "./js/sound.js?v=0.4.0",
-    "./js/ui.js": "./js/ui.js?v=0.4.0",
-    "./js/version.js": "./js/version.js?v=0.4.0",
-    "./js/voice.js": "./js/voice.js?v=0.4.0"
+    "./js/castle-ui.js": "./js/castle-ui.js?v=0.4.1",
+    "./js/castle.js": "./js/castle.js?v=0.4.1",
+    "./js/characters.js": "./js/characters.js?v=0.4.1",
+    "./js/dialogue.js": "./js/dialogue.js?v=0.4.1",
+    "./js/engine.js": "./js/engine.js?v=0.4.1",
+    "./js/firebase-net.js": "./js/firebase-net.js?v=0.4.1",
+    "./js/fit.js": "./js/fit.js?v=0.4.1",
+    "./js/game.js": "./js/game.js?v=0.4.1",
+    "./js/lobby.js": "./js/lobby.js?v=0.4.1",
+    "./js/main.js": "./js/main.js?v=0.4.1",
+    "./js/mission-more.js": "./js/mission-more.js?v=0.4.1",
+    "./js/mission-ui.js": "./js/mission-ui.js?v=0.4.1",
+    "./js/missions.js": "./js/missions.js?v=0.4.1",
+    "./js/multiplayer-ui.js": "./js/multiplayer-ui.js?v=0.4.1",
+    "./js/net-engine.js": "./js/net-engine.js?v=0.4.1",
+    "./js/net.js": "./js/net.js?v=0.4.1",
+    "./js/puppets.js": "./js/puppets.js?v=0.4.1",
+    "./js/save.js": "./js/save.js?v=0.4.1",
+    "./js/sound.js": "./js/sound.js?v=0.4.1",
+    "./js/ui.js": "./js/ui.js?v=0.4.1",
+    "./js/version.js": "./js/version.js?v=0.4.1",
+    "./js/voice.js": "./js/voice.js?v=0.4.1"
   }
 }</script>
-  <link rel="stylesheet" href="css/style.css?v=0.4.0">
+  <link rel="stylesheet" href="css/style.css?v=0.4.1">
   <!-- /STAMP -->
 </head>
 <body>
@@ -49,8 +49,6 @@
   <div id="app">
     <section id="screen-station" class="screen station">
       <img id="station-picture" src="assets/station.webp" alt="Havenbrook Station">
-      <!-- Back to Charlie's games (his home page). -->
-      <a id="home" class="home" href="../" aria-label="Charlie's games"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 30 L32 9 L56 30" fill="none" stroke="#261a40" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 27 V55 H49 V27" fill="#ff8a5c" stroke="#261a40" stroke-width="6" stroke-linejoin="round"/><rect x="27" y="37" width="11" height="18" fill="#261a40"/></svg></a>
       <div class="station-panel">
         <h1 id="title">Charlie's Traitors</h1>
         <button id="carry-on" class="big" hidden>Carry on</button>
@@ -359,6 +357,9 @@
       <span id="waiting-text"></span>
       <button id="dont-wait" class="small" hidden>Don't wait</button>
     </div>
+    <!-- Back to Charlie's games (his home page): on every screen with no
+         pause button; the pause menu has its own house. -->
+    <a id="home" class="home" href="../" aria-label="Charlie's games"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 30 L32 9 L56 30" fill="none" stroke="#261a40" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 27 V55 H49 V27" fill="#ff8a5c" stroke="#261a40" stroke-width="6" stroke-linejoin="round"/><rect x="27" y="37" width="11" height="18" fill="#261a40"/></svg></a>
     <!-- Pause: who's who (Gareth). -->
     <button id="pause" class="pause" hidden aria-label="Pause">||</button>
     <div id="overview" class="overview" hidden>
@@ -375,6 +376,6 @@
     <p>Turn your phone sideways to play!</p>
   </div>
 
-  <script type="module" src="js/main.js?v=0.4.0"></script>
+  <script type="module" src="js/main.js?v=0.4.1"></script>
 </body>
 </html>

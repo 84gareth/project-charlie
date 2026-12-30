@@ -1040,8 +1040,8 @@ span.chest-inside { font: 400 22px var(--title-font); color: #ff7b6b; text-shado
   #screen-lobby .cards { min-height: 45cqh; }
 }
 
-/* Back to Charlie's games (his home page): a little house, top left of the
-   station, and in the pause menu. */
+/* Back to Charlie's games (his home page): a little house, top left of
+   every screen with no pause button, and in the pause menu. */
 .home {
   display: inline-flex;
   align-items: center;
@@ -1058,6 +1058,8 @@ span.chest-inside { font: 400 22px var(--title-font); color: #ff7b6b; text-shado
   position: absolute;
   top: max(16px, env(safe-area-inset-top));
   left: max(16px, env(safe-area-inset-left));
-  z-index: 2;
+  z-index: 30;
 }
 .home-inline { margin-top: 12px; }
+/* The rows of characters start below the house. */
+#screen-pick h2 { min-height: 76px; margin: 0; display: flex; align-items: center; }
