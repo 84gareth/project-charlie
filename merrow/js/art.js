@@ -171,12 +171,21 @@ export function drawMob(ctx, m, now, colour = "#8d4fc0") {
   shape(ctx, m.state === "hurt" || m.state === "rest" ? "M-14 -22 a7 6 0 1 0 14 0 a7 6 0 1 0 -14 0" : "M-18 -21 Q-7 -30 4 -21", null, 5);
   ctx.restore();
 }
-// Top left: a face for each one still to beat.
+// Top left: a face for each one still to beat, smaller when there are lots.
 export function drawLeft(ctx, n, colour) {
+  const lots = n > 6, size = lots ? 0.42 : 0.62;
+  if (lots) {
+    // On a card, so they don't look like real ones.
+    ctx.beginPath();
+    ctx.roundRect(8, 10, 45 * 7 + 16, Math.ceil(n / 7) * 48 + 12, 20);
+    ctx.fillStyle = "rgba(255,246,220,0.88)";
+    ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  }
   for (let i = 0; i < n; i++) {
     ctx.save();
-    ctx.translate(48 + i * 62, 74);
-    ctx.scale(0.62, 0.62);
+    if (lots) ctx.translate(38 + (i % 7) * 45, 56 + Math.floor(i / 7) * 48);
+    else ctx.translate(48 + i * 62, 74);
+    ctx.scale(size, size);
     drawMob(ctx, { x: 0, y: 0, facing: -1, state: "look", spot: { x: 0 } }, 0, colour);
     ctx.restore();
   }

@@ -4,11 +4,12 @@
 // The top row of the songs can do stuff, and the bottom row take you
 // somewhere." Pure rules.
 //
-// Five notes, low to high (0 to 4). Six songs of four notes, all our own.
+// Five notes, low to high (0 to 4). Seven songs of four notes, all our own.
 export const NOTES = 5;
 export const SONGS = [
   // Top row: they do something.
   { id: "flowers", row: "top", tune: [0, 2, 4, 2] },
+  { id: "sun", row: "top", tune: [2, 3, 4, 3] },
   { id: "rain", row: "top", tune: [3, 1, 3, 0] },
   { id: "night", row: "top", tune: [4, 3, 1, 0] },
   // Bottom row: they take you somewhere.

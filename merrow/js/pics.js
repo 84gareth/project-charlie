@@ -26,6 +26,7 @@ export const BIG_OCARINA = svg(230, 110, `
 
 export const SONG_PICS = {
   flowers: svg(64, 64, `<path d="M32 40 V60 M32 54 Q42 52 46 44" fill="none" stroke="#3f9b57" stroke-width="6"/>${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="32" cy="13" rx="8" ry="10" fill="#ff9ecb" stroke-width="3" transform="rotate(${a} 32 26)"/>`).join("")}<circle cx="32" cy="26" r="7" fill="#ffd84d" stroke-width="3"/>`),
+  sun: svg(64, 64, `<path d="${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const [x, y] = [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)]; return `M${32 + x * 22} ${32 + y * 22} L${32 + x * 28} ${32 + y * 28}`; }).join(" ")}" fill="none" stroke="#f08a1c" stroke-width="6"/><circle cx="32" cy="32" r="15" fill="#ffd84d"/><path d="M26 35 Q32 41 38 35 M27 28 V29 M37 28 V29" fill="none" stroke-width="3"/>`),
   rain: svg(64, 64, `<path d="M16 34 a11 11 0 0 1 2 -21 a15 15 0 0 1 28 0 a11 11 0 0 1 2 21 Z" fill="#ffffff"/><path d="M20 43 L16 54 M33 43 L29 58 M46 43 L42 54" fill="none" stroke="#3b7dd8" stroke-width="6"/>`),
   night: svg(64, 64, `<path d="M40 8 A25 25 0 1 0 56 42 A21 21 0 0 1 40 8 Z" fill="#ffe57a"/><path d="M50 12 l3 6 6 1 -5 4 1 6 -5 -3 -5 3 1 -6 -5 -4 6 -1 Z" fill="#ffffff" stroke-width="3"/>`),
   tree: svg(64, 64, `<path d="M22 60 Q27 48 26 32 H38 Q37 48 42 60 Z" fill="#9a6a45"/>${[[14, 26, "#ffb8da"], [50, 26, "#e3f5ff"], [23, 16, "#77cf66"], [41, 16, "#ffab45"], [32, 27, "#ffd84d"]].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke-width="3"/>`).join("")}`),

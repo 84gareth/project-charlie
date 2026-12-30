@@ -98,6 +98,45 @@ test("a bump knocks you back but you lose nothing, and you get a moment's peace"
   assert.ok(g.sword);
 });
 
+test("the field is full of baddies: they wait till you're near, and you can beat them all (Charlie)", () => {
+  const g = R.newGame();
+  g.place = "field";
+  Object.assign(g.hero, R.PLACES.field.start);
+  assert.ok(R.left(g) >= 20, "a lot");
+  for (const m of R.IN_FIELD) {
+    assert.gt(near(m, R.PLACES.field.start), R.SIGHT, "none at the way in");
+    const p = { ...m };
+    R.keepIn("field", p);
+    assert.eq(p, m, "none stuck in a tree");
+  }
+  Object.assign(g.hero, { x: 780, y: 1010 });
+  assert.eq(wait(g, 3), [], "they leave you be while you've no sword");
+  g.sword = true;
+  Object.assign(g.hero, R.PLACES.field.start);
+  wait(g, 3);
+  assert.ok(g.mobs.field.every((m) => m.state === "wait"), "too far off to see you");
+  const ev = [];
+  for (let i = 0; i < 8 && R.left(g); i++) ev.push(...battle(g));
+  ev.push(...wait(g, 1));
+  assert.eq(ev.filter((t) => t === "beaten").length, R.IN_FIELD.length);
+  assert.eq(ev.filter((t) => t === "won").length, 1);
+  R.sing(g, "tree");
+  assert.eq(g.place, "glade", "the tree song takes you back to the forest");
+  R.sing(g, "field");
+  assert.eq([R.left(g), ...wait(g, 1)], [0], "and they stay beaten");
+});
+
+test("leave the field and the ones left go back to waiting", () => {
+  const g = R.newGame();
+  Object.assign(g, { place: "field", sword: true });
+  Object.assign(g.hero, { x: 780, y: 800 });
+  wait(g, 2);
+  assert.ok(g.mobs.field.some((m) => m.state !== "wait"));
+  R.sing(g, "tree");
+  R.sing(g, "field");
+  assert.ok(g.mobs.field.every((m) => m.state === "wait" && near(m, m.spot) === 0));
+});
+
 test("baddies always find you, even from behind the tree", () => {
   for (const [mx, hx] of [[1560, 840], [840, 1560]]) {
     const g = withSword();

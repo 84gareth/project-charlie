@@ -32,7 +32,7 @@ if (mode === "songs") Object.assign(game, { ocarina: true, learned: O.SONGS.map(
 
 const see = () => R.view(canvas.clientWidth, canvas.clientHeight);
 let time = 0, cam = R.camera(game, see());
-let cheer = 0;    // stars, when you've learned a song
+let cheer = 0;    // stars, when you've learned a song or won the field
 let arrive = 0;   // a fade from black when you walk into a new place
 
 // Start again. Everything waits while it asks, so nothing bumps you.
@@ -71,6 +71,7 @@ function happen(events) {
     if (e.t === "place") arrive = 1;
     if (e.t === "note") { whistle(e.n); panel.flash(e.n); }
     if (e.t === "learned") { O.songOf(e.song).tune.forEach((n, i) => whistle(n, 0.6 + i * 0.16, 0.25)); cheer = 1.6; }
+    if (e.t === "won") cheer = 1.6;
     if (e.t === "song") happen(R.sing(game, e.song));
   }
 }
@@ -110,7 +111,7 @@ function draw() {
   } else if (game.place === "field") {
     F.drawField(ctx, cam, v, time);
     F.drawBlooms(ctx, game, time);
-    const things = [...F.fieldThings(ctx, game, time), { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
+    const things = [...F.fieldThings(ctx, game, time), ...mobs, { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
   } else {
     A.drawGround(ctx, cam, v, time);

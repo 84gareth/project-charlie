@@ -106,9 +106,24 @@ export function drawBlooms(ctx, g, now) {
   }
 }
 
-// Rain and night, over the whole screen; `you` is where the hero is on it.
+// Sun, rain, and night, over the whole screen; `you` is where the hero is on it.
 export function drawWeather(ctx, g, w, h, now, you) {
   if (g.place === "inside") return;
+  if (g.sunny) {
+    // A big smiling sun peeping over the top, and warm light.
+    const x = w * 0.62, r = 62, glow = ctx.createRadialGradient(x, 0, 20, x, 0, Math.max(w, h) * 0.65);
+    glow.addColorStop(0, "rgba(255,240,120,0.42)");
+    glow.addColorStop(1, "rgba(255,226,90,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 12; i++) {
+      const a = i * 0.5236 + now * 0.25, far = r + 34 + Math.sin(now * 3 + i) * 5, at = (d) => `${x + Math.cos(a) * d} ${30 + Math.sin(a) * d}`;
+      shape(ctx, `M${at(r + 14)} L${at(far)}`, null, 10, "#ffab2e");
+    }
+    oval(ctx, x, 30, r, r, "#ffd84d", 6);
+    for (const e of [-20, 20]) { oval(ctx, x + e, 32, 5, 7, INK); oval(ctx, x + e * 1.75, 50, 9, 6, "#ffab6b"); }
+    shape(ctx, `M${x - 15} 52 Q${x} 70 ${x + 15} 52`, null, 5);
+  }
   if (g.night) {
     const glow = ctx.createRadialGradient(you.x, you.y, 40, you.x, you.y, Math.max(w, h) * 0.6);
     glow.addColorStop(0, "rgba(20,22,80,0.12)");

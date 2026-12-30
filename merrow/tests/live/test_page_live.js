@@ -129,12 +129,16 @@ test("the ocarina on the page: a lesson, then songs from both rows, with taps", 
       assert.ok(r.width >= 60 && r.height >= 60 && r.left >= 0 && r.right <= w && r.top >= 0 && r.bottom <= h, `big and on screen: ${b.getAttribute("aria-label")}`);
     }
     const top = songs.map((b) => b.getBoundingClientRect().top);
-    assert.ok(top[0] === top[2] && top[3] === top[5] && top[3] > top[0], "two rows of three");
+    assert.ok(top[0] === top[3] && top[4] === top[6] && top[4] > top[0], "four songs, then three");
     songs[1].click();
+    run(page, 0.1);
+    assert.ok(g.sunny);
+    el("play").click();
+    songs[2].click();
     run(page, 0.1);
     assert.ok(g.rain && el("ocarina").hidden);
     el("play").click();
-    for (const n of SONGS[3].tune) notes[n].click();
+    for (const n of SONGS[4].tune) notes[n].click();
     run(page, 0.5);
     assert.eq(g.place, "glade");
   }

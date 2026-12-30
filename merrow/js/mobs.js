@@ -50,6 +50,7 @@ export function stepMob(m, others, steer, keep, dt) {
     if (k === 1) Object.assign(m, { state: "look", timer: 0 });
     return;
   }
+  // "wait": not seen you yet (rules.js wakes it).
   if (m.state === "look" && m.timer >= LOOK) m.state = "chase";
   else if (m.state === "rest" && m.timer >= REST) m.state = "chase";
   else if (m.state === "hurt" || m.state === "pop") {

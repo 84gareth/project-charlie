@@ -10,6 +10,7 @@
 //   open     its door opens
 //   burst    baddies jump out of it
 //   hit      your sword hit a baddie; beaten: and that finished it
+//   won      that was the last baddie in the field
 //   bump     a baddie bumped you back (you lose nothing)
 //   ocarina  you found the fairy ocarina
 //   note     a singing stone plays you note n (ocarina.js)
@@ -46,7 +47,7 @@ export const SOLID = [
 // The field: its grass, what you find there, and what you walk round.
 export const FIELD = { x: 150, y: 300, w: 2700, h: 1470 };
 export const OCARINA_AT = { x: 1500, y: 800 };
-export const STONES = [[760, 640], [2240, 640], [500, 1180], [2560, 1240], [1040, 1540], [1960, 1540]]
+export const STONES = [[760, 640], [2240, 640], [500, 1180], [2560, 1240], [1040, 1540], [1960, 1540], [1500, 1260]]
   .map(([x, y], i) => ({ x, y, song: SONGS[i].id }));
 export const STONE_REACH = 105;    // this close and a stone teaches you
 export const FIELD_SOLID = [
@@ -54,7 +55,7 @@ export const FIELD_SOLID = [
   { x: 1100, y: 1100, rx: 60, ry: 34, kind: "tree" },
   { x: 350, y: 850, rx: 60, ry: 34, kind: "tree" },
   { x: 2650, y: 900, rx: 60, ry: 34, kind: "tree" },
-  { x: 1500, y: 1480, rx: 60, ry: 34, kind: "tree" },
+  { x: 1240, y: 1400, rx: 60, ry: 34, kind: "tree" },
   { ...OCARINA_AT, rx: 60, ry: 26, kind: "stump" },
   ...STONES.map((s) => ({ x: s.x, y: s.y, rx: 66, ry: 30, kind: "stone" })),
 ];
@@ -91,6 +92,11 @@ export const lineSeconds = (n) => 1.2 + LINES[n].text.length * 0.065;
 // Where the ones from the tree land, and where the ones inside wait.
 export const OUTSIDE = [{ x: 960, y: 1130 }, { x: 1440, y: 1130 }, { x: 1010, y: 1330 }, { x: 1390, y: 1330 }];
 export const INSIDE = [{ x: 420, y: 430 }, { x: 980, y: 430 }, { x: 560, y: 330 }, { x: 840, y: 330 }, { x: 700, y: 420 }, { x: 700, y: 290 }];
+// "There's a big field. There's a lot of bad guys" (Charlie): gangs of three.
+// Each waits till you come near with your sword, so they don't all come at once.
+const GANGS = [[400, 480], [2600, 480], [780, 1000], [2380, 960], [420, 1560], [2600, 1600], [1500, 1640]];
+export const IN_FIELD = GANGS.flatMap(([x, y]) => [{ x, y: y - 60 }, { x: x - 70, y: y + 50 }, { x: x + 70, y: y + 50 }]);
+export const SIGHT = 430;
 const EVERY = 0.45;               // seconds between one jumping out and the next
 export const BURST = OUTSIDE.length * EVERY + HOP;
 export const KNOCK = 0.25;        // seconds flying back from a bump
@@ -107,7 +113,7 @@ export function newGame() {
     swings: 0,     // how many you've done
     knock: { x: 0, y: 0, t: 0 },
     safe: 0,
-    mobs: { glade: [], inside: INSIDE.map((m) => newMob(m.x, m.y)), field: [] },
+    mobs: { glade: [], inside: INSIDE.map((m) => newMob(m.x, m.y)), field: IN_FIELD.map((m) => ({ ...newMob(m.x, m.y), state: "wait" })) },
     cleared: false,   // are the ones inside all beaten?
     ocarina: false,
     prize: "sword",   // what you're holding up
@@ -115,6 +121,7 @@ export function newGame() {
     panel: null,      // the ocarina, while you play it (ocarina.js)
     skip: null,       // a stone whose lesson you left
     blooms: [],       // flowers the flower song grew
+    sunny: false,
     rain: false,
     night: false,
     // asleep, talking, burst (baddies jumping out), fighting (door shut),
@@ -159,6 +166,7 @@ function steer(g, m) {
 
 function fight(g, dt) {
   const events = [], h = g.hero, mobs = g.mobs[g.place];
+  for (const m of mobs) if (m.state === "wait" && g.sword && dist(m, h) <= SIGHT) Object.assign(m, { state: "look", timer: 0 });
   for (const m of mobs) stepMob(m, mobs, () => steer(g, m), (x) => keepIn(g.place, x), dt);
   for (const m of mobs) {
     if (g.swing > 0 && canHit(m) && m.swing !== g.swings && inReach(h, m)) {
@@ -172,13 +180,14 @@ function fight(g, dt) {
     }
   }
   g.mobs[g.place] = mobs.filter((m) => m.state !== "pop" || m.timer < POP);
+  if (g.place === "field" && mobs.length && !g.mobs.field.length) events.push({ t: "won" });
   return events;
 }
 
 function goTo(g, place, at, facing) {
   // Baddies still there go back to their places.
   g.mobs[place] = g.mobs[place].filter((m) => m.state !== "pop");
-  g.mobs[place].forEach((m) => Object.assign(m, m.spot, { state: "look", timer: 0 }));
+  g.mobs[place].forEach((m) => Object.assign(m, m.spot, { state: place === "field" ? "wait" : "look", timer: 0 }));
   g.place = place;
   Object.assign(g.hero, { x: at.x, y: at.y, facing });
   return { t: "place", place };
@@ -188,8 +197,10 @@ function goTo(g, place, at, facing) {
 // somewhere (inside the tree only once its door is open).
 export function sing(g, song) {
   if (song === "flowers") g.blooms = [...g.blooms, { place: g.place, x: g.hero.x, y: g.hero.y, age: 0 }].slice(-12);
-  if (song === "rain") g.rain = !g.rain;
-  if (song === "night") g.night = !g.night;
+  // Sun sends the rain and the night away; it can rain at night.
+  if (song === "sun") Object.assign(g, { sunny: true, rain: false, night: false });
+  if (song === "rain") Object.assign(g, { sunny: false, rain: true });
+  if (song === "night") Object.assign(g, { sunny: false, night: true });
   if (song === "field") return [goTo(g, "field", PLACES.field.start, "down")];
   if (song === "inside" && g.tree.state === "open") return [goTo(g, "inside", PLACES.inside.start, "up")];
   if (song === "tree" || song === "inside") return [goTo(g, "glade", PLACES.glade.back, "up")];

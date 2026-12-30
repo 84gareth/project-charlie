@@ -26,7 +26,7 @@ test("walk out of the forest into the field, and back in; you're not bounced bet
   assert.eq(g.place, "glade");
 });
 
-test("find the ocarina, then learn all six songs from the stones", () => {
+test("find the ocarina, then learn all the songs from the stones", () => {
   const g = inField();
   g.hero.x = R.STONES[0].x;
   g.hero.y = R.STONES[0].y + 40;
@@ -35,9 +35,13 @@ test("find the ocarina, then learn all six songs from the stones", () => {
   walk(g, R.OCARINA_AT, () => g.ocarina);
   assert.ok(g.ocarina);
   rest(g, 2);
-  for (const s of R.STONES) {
-    walk(g, s, () => g.panel);
-    assert.eq(g.panel?.lesson, s.song, "you can walk to its stone");
+  // You may pass another stone on the way, and learn that one first.
+  for (let i = 0; i < R.STONES.length; i++) {
+    const to = R.STONES.find((s) => !g.learned.includes(s.song));
+    walk(g, to, () => g.panel);
+    assert.ok(g.panel, "you can walk to its stone");
+    const s = R.STONES.find((x) => x.song === g.panel.lesson);
+    assert.lt(near(g.hero, s), R.STONE_REACH + 1);
     const { tune } = O.songOf(s.song);
     assert.eq(O.playNote(g, tune[0]), [], "its turn first");
     assert.eq(rest(g, 5).map((e) => e.n), tune, "it plays you the tune");
@@ -70,9 +74,10 @@ test("leave a lesson and it waits till you've walked away and come back", () => 
   assert.eq(g.panel?.lesson, s.song);
 });
 
-test("three songs on each row, and no two alike", () => {
-  assert.eq(O.SONGS.map((s) => s.row), ["top", "top", "top", "bottom", "bottom", "bottom"]);
-  assert.eq(new Set(O.SONGS.map((s) => s.tune.join())).size, 6);
+test("four songs that do things, three that take you places, and no two alike", () => {
+  assert.eq(O.SONGS.map((s) => s.row), ["top", "top", "top", "top", "bottom", "bottom", "bottom"]);
+  assert.eq(new Set(O.SONGS.map((s) => s.tune.join())).size, 7);
+  assert.eq(R.STONES.map((s) => s.song), O.SONGS.map((s) => s.id), "a stone for each");
   for (const s of O.SONGS) assert.ok(s.tune.length === 4 && s.tune.every((n) => n >= 0 && n < O.NOTES));
 });
 
@@ -90,16 +95,18 @@ test("the songs' magic waits until you know them all (Charlie)", () => {
   assert.ok(play(g, [4, 4, ...O.songOf("tree").tune]).some((e) => e.song === "tree"), "even after other notes");
 });
 
-test("top row: flowers, rain, and night, each there and back", () => {
+test("top row: flowers, sun, rain, and night do what they say (Charlie)", () => {
   const g = master();
   R.sing(g, "flowers");
   assert.eq([g.blooms.length, g.blooms[0].x], [1, g.hero.x]);
-  for (const what of ["rain", "night"]) {
-    R.sing(g, what);
-    assert.ok(g[what]);
-    R.sing(g, what);
-    assert.notOk(g[what]);
-  }
+  const sky = (song) => { R.sing(g, song); return ["sunny", "rain", "night"].filter((k) => g[k]); };
+  assert.eq(sky("rain"), ["rain"]);
+  assert.eq(sky("rain"), ["rain"], "again: still raining");
+  assert.eq(sky("night"), ["rain", "night"]);
+  assert.eq(sky("sun"), ["sunny"], "sun sends them away");
+  assert.eq(sky("night"), ["night"]);
+  assert.eq(sky("sun"), ["sunny"]);
+  assert.eq(sky("rain"), ["rain"]);
   assert.eq(g.place, "field");
 });
 
