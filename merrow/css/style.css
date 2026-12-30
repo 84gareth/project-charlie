@@ -33,7 +33,7 @@ html, body {
 }
 
 /* Back to Charlie's games (his home page): a little house, top right. */
-#home {
+#home, #again {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
   right: max(12px, env(safe-area-inset-right));
@@ -47,4 +47,41 @@ html, body {
   align-items: center;
   justify-content: center;
 }
-#home svg { width: 46px; height: 46px; }
+#home svg, #again svg { width: 46px; height: 46px; }
+
+/* From the Home Screen, iPadOS makes "100%" stop short of the bottom, which
+   left an empty strip there (Charlie's iPad, 2026-12-30). */
+@media (display-mode: standalone) { #game { height: 100vh; } }
+
+/* Start again, beside the house; and the tick and cross it asks with. */
+[hidden] { display: none !important; }
+#again { right: calc(max(12px, env(safe-area-inset-right)) + 78px); padding: 0; touch-action: manipulation; }
+.big {
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  border-radius: 28px;
+  border: 5px solid #261a40;
+  background: #ffd84d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.big svg { width: 66px; height: 66px; }
+#sure {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 30px 36px;
+  border-radius: 36px;
+  border: 6px solid #261a40;
+  background: #fff6dc;
+}
+#sure > svg { width: 96px; height: 96px; }
+#yes { background: #35b34e; }
+#no { background: #e23b3b; }

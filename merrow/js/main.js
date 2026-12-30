@@ -8,7 +8,7 @@ import * as R from "./rules.js";
 import * as A from "./art.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS, buttons } from "./controls.js";
-import { say, speaking } from "./voice.js";
+import { say, speaking, hush } from "./voice.js";
 
 const asked = new URLSearchParams(location.search);
 const canvas = document.getElementById("game");
@@ -27,7 +27,18 @@ const see = () => R.view(canvas.clientWidth, canvas.clientHeight);
 let time = 0, cam = R.camera(game, see());
 let arrive = 0;   // a fade from black when you walk into a new place
 
+// Start again. Everything waits while it asks, so nothing bumps you.
+const again = document.getElementById("again"), sure = document.getElementById("sure");
+again.addEventListener("click", () => { again.blur(); input.letGo(); hush(); sure.hidden = false; });
+document.getElementById("no").addEventListener("click", () => { sure.hidden = true; });
+document.getElementById("yes").addEventListener("click", () => {
+  Object.assign(game, R.newGame());
+  sure.hidden = true;
+  arrive = 1;
+});
+
 function tick(dt) {
+  if (!sure.hidden) { input.takePresses(); return; }
   time += dt;
   input.poll();
   const sword = input.takePresses().includes("sword");

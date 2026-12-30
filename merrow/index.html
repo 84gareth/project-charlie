@@ -12,17 +12,17 @@
   <!-- STAMP (tools/stamp.py writes this; don't edit by hand) -->
   <script type="importmap">{
   "imports": {
-    "./js/art.js": "./js/art.js?v=0.2.0",
-    "./js/controls.js": "./js/controls.js?v=0.2.0",
-    "./js/input.js": "./js/input.js?v=0.2.0",
-    "./js/main.js": "./js/main.js?v=0.2.0",
-    "./js/mobs.js": "./js/mobs.js?v=0.2.0",
-    "./js/rules.js": "./js/rules.js?v=0.2.0",
-    "./js/version.js": "./js/version.js?v=0.2.0",
-    "./js/voice.js": "./js/voice.js?v=0.2.0"
+    "./js/art.js": "./js/art.js?v=0.2.1",
+    "./js/controls.js": "./js/controls.js?v=0.2.1",
+    "./js/input.js": "./js/input.js?v=0.2.1",
+    "./js/main.js": "./js/main.js?v=0.2.1",
+    "./js/mobs.js": "./js/mobs.js?v=0.2.1",
+    "./js/rules.js": "./js/rules.js?v=0.2.1",
+    "./js/version.js": "./js/version.js?v=0.2.1",
+    "./js/voice.js": "./js/voice.js?v=0.2.1"
   }
 }</script>
-  <link rel="stylesheet" href="css/style.css?v=0.2.0">
+  <link rel="stylesheet" href="css/style.css?v=0.2.1">
   <!-- /STAMP -->
 </head>
 <body>
@@ -30,7 +30,14 @@
   <canvas id="game"></canvas>
   <!-- Back to Charlie's games (his home page). -->
   <a id="home" href="../" aria-label="Charlie's games"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 30 L32 9 L56 30" fill="none" stroke="#261a40" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 27 V55 H49 V27" fill="#ff8a5c" stroke="#261a40" stroke-width="6" stroke-linejoin="round"/><rect x="27" y="37" width="11" height="18" fill="#261a40"/></svg></a>
+  <!-- Start again (Gareth), beside the house. It asks first: tick or cross. -->
+  <button id="again" aria-label="Start again"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M49 20 A21 21 0 1 0 53 36" fill="none" stroke="#261a40" stroke-width="9" stroke-linecap="round"/><path d="M54 6 V25 H35 Z" fill="#261a40"/></svg></button>
+  <div id="sure" hidden>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M49 20 A21 21 0 1 0 53 36" fill="none" stroke="#261a40" stroke-width="9" stroke-linecap="round"/><path d="M54 6 V25 H35 Z" fill="#261a40"/></svg>
+    <button id="yes" class="big" aria-label="Yes, start again"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 34 L27 49 L53 16" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="no" class="big" aria-label="No, keep playing"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 16 L48 48 M48 16 L16 48" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/></svg></button>
+  </div>
   <div id="version">v0.0.0</div>
-  <script type="module" src="js/main.js?v=0.2.0"></script>
+  <script type="module" src="js/main.js?v=0.2.1"></script>
 </body>
 </html>

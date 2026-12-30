@@ -26,5 +26,6 @@ export function say(text) {
   talking = u;
   synth.speak(u);
 }
+export function hush() { talking = null; synth?.cancel(); }
 // Is it still talking? (The rules stop waiting after a while, whatever.)
 export const speaking = () => talking !== null;

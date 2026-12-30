@@ -313,6 +313,10 @@ so, kindly.
   opacity.
 - **iPad Safari only plays sound after a tap.** If sound ever comes in,
   start it from a tap handler.
+- **iPadOS doesn't always say a finger has lifted** (one that slides off the
+  edge), which left the joystick stuck (2026-12-30). `input.js` in street,
+  egg and merrow lets go when no fingers are left and when a new first
+  finger lands; keep the three the same (`test_input.js`).
 - **A test helper that searches must give up**, or a broken rule loops
   forever. The runner has a 120 s stopwatch; keep it.
 - **Gate a commit on run_tests.sh's own exit code**, never on `| tail`'s
@@ -325,8 +329,8 @@ so, kindly.
   `sips --cropOffset 0 0` crops from the centre.
 
 ## Current status
-Updated 2026-12-30 (street v0.14.2, Charlie's Traitors v0.4.1, egg v0.11.0,
-merrow v0.2.0).
+Updated 2026-12-30 (street v0.14.3, Charlie's Traitors v0.4.1, egg v0.11.1,
+merrow v0.2.1).
 - **The Legend of Merrow (2026-12-30), the current focus**, `merrow/`
   v0.1.0: find the sword, talk to the Great Raru Tree, go inside it
   (`docs/merrow-pitch.md`). v0.2.0: baddies outside and inside the tree

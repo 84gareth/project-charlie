@@ -73,3 +73,27 @@ test("each place to start from works, either way up", async () => {
     assert.eq(inside.game.place, "inside");
   }
 });
+
+test("start again: it asks first, everything waits, and yes takes you to the start", async () => {
+  for (const [w, h] of [[1024, 768], [768, 1024]]) {
+    const page = await start("inside", w, h);
+    const g = page.game, el = (id) => page.document.getElementById(id);
+    const a = el("again").getBoundingClientRect(), house = el("home").getBoundingClientRect();
+    assert.ok(a.width >= 60 && a.height >= 60 && a.right < house.left && a.left > 0, "big, and clear of the house");
+    run(page, 2);
+    el("again").click();
+    assert.notOk(el("sure").hidden);
+    const before = JSON.stringify(g);
+    run(page, 1);
+    assert.eq(JSON.stringify(g), before, "waiting");
+    el("no").click();
+    run(page, 0.5);
+    assert.eq([g.place, g.sword, el("sure").hidden], ["inside", true, true]);
+    el("again").click();
+    el("yes").click();
+    run(page, 0.5);
+    assert.eq([g.place, g.sword, g.tree.state, g.mobs.inside.length], ["glade", false, "asleep", R.INSIDE.length]);
+    assert.eq([g.hero.x, g.hero.y], [R.PLACES.glade.start.x, R.PLACES.glade.start.y]);
+    assert.ok(el("sure").hidden);
+  }
+});

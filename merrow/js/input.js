@@ -27,10 +27,18 @@ export function createInput(canvas, hasSword, win = window) {
     if (action) presses.push(action);
   });
   win.addEventListener("keyup", (e) => held.delete(e.code));
-  win.addEventListener("blur", () => held.clear());
+  // Let go of everything.
+  const letGo = () => { held.clear(); stick = null; buttonFingers.clear(); };
+  win.addEventListener("blur", letGo);
+  win.addEventListener("pagehide", letGo);
+  win.document.addEventListener("visibilitychange", letGo);
 
   canvas.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "touch") touchSeen = true;
+    // The first finger down: any we think are still there have gone. The
+    // iPad doesn't always say when a thumb slides off the edge of the
+    // screen, which left the stick stuck (Charlie's iPad, 2026-12-30).
+    if (e.isPrimary) { stick = null; buttonFingers.clear(); }
     const p = where(e);
     const { w, h } = size();
     const action = C.buttonAt(C.buttons(w, h, hasSword()), p);
@@ -50,8 +58,12 @@ export function createInput(canvas, hasSword, win = window) {
     if (stick && stick.id === e.pointerId) stick = null;
     buttonFingers.delete(e.pointerId);
   };
-  canvas.addEventListener("pointerup", lift);
-  canvas.addEventListener("pointercancel", lift);
+  for (const type of ["pointerup", "pointercancel"]) win.addEventListener(type, lift, { capture: true });
+  canvas.addEventListener("lostpointercapture", lift);
+  // No fingers left on the screen at all: nothing can be held.
+  for (const type of ["touchend", "touchcancel"]) win.addEventListener(type, (e) => {
+    if (e.touches.length === 0) { stick = null; buttonFingers.clear(); }
+  }, { capture: true, passive: true });
 
   // Read the game controller; call once per frame.
   function poll() {
@@ -66,6 +78,7 @@ export function createInput(canvas, hasSword, win = window) {
 
   return {
     poll,
+    letGo,
     // Where the player wants to walk: length 0 to 1.
     direction() {
       const thumb = stick ? C.stickVector(stick.origin, stick.point) : { x: 0, y: 0 };
