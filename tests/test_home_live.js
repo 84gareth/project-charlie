@@ -2,10 +2,10 @@
 // iPad either way up; and a house in each game to come back.
 import { test, assert, openPage, until } from "./framework.js";
 
-test("big picture buttons: the street game, Charlie's Traitors and the egg game", async () => {
+test("big picture buttons: the street game, Charlie's Traitors, the egg game and The Legend of Merrow", async () => {
   const page = await openPage("../index.html", 1024, 768);
   const games = [...page.document.querySelectorAll("a.game")];
-  assert.eq(games.map((a) => a.getAttribute("href")), ["street/", "traitors/", "egg/"]);
+  assert.eq(games.map((a) => a.getAttribute("href")), ["street/", "traitors/", "egg/", "merrow/"]);
   for (const a of games) {
     const r = a.getBoundingClientRect();
     assert.gt(r.width, 250, `${a.id} is big`);
@@ -18,10 +18,11 @@ test("fits an iPad held either way, with nothing to scroll", async () => {
     const page = await openPage("../index.html", w, h);
     const doc = page.document;
     assert.ok(doc.documentElement.scrollHeight <= h && doc.documentElement.scrollWidth <= w, `no scrolling at ${w}x${h}`);
-    const [a, b] = [...doc.querySelectorAll("a.game")].map((x) => x.getBoundingClientRect());
-    for (const r of [a, b]) assert.ok(r.left >= 0 && r.top >= 0 && r.right <= w && r.bottom <= h, `on screen at ${w}x${h}`);
-    if (w > h) assert.lt(a.right, b.left, "side by side when held sideways");
-    else assert.lt(a.bottom, b.top, "one above the other when held upright");
+    const all = [...doc.querySelectorAll("a.game")].map((x) => x.getBoundingClientRect());
+    for (const r of all) assert.ok(r.left >= 0 && r.top >= 0 && r.right <= w && r.bottom <= h && r.width > 250 && r.height > 250, `big and on screen at ${w}x${h}`);
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
+      assert.ok(a.right < b.left || b.right < a.left || a.bottom < b.top || b.bottom < a.top, `none on top of another at ${w}x${h}`);
+    }));
   }
 });
 
@@ -39,6 +40,11 @@ test("each game has a house button back to this page", async () => {
   const street = await openPage("../street/index.html?manual=1", 1024, 768);
   await until(() => street.game !== undefined, "street game started", 15000);
   assert.eq(street.document.getElementById("home").href, home, "street game");
+  for (const id of ["egg", "merrow"]) {
+    const page = await openPage(`../${id}/index.html?manual=1`, 1024, 768);
+    await until(() => page.game !== undefined, `${id} started`, 15000);
+    assert.eq(page.document.getElementById("home").href, home, id);
+  }
   const traitors = await openPage("../traitors/index.html", 1024, 768);
   await until(() => traitors.document.getElementById("version").textContent !== "v0.0.0", "traitors started", 15000);
   const house = traitors.document.getElementById("home");

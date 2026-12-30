@@ -25,26 +25,22 @@
       touch-action: manipulation;
       font-family: ui-rounded, system-ui, sans-serif;
     }
-    /* Two big picture buttons, side by side on a landscape iPad and one
-       above the other held upright, clear of the rounded corners. */
+    /* Big picture buttons, two by two whichever way up the iPad is, clear
+       of the rounded corners. */
     #games {
       position: fixed;
       inset: 0;
-      display: flex;
-      gap: 4vmin;
-      align-items: center;
-      justify-content: center;
+      display: grid;
+      grid-template: 1fr 1fr / 1fr 1fr;
+      gap: 5vmin 4vmin;
       padding: max(5vmin, env(safe-area-inset-top)) max(5vmin, env(safe-area-inset-right))
                max(5vmin, env(safe-area-inset-bottom)) max(5vmin, env(safe-area-inset-left));
       box-sizing: border-box;
     }
-    @media (orientation: portrait) { #games { flex-direction: column; } }
     .game {
       position: relative;
-      flex: 1 1 0;
-      width: 100%;
-      height: 100%;
-      max-height: 80vmin;
+      min-width: 0;
+      min-height: 0;
       border-radius: 6vmin;
       border: 1.4vmin solid #261a40;
       overflow: hidden;
@@ -68,6 +64,9 @@
     /* The egg game: an egg on the grass. */
     #egg { background: linear-gradient(#9fd8ff 0 45%, #7cc96a 45%); }
     #egg svg { position: absolute; left: 20%; top: 18%; width: 60%; height: 70%; }
+    /* The Legend of Merrow: the Great Raru Tree, with the sword before it. */
+    #merrow { background: linear-gradient(#bfe6ff 0 66%, #7cc36b 66%); }
+    #merrow svg { position: absolute; left: 4%; top: 4%; width: 92%; height: 92%; }
   </style>
 </head>
 <body>
@@ -82,6 +81,9 @@
     <a class="game" id="traitors" href="traitors/" aria-label="Charlie's Traitors"></a>
     <a class="game" id="egg" href="egg/" aria-label="Charlie's egg game">
       <svg viewBox="0 0 100 110" aria-hidden="true"><ellipse cx="50" cy="100" rx="34" ry="8" fill="rgba(0,0,0,0.2)"/><ellipse cx="50" cy="60" rx="34" ry="44" fill="#fff6dc" stroke="#261a40" stroke-width="5"/><circle cx="38" cy="40" r="7" fill="#fff"/><path d="M22 66 L34 58 L44 68 L56 58 L66 68 L78 60" fill="none" stroke="#e8a33c" stroke-width="5" stroke-linejoin="round"/></svg>
+    </a>
+    <a class="game" id="merrow" href="merrow/" aria-label="The Legend of Merrow">
+      <svg viewBox="0 0 160 130" aria-hidden="true"><path d="M52 112 Q62 100 62 56 H98 Q98 100 108 112 Z" fill="#9a6a45" stroke="#261a40" stroke-width="3.5" stroke-linejoin="round"/><circle cx="30" cy="40" r="19" fill="#ff9ecb" stroke="#261a40" stroke-width="3"/><circle cx="130" cy="40" r="19" fill="#cfeeff" stroke="#261a40" stroke-width="3"/><circle cx="56" cy="28" r="22" fill="#6fcf62" stroke="#261a40" stroke-width="3"/><circle cx="104" cy="28" r="22" fill="#ff9a3c" stroke="#261a40" stroke-width="3"/><circle cx="80" cy="34" r="22" fill="#ffd84d" stroke="#261a40" stroke-width="3"/><circle cx="72" cy="70" r="4" fill="#fff" stroke="#261a40" stroke-width="2"/><circle cx="88" cy="70" r="4" fill="#fff" stroke="#261a40" stroke-width="2"/><circle cx="72" cy="70" r="1.6" fill="#261a40"/><circle cx="88" cy="70" r="1.6" fill="#261a40"/><path d="M74 80 Q80 85 86 80" fill="none" stroke="#261a40" stroke-width="2.5" stroke-linecap="round"/><path d="M73 111 V99 a7 7 0 0 1 14 0 V111 Z" fill="#4a2c1c" stroke="#261a40" stroke-width="2.5"/><g transform="translate(128 98) rotate(14)" stroke="#261a40" stroke-width="2.5" stroke-linejoin="round"><path d="M-4 16 V-18 L0 -26 L4 -18 V16 Z" fill="#e8f2ff"/><path d="M-11 -30 H11 V-25 H-11 Z" fill="#ffd84d" transform="translate(0 41)"/><path d="M-3 16 H3 V27 H-3 Z" fill="#3b7dd8"/></g></svg>
     </a>
   </div>
 </body>

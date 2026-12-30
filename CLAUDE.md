@@ -5,9 +5,10 @@ Games that **Charlie (aged 5) designs** with his dad, Gareth, built as
 project. Separate from Gareth's other games and from his brother Sam's
 (Project Sam). See `docs/roadmap.md` for where we are.
 
-**Three games and a home page (since 2026-12-21):**
-- `index.html` (root): Charlie's home page. Two big picture buttons, no
-  words: his bugs for the street game, the castle for Charlie's Traitors.
+**Four games and a home page (since 2026-12-30):**
+- `index.html` (root): Charlie's home page. Four big picture buttons,
+  no words: his bugs for the street game, the castle for Charlie's Traitors,
+  an egg, and the Great Raru Tree for The Legend of Merrow.
   Each game has a house button back to it (from the Home Screen there's
   no browser back button). Tests in `tests/`.
 - `street/`: **the street game**, Charlie's own (the beat-'em-up with his
@@ -21,6 +22,11 @@ project. Separate from Gareth's other games and from his brother Sam's
   for rarer animals. Pitch in `docs/egg-pitch.md`. Rules are pure in
   `egg/js/rules.js` (step(game, dir, dt) returns events); the joystick is
   copied from the street game without attack buttons.
+- `merrow/`: **The Legend of Merrow: Seasons of the Sky** (since
+  2026-12-30), Charlie's long adventure in the spirit of Zelda, seen from
+  above. Our own people, places, and pictures: never copy Nintendo's, the
+  repo is public. Rules are pure in `merrow/js/rules.js`; the tree talks
+  with the iPad's voice (`voice.js`), which needs a tap first.
 Each game is self-contained in its folder (its own `index.html`, `js/`,
 `css/`, `assets/`, `tests/` and `js/version.js`).
 
@@ -170,7 +176,8 @@ Project 2126 (`~/Projects/project-2126/project-2126`) and Project Two
       cd "/Users/gareth/Projects/Project Charlie" && tools/playtest.sh fight
       ```
       Pages: `home` (default), `traitors` (Charlie's Traitors), `egg` (the egg
-      game), `boss` (the egg game by the boss, trained), `world2`, `boss2`, `world3`, `boss3`, `mini` (the first mini boss), and for the
+      game), `boss` (the egg game by the boss, trained), `world2`, `boss2`, `world3`, `boss3`, `mini` (the first mini boss), `merrow`
+      (from the start), `tree` (by the tree with the sword), `inside`, and for the
       street game `street`, `practice` (no baddies), `fight` (a wave
       straight away), `helpers` (700 gems, all three helpers), plus `boy`
       or `girl`; test pages `tests`, `traitors-tests`, `home-tests`. Add a
@@ -235,8 +242,8 @@ edit files with the Edit tool.
   `art.js`, `hud.js`) only draws and listens.
 - Every test file is listed in its game's `tests/index.html` (or the home
   page's `tests/index.html`); the runner fails a file that doesn't load
-  or registers no tests. `./run_tests.sh` runs all three pages;
-  `--game=street|traitors|egg|home` runs one.
+  or registers no tests. `./run_tests.sh` runs all five pages;
+  `--game=street|traitors|egg|merrow|home` runs one.
 - Touch: Pointer Events (`pointerdown`/`pointermove`/`pointerup`), not
   mouse events. Buttons at least 60 px. `touch-action: none` on the game so
   Safari doesn't scroll or zoom.
@@ -318,13 +325,14 @@ so, kindly.
   `sips --cropOffset 0 0` crops from the centre.
 
 ## Current status
-Updated 2026-12-30 (street v0.14.2, Charlie's Traitors v0.4.1, egg v0.11.0).
-- **Charlie wants a fourth game (2026-12-30)**, with its own panel on the
-  home page: The Legend of Merrow (`docs/merrow-pitch.md`). Interview under
-  way; nothing built yet. Every game must always
-  have a way back to the home page (Gareth): Traitors v0.4.1 shows its
-  house on every screen with no pause button, missions too.
-- **Charlie's egg game started (2026-12-21), the current focus**; the street
+Updated 2026-12-30 (street v0.14.2, Charlie's Traitors v0.4.1, egg v0.11.0,
+merrow v0.1.0).
+- **The Legend of Merrow (2026-12-30), the current focus**, `merrow/`
+  v0.1.0: find the sword, talk to the Great Raru Tree, go inside it
+  (`docs/merrow-pitch.md`). Next: what's inside, Charlie's choice. Every
+  game must always have a way back to the home page (Gareth): Traitors
+  v0.4.1 shows its house on every screen with no pause button, missions too.
+- **Charlie's egg game started (2026-12-21), on hold since 2026-12-30**; the street
   game's Phase 4 is paused (Gareth). v0.1.0: four chickens on eggs, grab one,
   the chicken jumps then chases, cross the green line and it goes home and
   its egg regrows, eggs hatch into chicks in your pen, chicks drop coins.

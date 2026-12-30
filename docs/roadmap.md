@@ -3,9 +3,9 @@
 The single ordered list. Work it top to bottom; new items get proposed and
 agreed before they're added (CLAUDE.md rule 11).
 
-Charlie has two games since 2026-10-30: the street game (Phases 0 to 4
-below, in `street/`) and Charlie's Traitors (its own section at the end,
-in `traitors/`), picked from his home page.
+Charlie has four games, picked from his home page: the street game (Phases
+0 to 4 below, in `street/`), Charlie's Traitors (`traitors/`), the egg game
+(`egg/`) and The Legend of Merrow (`merrow/`, the newest).
 
 ## Phase 0: Project setup ✅ (v0.1.0)
 - ✅ Godot 4.7 project, Compatibility renderer, 1600x900 window
@@ -132,3 +132,10 @@ playable (Gareth's choice).
    - ✅ mini bosses behind some of the chickens (v0.11.0)
 5. Charlie's animals: what hatches from each egg, in his drawings
 - Gate: Charlie plays it and says whether it's fun
+
+## The Legend of Merrow: Seasons of the Sky (`merrow/`, since 2026-12-30)
+Pitch in `docs/merrow-pitch.md`. One small place at a time, each playable.
+1. ✅ The start: find the sword, talk to the Great Raru Tree, go inside
+   (v0.1.0)
+2. What's inside the tree (ask Charlie)
+3. Saving, so a long game can be carried on another day (needs Gareth's OK)

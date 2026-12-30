@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Run every test in a hidden (headless) Chrome.
-#   ./run_tests.sh [--only=<name>] [--game=street|traitors|egg|home]
-# Charlie has two games, each with its own tests, plus the home page that
+#   ./run_tests.sh [--only=<name>] [--game=street|traitors|egg|merrow|home]
+# Each of Charlie's games has its own tests, plus the home page that
 # picks between them:
 #   street/tests     the street fight          (unit and live lanes)
 #   traitors/tests   Charlie's Traitors (copied from Project Sam)
 #   egg/tests        Charlie's egg game
+#   merrow/tests     The Legend of Merrow
 #   tests            the home page
 # Pages are served over http (like GitHub Pages), because browsers block
 # JavaScript modules opened straight from a file.
@@ -25,7 +26,7 @@ fi
 # --game runs one game's tests. Use them while iterating; run the FULL
 # suite before the final push.
 ONLY=""
-GAMES="street traitors egg home"
+GAMES="street traitors egg merrow home"
 for arg in "$@"; do
   case "$arg" in
     --only=*) ONLY="${arg#--only=}" ;;
@@ -68,8 +69,9 @@ for game in $GAMES; do
     street) PAGE="street/tests/index.html" ;;
     traitors) PAGE="traitors/tests/index.html" ;;
     egg) PAGE="egg/tests/index.html" ;;
+    merrow) PAGE="merrow/tests/index.html" ;;
     home) PAGE="tests/index.html" ;;
-    *) echo "unknown game: $game (try street, traitors, egg or home)"; exit 2 ;;
+    *) echo "unknown game: $game (try street, traitors, egg, merrow or home)"; exit 2 ;;
   esac
   [ -f "$PAGE" ] || continue
   echo "── $game ──"

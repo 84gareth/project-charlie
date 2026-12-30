@@ -4,18 +4,17 @@ browsers and the iPad always fetch the newest copy after an update (copied
 from Project Sam, where an old cached js file hid a new picture on
 2026-10-24).
 
-Charlie has two games, each in its own folder with its own js/version.js:
-street/ (the street fight) and traitors/ (Charlie's Traitors). For each,
-writes an import map (every js/*.js -> js/name.js?v=VERSION) and a
+Each of Charlie's games is in its own folder with its own js/version.js.
+For each, writes an import map (every js/*.js -> js/name.js?v=VERSION) and a
 versioned stylesheet link into its index.html, between the STAMP markers.
 Run after bumping a VERSION; a unit test in that game fails if you forget.
-    python3 tools/stamp.py            both games
+    python3 tools/stamp.py            every game
     python3 tools/stamp.py street     just one
 """
 import pathlib, re, json, sys
 
 top = pathlib.Path(__file__).resolve().parent.parent
-games = sys.argv[1:] or ["street", "traitors", "egg"]
+games = sys.argv[1:] or ["street", "traitors", "egg", "merrow"]
 for game in games:
     root = top / game
     if not (root / "js/version.js").exists():

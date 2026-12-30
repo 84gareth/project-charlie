@@ -1,6 +1,6 @@
 # The Legend of Merrow: Seasons of the Sky
 
-Charlie's fourth game. Interview under way; nothing built yet.
+Charlie's fourth game, in `merrow/`. The start is built (v0.1.0).
 
 ## Charlie's words (2026-12-30)
 "In my game, there's going to be a character, and you're going to be playing
@@ -16,8 +16,23 @@ start off as the Great Raru Tree."
   pictures, nothing copied from Nintendo.
 - It starts at the Great Raru Tree.
 
+## The start (v0.1.0, 2026-12-30)
+Charlie: "First you find the sword, then you talk to the great tree, then you
+go inside it."
+- A glade seen from above. A path wanders off to the sword, stuck in a stone.
+- Come without it and the tree is asleep, dreaming of a sword and an arrow.
+- Bring the sword and it wakes and talks out loud (the iPad's own voice, slow
+  and deep) with a picture for each line, then its door opens.
+- Inside is a round wooden room with glowing mushrooms. Nothing to do there
+  yet: what's inside is Charlie's next choice.
+- Claude's picks, to check with Charlie: the hero (cloud-white hair, sky-blue
+  cloak, yellow scarf), what the tree says, its leaves in all four seasons
+  (for "Seasons of the Sky"), and a sword button that swings.
+- Rules in `merrow/js/rules.js`; nothing is saved yet, and a long game will
+  need it.
+
 ## To ask Charlie, one at a time
-- What happens first at the Great Raru Tree?
+- What's inside the tree?
 - Who is Merrow: you, or someone you're looking for?
 - What are the Seasons of the Sky?
 

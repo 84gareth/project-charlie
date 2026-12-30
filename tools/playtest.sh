@@ -17,6 +17,9 @@
 #   world3     the egg game's last world, space, trained
 #   boss3      the egg game, by the last boss, trained all the way
 #   mini       the egg game, by the first mini boss, trained
+#   merrow     The Legend of Merrow, from the start
+#   tree       The Legend of Merrow, by the Great Raru Tree with the sword
+#   inside     The Legend of Merrow, inside the tree
 #   tests      the street game's tests, in a visible browser
 #   traitors-tests / home-tests   the other test pages
 #   boy, girl  play the street game as that hero
@@ -42,11 +45,13 @@ for arg in "$@"; do
     traitors) PAGE="traitors/" ;;
     egg) PAGE="egg/" ;;
     boss|world2|boss2|world3|boss3|mini) PAGE="egg/"; MODE="$arg" ;;
+    merrow) PAGE="merrow/" ;;
+    tree|inside) PAGE="merrow/"; MODE="$arg" ;;
     tests) PAGE="street/tests/" ;;
     traitors-tests) PAGE="traitors/tests/" ;;
     home-tests) PAGE="tests/" ;;
-    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "Unknown option: $arg  (try: home, street, practice, fight, helpers, traitors, egg, boss, world2, boss2, world3, boss3, mini, tests, boy, girl)"; exit 2 ;;
+    -h|--help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $arg  (try: home, street, practice, fight, helpers, traitors, egg, boss, world2, boss2, world3, boss3, mini, merrow, tree, inside, tests, boy, girl)"; exit 2 ;;
   esac
 done
 
