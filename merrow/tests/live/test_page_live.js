@@ -118,6 +118,24 @@ test("every room of the dungeon draws; beat Samo and tap the song to get out", a
   }
 });
 
+test("every castle room draws, Squay speaks, and its hands carry you off", async () => {
+  for (const [w, h] of [[1024, 768], [768, 1024]]) {
+    run(await start("castle", w, h), 0.4);
+    for (let n = 1; n <= ROOMS.length; n++) {
+      const page = await start(`croom${n}`, w, h), g = page.game;
+      run(page, 0.4);
+      assert.eq([g.place, g.dungeon.room], ["castle", n - 1]);
+      if (n < ROOMS.length) continue;
+      assert.eq(page.said.pop(), "I am Squay! My hands will get you!");
+      Object.assign(g.dungeon.boss, { state: "hands", timer: 0, sent: 0 });
+      for (let t = 0; t < 8 && g.dungeon.room; t += 0.05) run(page, 0.05);
+      assert.ok(page.said.includes("Got you! Back to the start!"));
+      assert.eq([g.dungeon.room, g.dungeon.portal], [0, true]);
+      run(page, 0.3);
+    }
+  }
+});
+
 test("Merrow Town: it says its name as you arrive, and the castle draws, either way up", async () => {
   for (const [w, h] of [[1024, 768], [768, 1024]]) {
     const page = await start("pools", w, h), g = page.game;

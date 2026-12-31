@@ -19,11 +19,12 @@
 //   smash    a pot broke
 //   solved   that room's done, and its door opens
 //   stomp    Samo landed; bonk: you bonked it, `left` to go
+//   grab     Squay's hands got you; portal: you stepped in the magic ring
 //   place    you walked into g.place ("glade", "inside", "field",
-//            "pools", "town" or "hall")
+//            "pools", "town", "hall", "crag" or "castle")
 
 import { KINDS, newMob, stepMob, canHit, inReach, strike, knockBack, HOP, BUMP, POP } from "./mobs.js";
-import { ROOMS, FLOOR, DOOR_X, newDungeon, enterRoom, stepDungeon, roomSolid } from "./dungeon.js";
+import { ROOMS, FLOOR, DOOR_X, DUNGEONS, BOSS_ROOM, newDungeon, enterRoom, stepDungeon, roomSolid } from "./dungeon.js";
 import { SONGS, openOcarina, stepOcarina } from "./ocarina.js";
 
 // ─── Places ───────────────────────────────────────────────────────────────
@@ -35,7 +36,10 @@ export const PLACES = {
   // The big field outside Raru Forest.
   field: { w: 3000, h: 1900, start: { x: 1500, y: 400 }, gate: { x: 1500, y: 1680 } },
   // Past it: full of fields, with puddles and swimming pools.
-  pools: { w: 3600, h: 2400, start: { x: 1800, y: 400 }, gate: { x: 3370, y: 1080 } },
+  pools: { w: 3600, h: 2400, start: { x: 1800, y: 400 }, gate: { x: 3370, y: 1080 }, west: { x: 230, y: 1080 } },
+  // The dark rocks with the second dungeon, a castle, on top; and its rooms.
+  crag: { w: 2200, h: 1700, start: { x: 1960, y: 1240 }, back: { x: 1000, y: 890 } },
+  castle: { w: 1400, h: 900, start: { x: DOOR_X, y: 710 }, top: { x: DOOR_X, y: 345 } },
   // Merrow Town, and the hall inside its castle.
   town: { w: 3000, h: 2200, start: { x: 240, y: 1400 }, back: { x: 1500, y: 860 } },
   hall: { w: 1400, h: 960, start: { x: 700, y: 760 } },
@@ -94,7 +98,14 @@ export const TOWN_SOLID = [
 ];
 export const HALL = { x: 150, y: 420, w: 1100, h: 420 };
 
-const LAND = { town: [TOWN_SOLID, TOWN], hall: [[], HALL], inside: [[], FLOOR],  glade: [SOLID, WALK], field: [FIELD_SOLID, FIELD], pools: [POOLS_SOLID, POOLS] };
+// "There has to be 2 castles, because one castle has to be a dungeon and
+// another one has to be in the town" (Charlie). Shut till Samo is beaten:
+// "you have to do the dungeons in order".
+export const CRAG = { x: 150, y: 780, w: 1900, h: 770 };
+export const CRAG_DOOR = { x: 1000, y: CRAG.y };
+export const CRAG_SOLID = [[420, 1010], [1560, 1000], [480, 1400], [1380, 1440], [760, 1180]].map(([x, y]) => ({ x, y, rx: 66, ry: 34, kind: "crystal" }));
+
+const LAND = { crag: [CRAG_SOLID, CRAG], castle: [[], FLOOR],  town: [TOWN_SOLID, TOWN], hall: [[], HALL], inside: [[], FLOOR],  glade: [SOLID, WALK], field: [FIELD_SOLID, FIELD], pools: [POOLS_SOLID, POOLS] };
 const GAP = 95;                    // half the width of the way in and out
 
 // ─── The hero ─────────────────────────────────────────────────────────────
@@ -119,8 +130,9 @@ export const LINES = [
   // Once you've beaten Samo and come out.
   { text: "You did it! Samo is gone. Thank you, little hero!", pic: "tree" },
   { text: "Now go out of my forest. Find the fairy ocarina!", pic: "ocarina" },
+  { text: "Then find the dark castle, past the swimming pools. Beat Squay!", pic: "castle" },
 ];
-export const BURST_LINE = 3, COME_IN_LINE = 4, THANKS_LINE = 5, GO_LINE = 6;
+export const BURST_LINE = 3, COME_IN_LINE = 4, THANKS_LINE = 5, GO_LINE = 6, NEXT_LINE = 7;
 // About how long a line takes to say.
 export const lineSeconds = (n) => 1.2 + LINES[n].text.length * 0.065;
 
@@ -149,9 +161,11 @@ export function newGame() {
     swings: 0,     // how many you've done
     knock: { x: 0, y: 0, t: 0 },
     safe: 0,
-    mobs: { glade: [], inside: [], field: [], town: [], hall: [],
+    mobs: { glade: [], inside: [], field: [], town: [], hall: [], crag: [], castle: [],
       pools: IN_POOLS.map((m) => ({ ...newMob(m.x, m.y), kind: m.kind, state: "wait" })) },
-    dungeon: newDungeon(),
+    dungeons: { inside: newDungeon("inside"), castle: newDungeon("castle") },
+    dungeon: null,    // the one you're in, or were in last
+    grab: 0,          // seconds left of being carried off by a hand
     cleared: false,   // is Samo beaten?
     thanked: false,   // has the tree said thank you?
     ocarina: false,
@@ -178,7 +192,7 @@ export const nearTree = (g) => g.place === "glade" && dist(g.hero, DOORSTEP) <= 
 export const dreaming = (g) => g.tree.state === "asleep" && !g.sword && nearTree(g);
 // You stand still while you hold something up, while the tree talks, and
 // while you play the ocarina.
-export const still = (g) => g.holdUp > 0 || !!g.panel || g.tree.state === "talking";
+export const still = (g) => g.holdUp > 0 || g.grab > 0 || !!g.panel || g.tree.state === "talking";
 
 // Keep the hero on the floor and out of solid things.
 export function keepIn(place, p, more = []) {
@@ -207,7 +221,7 @@ function steer(g, m) {
   return h;
 }
 
-const extra = (g) => (g.place === "inside" ? roomSolid(g.dungeon) : []);
+const extra = (g) => (DUNGEONS[g.place] ? roomSolid(g.dungeon) : []);
 function fight(g, dt) {
   const events = [], h = g.hero, mobs = g.mobs[g.place];
   for (const m of mobs) if (m.state === "wait" && g.sword && dist(m, h) <= SIGHT) {
@@ -239,9 +253,9 @@ function goTo(g, place, at, facing) {
 }
 
 // Into room n of the dungeon, from the door at the bottom or the top.
-export function goInRoom(g, n, from = "start") {
-  const e = goTo(g, "inside", PLACES.inside[from], from === "start" ? "up" : "down");
-  enterRoom(g, n);
+export function goInRoom(g, n, from = "start", place = "inside") {
+  const e = goTo(g, place, PLACES[place][from], from === "start" ? "up" : "down");
+  enterRoom(g, n, place);
   return e;
 }
 
@@ -256,7 +270,7 @@ export function sing(g, song) {
   if (song === "field") return [goTo(g, "field", PLACES.field.start, "down")];
   if (song === "inside" && g.tree.state === "open") return [goInRoom(g, 0)];
   // Out of the dungeon, to where you went in.
-  if (song === "out") return [goTo(g, "glade", PLACES.glade.back, "down")];
+  if (song === "out") return [g.place === "castle" ? goTo(g, "crag", PLACES.crag.back, "down") : goTo(g, "glade", PLACES.glade.back, "down")];
   if (song === "tree" || song === "inside") return [goTo(g, "glade", PLACES.glade.back, "up")];
   return [];
 }
@@ -271,6 +285,12 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
   g.safe = Math.max(0, g.safe - dt);
   for (const b of g.blooms) b.age += dt;
   if (g.panel) return stepOcarina(g, dt);
+  if (g.grab > 0) {
+    // "The hands take you back to the start" (Charlie).
+    g.grab -= dt;
+    if (g.grab <= 0) events.push(goInRoom(g, 0, "start", g.place));
+    return events;
+  }
   if (g.knock.t > 0) {
     g.knock.t -= dt;
     h.x += g.knock.x * dt;
@@ -296,8 +316,9 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
   }
 
   if (!still(g)) events.push(...fight(g, dt));
-  if (!still(g) && g.place === "inside") {
+  if (!still(g) && DUNGEONS[g.place]) {
     events.push(...stepDungeon(g, dir, dt));
+    if (events.some((e) => e.t === "portal")) return [...events, goInRoom(g, BOSS_ROOM, "start", g.place)];
     keepIn(g.place, h, extra(g));
   }
 
@@ -330,7 +351,8 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
     } else if (done && tree.line === COME_IN_LINE) {
       Object.assign(tree, { state: "opening", timer: 0 });
       events.push({ t: "open" });
-    } else if (done && tree.line === THANKS_LINE && !g.ocarina) say(GO_LINE);
+    } else if (done && tree.line === THANKS_LINE) say(g.ocarina ? NEXT_LINE : GO_LINE);
+    else if (done && tree.line === GO_LINE) say(NEXT_LINE);
     else if (done) Object.assign(tree, { state: "open", timer: 0 });
   } else if (tree.state === "burst" && tree.timer >= BURST) {
     Object.assign(tree, { state: "fighting", timer: 0 });
@@ -344,10 +366,10 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
   }
   if (still(g)) return events;
 
-  if (g.place === "inside") {
+  if (DUNGEONS[g.place]) {
     const { room, done } = g.dungeon, atDoor = Math.abs(h.x - DOOR_X) < DOOR_WIDE;
-    if (atDoor && dir.y > 0 && h.y >= FLOOR.y + FLOOR.h - 5) events.push(room ? goInRoom(g, room - 1, "top") : goTo(g, "glade", PLACES.glade.back, "down"));
-    else if (atDoor && dir.y < 0 && h.y <= FLOOR.y + 5 && done[room] && room < ROOMS.length - 1) events.push(goInRoom(g, room + 1));
+    if (atDoor && dir.y > 0 && h.y >= FLOOR.y + FLOOR.h - 5) events.push(room ? goInRoom(g, room - 1, "top", g.place) : g.place === "castle" ? goTo(g, "crag", PLACES.crag.back, "down") : goTo(g, "glade", PLACES.glade.back, "down"));
+    else if (atDoor && dir.y < 0 && h.y <= FLOOR.y + 5 && done[room] && room < ROOMS.length - 1) events.push(goInRoom(g, room + 1, "start", g.place));
     return events;
   }
 
@@ -356,6 +378,14 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
     if (dir.y < 0 && h.y <= POOLS.y + 5 && Math.abs(h.x - PLACES.pools.start.x) < GAP) events.push(goTo(g, "field", PLACES.field.gate, "up"));
     // Or on to Merrow Town, out of the right-hand side.
     else if (dir.x > 0 && h.x >= POOLS.x + POOLS.w - 5 && Math.abs(h.y - PLACES.pools.gate.y) < GAP) events.push(goTo(g, "town", PLACES.town.start, "right"));
+    // Or to the dark castle, out of the left-hand side.
+    else if (dir.x < 0 && h.x <= POOLS.x + 5 && Math.abs(h.y - PLACES.pools.west.y) < GAP) events.push(goTo(g, "crag", PLACES.crag.start, "left"));
+    return events;
+  }
+
+  if (g.place === "crag") {
+    if (dir.x > 0 && h.x >= CRAG.x + CRAG.w - 5 && Math.abs(h.y - PLACES.crag.start.y) < GAP) events.push(goTo(g, "pools", PLACES.pools.west, "right"));
+    else if (g.cleared && dir.y < 0 && h.y <= CRAG.y + 5 && Math.abs(h.x - CRAG_DOOR.x) < DOOR_WIDE) events.push(goInRoom(g, 0, "start", "castle"));
     return events;
   }
 
@@ -415,8 +445,8 @@ export function view(w, h) {
 export function camera(g, v) {
   const p = PLACES[g.place], tree = g.tree;
   const at = (nearTree(g) && tree.state !== "fighting") || (g.place === "glade" && tree.state === "talking") ? { x: TREE.x, y: 860 } : { x: g.hero.x, y: g.hero.y - 80 };
-  // In town, look up at the castle as you walk to it.
-  if (g.place === "town") at.y -= Math.max(0, 1150 - g.hero.y) * 0.5;
+  // Look up at a castle as you walk to it.
+  if (g.place === "town" || g.place === "crag") at.y -= Math.max(0, 1150 - g.hero.y) * 0.5;
   const fit = (c, size, all) => (all <= size ? (all - size) / 2 : Math.min(all - size, Math.max(0, c - size / 2)));
   return { x: fit(at.x, v.w, p.w), y: fit(at.y, v.h, p.h) };
 }

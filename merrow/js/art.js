@@ -129,16 +129,8 @@ export function drawHero(ctx, g, now) {
 }
 
 // ─── The baddies ──────────────────────────────────────────────────────────
-// Prickly round burrs with a cross face. Beaten, they burst into leaves.
-const STAR = "M" + Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 36 : 60, a = (i * Math.PI) / 5 - Math.PI / 2; return `${(Math.cos(a) * r).toFixed(1)} ${(-42 + Math.sin(a) * r).toFixed(1)}`; }).join(" L") + " Z";
-// The pool baddies' shapes, and how far down their faces go.
-const SHAPES = {
-  square: { colour: "#4a90e2", path: "M-42 -76 Q-42 -84 -34 -84 H34 Q42 -84 42 -76 V-8 Q42 0 34 0 H-34 Q-42 0 -42 -8 Z", face: 0 },
-  triangle: { colour: "#ff9a3c", path: "M-7 -104 Q0 -114 7 -104 L55 -10 Q58 0 48 0 H-48 Q-58 0 -55 -10 Z", face: 14 },
-  star: { colour: "#ffd23f", path: STAR, face: 2 },
-  blob: { colour: "#ff7fb8", path: "M-50 -8 Q-56 -30 -38 -44 Q-36 -82 -4 -80 Q14 -92 30 -72 Q46 -58 42 -40 Q58 -24 50 -8 Q44 2 28 -2 Q12 6 -2 0 Q-20 6 -32 -1 Q-46 4 -50 -8 Z", face: 0 },
-};
-export function drawMob(ctx, m, now, colour = "#8d4fc0") {
+// Each looks how cool_art.js says. Beaten, they burst into leaves.
+export function drawMob(ctx, m, now) {
   if (m.state === "hop" && m.timer < m.wait) return;
   if (m.state === "pop") {
     const k = m.timer / POP;
@@ -154,65 +146,31 @@ export function drawMob(ctx, m, now, colour = "#8d4fc0") {
     ctx.globalAlpha = 1;
     return;
   }
-  const jump = m.state === "hop" ? Math.sin(Math.min(1, (m.timer - m.wait) / HOP) * Math.PI) * 130
-    : m.state === "chase" && !COOL[m.kind] ? Math.abs(Math.sin(now * 9 + m.spot.x)) * 13 : 0;
+  const jump = m.state === "hop" ? Math.sin(Math.min(1, (m.timer - m.wait) / HOP) * Math.PI) * 130 : 0;
   shadow(ctx, m.x, m.y + 2, 36, 12);
   ctx.save();
   ctx.translate(m.x, m.y - jump);
   ctx.scale(m.facing < 0 ? 1 : -1, m.state === "rest" ? 0.86 : 1);
   if (m.state === "hurt") ctx.rotate(Math.sin(m.timer * 40) * 0.2);
-  if (COOL[m.kind]) { COOL[m.kind](ctx, m, now, m.state === "hurt"); ctx.restore(); return; }
-  for (const s of [-1, 1]) oval(ctx, s * 15, -4, 12, 8, "#5a371f", 5);
-  const own = SHAPES[m.kind];
-  if (own) {
-    const k = m.kind === "blob" ? Math.sin(now * 6 + m.spot.x) * 0.07 : 0;
-    ctx.scale(1 + k, 1 - k);
-    if (m.kind === "square") { shape(ctx, "M0 -84 V-104", null, 6); oval(ctx, 0, -108, 8, 8, "#e8504a", 5); }
-    shape(ctx, own.path, m.state === "hurt" ? "#ffffff" : own.colour, 6);
-    ctx.translate(6, own.face);
-    face(ctx, m);
-    ctx.restore();
-    return;
-  }
-  // Leaf sprout, prickles, body.
-  shape(ctx, "M0 -72 Q4 -98 26 -100 Q24 -80 0 -72 Z", "#77cf66", 5);
-  ctx.beginPath();
-  for (let i = 0; i < 26; i++) {
-    const r = i % 2 ? 34 : 47, a = (i * Math.PI) / 13 + 0.12;
-    ctx.lineTo(Math.cos(a) * r, -40 + Math.sin(a) * r * 0.92);
-  }
-  ctx.closePath();
-  ctx.fillStyle = m.state === "hurt" ? "#ffffff" : colour;
-  ctx.fill(); ctx.lineWidth = 6; ctx.lineJoin = "round"; ctx.strokeStyle = INK; ctx.stroke();
-  face(ctx, m);
+  COOL[m.kind || "burr"](ctx, m, now, m.state === "hurt");
   ctx.restore();
 }
-function face(ctx, m) {
-  for (const e of [-20, 6]) {
-    oval(ctx, e, -44, 10, 11, "#fffbe8", 4);
-    oval(ctx, e - 3, -42, 4, 5, INK);
-  }
-  shape(ctx, "M-34 -61 L-14 -54 M16 -61 L0 -54", null, 6);
-  shape(ctx, m.state === "hurt" || m.state === "rest" ? "M-14 -22 a7 6 0 1 0 14 0 a7 6 0 1 0 -14 0" : "M-18 -21 Q-7 -30 4 -21", null, 5);
-}
-// Top left: a face for each one still to beat, smaller when there are lots.
-export function drawLeft(ctx, mobs, colour) {
-  const here = mobs.filter((m) => m.state !== "pop"), n = here.length, lots = n > 6 || here.some((m) => COOL[m.kind]), size = lots ? (n > 6 ? 0.42 : 0.38) : 0.62;
-  if (lots && n) {
-    // On a card, so they don't look like real ones.
-    ctx.beginPath();
-    ctx.roundRect(8, 10, 45 * Math.min(n, 7) + 16, Math.ceil(n / 7) * 48 + 12, 20);
-    ctx.fillStyle = "rgba(255,246,220,0.88)";
-    ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-  }
-  for (let i = 0; i < n; i++) {
+// Top left: a face for each one still to beat, on a card, so they don't look
+// like real ones.
+export function drawLeft(ctx, mobs) {
+  const here = mobs.filter((m) => m.state !== "pop"), n = here.length;
+  if (!n) return;
+  ctx.beginPath();
+  ctx.roundRect(8, 10, 45 * Math.min(n, 7) + 16, Math.ceil(n / 7) * 48 + 12, 20);
+  ctx.fillStyle = "rgba(255,246,220,0.88)";
+  ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  here.forEach((m, i) => {
     ctx.save();
-    if (lots) ctx.translate(38 + (i % 7) * 45, 56 + Math.floor(i / 7) * 48);
-    else ctx.translate(48 + i * 62, 74);
-    ctx.scale(size, size);
-    drawMob(ctx, { kind: here[i].kind, x: 0, y: 0, facing: -1, state: "look", spot: { x: 0 } }, 0, colour);
+    ctx.translate(38 + (i % 7) * 45, 56 + Math.floor(i / 7) * 48);
+    ctx.scale(0.34, 0.34);
+    drawMob(ctx, { kind: m.kind, x: 0, y: 0, facing: -1, state: "look", timer: 0, spot: { x: 0 } }, 0);
     ctx.restore();
-  }
+  });
 }
 
 // ─── The Great Raru Tree ──────────────────────────────────────────────────
@@ -366,13 +324,17 @@ export function drawSpeech(ctx, line, w, h, now) {
   ctx.translate(x + 74, y + tall / 2);
   if (line.pic === "sword") drawSword(ctx, -14, 34 + Math.sin(now * 5) * 3, 0.4, 0.85);
   else if (line.pic === "ocarina") drawPic(ctx, OCARINA, 0, 0, 108, Math.sin(now * 4) * 0.1);
-  else if (line.pic === "baddie") drawMob(ctx, { x: 0, y: 42, facing: -1, state: "chase", spot: { x: 0 } }, now);
+  else if (line.pic === "baddie") drawMob(ctx, { x: 0, y: 42, facing: -1, state: "look", timer: 0, spot: { x: 0 } }, now);
   else if (line.pic === "door") {
     ctx.scale(0.62, 0.62);
     shape(ctx, "M-52 72 V-20 A52 52 0 0 1 52 -20 V72 Z", "#ffe08a", 11);
     shape(ctx, "M-52 72 V-20 A52 52 0 0 1 -34 -56 L-22 84 Z", "#c98d4e", 9);
     const n = Math.sin(now * 5) * 7;
     shape(ctx, `M6 ${52 + n} V${-6 + n} M-14 ${14 + n} L6 ${-10 + n} L26 ${14 + n}`, null, 13, "#e2574c");
+  } else if (line.pic === "castle") {
+    shape(ctx, "M-50 48 V-14 H-40 V-26 H-26 V-14 H-16 V-34 L0 -62 L16 -34 V-14 H26 V-26 H40 V-14 H50 V48 Z", "#4a3a78", 6);
+    shape(ctx, "M-15 48 V20 A15 16 0 0 1 15 20 V48 Z", "#8dffe0", 5);
+    for (const s of [-1, 1]) oval(ctx, s * 32, 8, 5, 7, "#c6ff5a", 3);
   } else {
     ctx.scale(0.8, 0.8);
     shape(ctx, "M-20 54 Q-13 26 -14 0 H14 Q13 26 20 54 Z", "#9a6a45", 7);

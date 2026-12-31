@@ -4,7 +4,7 @@ Charlie's fourth game, in `merrow/`. Built so far: the start (v0.1.0),
 the baddies (v0.2.0), the field with the fairy ocarina
 (v0.3.0), the sun song (v0.4.0), the pools
 (v0.5.0), Merrow Town with its castle (v0.6.0), and Samo's
-dungeon in the Raru Tree (v0.7.0).
+dungeon in the Raru Tree (v0.7.0), and Squay's dark castle (v0.8.0).
 
 ## Charlie's words (2026-12-30)
 "In my game, there's going to be a character, and you're going to be playing
@@ -125,7 +125,32 @@ have to be cool."
   out afresh, so nothing can get stuck.
 - Rules in `merrow/js/dungeon.js`; pictures in `dungeon_art.js` and `cool_art.js`.
 
+## Squay's dark castle (v0.8.0, 2026-12-31)
+Charlie: "You have to do the dungeons in order ... the next dungeon is inside
+a castle ... there has to be 2 castles, because one castle has to be a dungeon
+and another one has to be in the town ... The boss is going to be called
+Squay, and Squay can spawn mobs, and sometimes Squay can make hands that can
+grab you, and if the hands grab you, the hands take you back to the start ...
+Even in the field, the enemies are also cool."
+- Where: dark rocks (`crag` in the rules), out of the left side of the pools.
+  Its door is shut, with Samo's eyes on it, until Samo is beaten; the tree
+  says where to go next.
+- Rooms: 1 ghost knights, 2 turn the owls so their lights meet, 3 floating
+  eyes, 4 key in the pots with shadow cats, 5 spiky iron balls, 6 cats and
+  eyes, 7 tiles in order, 8 stone gargoyles, 9 three blocks, 10 owls and one
+  of each. Then Squay, a floating three-eyed sea beast in a coral crown.
+- Squay calls two helpers (never more than four at once), then sends three
+  hands (four near the end). A ring shows where each will come up 1.15 s
+  before, so you can walk off it. Then Squay is worn out: bonk it. Five bonks.
+- Claude's picks, to check with Charlie: "the start" is the castle's first
+  room, but the doors you opened stay open, Squay's bonks still count, and a
+  magic ring there takes you straight back to Squay.
+- Every enemy outside is redrawn too: thorn beast, robot, crystal, comet,
+  slime. Same shapes and voices as before.
+- Both dungeons run on `dungeon.js` (`DUNGEONS`); outside is `crag_art.js`.
+
 ## To ask Charlie, one at a time
+- What do you win for beating Samo, and Squay?
 - What is the secret that happens after a very long time?
 - Who lives in Merrow Town, and in the castle?
 - What happens when all the pool baddies are beaten?

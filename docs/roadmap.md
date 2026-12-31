@@ -141,7 +141,8 @@ Pitch in `docs/merrow-pitch.md`. One small place at a time, each playable.
 3. ✅ The field outside the forest, the fairy ocarina, and its six songs
    (v0.3.0)
    (v0.4.0: a seventh song, sun)
-4. ✅ Samo's dungeon in the Raru Tree: ten rooms, a boss, a way-out song (v0.7.0)
+4. ✅ Samo's dungeon in the Raru Tree: ten rooms, a boss, a way-out song (v0.7.0),
+   then Squay's dark castle, shut until Samo is beaten (v0.8.0)
 5. In progress: the pools, with puddles and talking baddies in four shapes
    (v0.5.0); Merrow Town and its castle (v0.6.0). Then who lives there, and
    Charlie's secret that happens after a very long time. More places for the songs to take you (ask Charlie)

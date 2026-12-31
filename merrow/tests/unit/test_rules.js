@@ -291,7 +291,7 @@ test("in and out of the tree as often as you like, and it doesn't pull you back"
 });
 
 test("you can't walk out of a place or through the tree", () => {
-  for (const place of ["glade", "inside", "field", "pools", "town", "hall"]) for (let a = 0; a < 6.28; a += 0.3) {
+  for (const place of ["glade", "inside", "field", "pools", "town", "hall", "crag"]) for (let a = 0; a < 6.28; a += 0.3) {
     const g = R.newGame();
     g.place = place;
     Object.assign(g.hero, R.PLACES[place].start);
@@ -299,7 +299,7 @@ test("you can't walk out of a place or through the tree", () => {
       R.step(g, { dir: { x: Math.cos(a), y: Math.sin(a) } }, 1 / 60);
       const h = g.hero, p = R.PLACES[g.place];
       assert.ok(h.x > 0 && h.x < p.w && h.y > 0 && h.y < p.h);
-      if (g.place !== "inside") for (const s of { glade: R.SOLID, field: R.FIELD_SOLID, pools: R.POOLS_SOLID, town: R.TOWN_SOLID, hall: [] }[g.place]) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
+      if (g.place !== "inside") for (const s of { glade: R.SOLID, field: R.FIELD_SOLID, pools: R.POOLS_SOLID, town: R.TOWN_SOLID, hall: [], crag: R.CRAG_SOLID }[g.place]) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
     }
   }
 });

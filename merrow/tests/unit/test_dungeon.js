@@ -6,11 +6,12 @@ import * as O from "../../js/ocarina.js";
 
 const STILL = { x: 0, y: 0 }, DT = 1 / 60;
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-function inRoom(n) {
+function inRoom(n, place = "inside") {
   const g = R.newGame();
   Object.assign(g, { sword: true, tree: { state: "open", line: 4, timer: 0 } });
-  g.dungeon.done.fill(true, 0, n);
-  R.goInRoom(g, n);
+  Object.assign(g, { cleared: place === "castle", thanked: place === "castle" });
+  g.dungeons[place].done.fill(true, 0, n);
+  R.goInRoom(g, n, "start", place);
   return g;
 }
 const d = (g) => g.dungeon;
@@ -30,7 +31,7 @@ function walk(g, p, done, sword = false, s = 20) {
 const reach = (g, p, far = 14) => walk(g, p, () => near(g.hero, p) < far);
 function fight(g) {
   for (let t = 0; t < 90 && R.left(g); t += DT) {
-    const m = g.mobs.inside.filter((x) => x.state !== "pop").sort((a, b) => near(a, g.hero) - near(b, g.hero))[0];
+    const m = g.mobs[g.place].filter((x) => x.state !== "pop").sort((a, b) => near(a, g.hero) - near(b, g.hero))[0];
     R.step(g, { dir: to(g, m), sword: near(m, g.hero) < 115 }, DT);
   }
 }
@@ -54,6 +55,7 @@ function pushHome(g, b) {
 function solve(g) {
   const r = d(g);
   fight(g);
+  for (const s of r.statues) for (let i = 0; i < 4 && s.turn !== s.want; i++) { const was = s.turn; walk(g, s, () => s.turn !== was, true); }
   for (const l of r.lamps) walk(g, l, () => l.lit, true);
   for (const b of r.blocks) pushHome(g, b);
   for (let i = 0; i < 12 && r.pots.length && !r.key; i++) { const p = r.pots[0]; walk(g, p, () => !r.pots.includes(p), true); }
@@ -63,7 +65,12 @@ function solve(g) {
     wait(g, 6, () => r.tiles.show === null);
     for (const i of r.tiles.order) { reach(g, { x: R.PLACES.inside.start.x, y: 535 }); reach(g, r.tiles.spots[i], 30); }
   }
-  if (r.boss) for (let t = 0; t < 120 && r.boss; t += DT) R.step(g, { dir: r.boss.state === "dizzy" ? to(g, r.boss) : STILL, sword: r.boss.state === "dizzy" }, DT);
+  for (let t = 0; t < 180 && r.boss; t += DT) {
+    // Bonk it while it's dizzy; walk round and round from Squay's hands.
+    const go = r.boss.state === "dizzy", round = { x: 700 + Math.cos(t * 1.1) * 330, y: 580 + Math.sin(t * 1.1) * 130 };
+    R.step(g, { dir: go ? to(g, r.boss) : r.place === "castle" ? to(g, round) : STILL, sword: true }, DT);
+    assert.eq(g.grab, 0, "you can keep away from the hands");
+  }
   wait(g, 1);
 }
 const up = (g) => { reach(g, { x: 700, y: 420 }); walk(g, { x: 700, y: -999 }, () => d(g).time < 0.1, false, 4); };
@@ -88,18 +95,18 @@ test("ten rooms, then Samo, then a song, and out by the tree's door (Charlie)", 
   R.sing(g, "out");
   assert.eq([g.place, g.hero.x, g.hero.y], ["glade", R.PLACES.glade.back.x, R.PLACES.glade.back.y]);
   const said = wait(g, 25).filter((e) => e.t === "line").map((e) => e.n);
-  assert.eq(said, [R.THANKS_LINE, R.GO_LINE], "the tree says thank you, once");
+  assert.eq(said, [R.THANKS_LINE, R.GO_LINE, R.NEXT_LINE], "the tree says thank you, once, and where to go next");
   assert.eq(g.place, "glade");
 });
 
 test("a door stays shut until its room is done", () => {
-  for (let n = 0; n < 10; n++) {
-    const g = inRoom(n);
+  for (const place of ["inside", "castle"]) for (let n = 0; n < 10; n++) {
+    const g = inRoom(n, place);
     g.safe = 99;
     d(g).time = 1;
     Object.assign(g.hero, { x: 700, y: 300 });
     for (let i = 0; i < 30; i++) { g.hero.x = 700; R.step(g, { dir: { x: 0, y: -1 } }, DT); }
-    assert.eq([d(g).room, g.place], [n, "inside"], `room ${n + 1}`);
+    assert.eq([d(g).room, g.place], [n, place], `room ${n + 1}`);
   }
 });
 
@@ -117,8 +124,8 @@ test("go back: rooms you've done stay done, others start afresh", () => {
 });
 
 test("a block can always be got behind, wherever it's pushed", () => {
-  for (const n of [2, 8]) for (let a = 0; a < 6.28; a += 0.4) {
-    const g = inRoom(n), [b] = d(g).blocks;
+  for (const [n, place] of [[2, "inside"], [8, "inside"], [8, "castle"]]) for (let a = 0; a < 6.28; a += 0.4) {
+    const g = inRoom(n, place), [b] = d(g).blocks;
     d(g).pads.forEach((p) => { p.x = -999; });
     Object.assign(g.hero, { x: b.x - Math.cos(a) * 110, y: b.y - Math.sin(a) * 80 });
     for (let t = 0; t < 5; t += DT) R.step(g, { dir: { x: Math.cos(a), y: Math.sin(a) } }, DT);
@@ -181,4 +188,72 @@ test("Samo leaps and charges, bumps you, and stays in the room", () => {
   }
   assert.ok(did.has("leap") && did.has("charge") && bumps > 0);
   assert.eq(g.place, "inside");
+});
+
+test("dungeons go in order: the castle is shut till Samo is beaten (Charlie)", () => {
+  const g = R.newGame();
+  Object.assign(g, { place: "pools", sword: false });
+  Object.assign(g.hero, { x: 400, y: 1080 });
+  walk(g, { x: -999, y: 1080 }, () => g.place === "crag");
+  assert.eq(g.place, "crag");
+  assert.eq(wait(g, 1), []);
+  reach(g, { x: 1000, y: 1240 });
+  walk(g, { x: 1000, y: -999 }, () => g.place !== "crag", false, 5);
+  assert.eq(g.place, "crag", "shut");
+  g.cleared = true;
+  walk(g, { x: 1000, y: -999 }, () => g.place !== "crag", false, 5);
+  assert.eq([g.place, d(g).room], ["castle", 0]);
+  walk(g, { x: 700, y: 9999 }, () => g.place === "crag");
+  assert.eq([g.place, g.hero.x], ["crag", 1000]);
+  reach(g, { x: 1000, y: 1240 });
+  walk(g, { x: 9999, y: 1240 }, () => g.place === "pools");
+  assert.eq(g.place, "pools");
+});
+
+test("the dark castle: ten rooms, then Squay, then the song takes you outside", () => {
+  const g = inRoom(0, "castle");
+  for (let n = 0; n <= 10; n++) {
+    assert.eq([g.place, d(g).room, solved(g)], ["castle", n, false]);
+    solve(g);
+    assert.ok(solved(g), `castle room ${n + 1} can be done`);
+    if (n < 10) up(g);
+  }
+  assert.notOk(g.dungeons.inside.done.some((x) => x), "the tree's rooms are its own");
+  walk(g, D.STONE, () => g.panel);
+  assert.eq(g.panel?.lesson, "out");
+  R.sing(g, "out");
+  assert.eq([g.place, g.hero.x], ["crag", 1000]);
+});
+
+test("Squay's hands: walk off the ring and you're fine; stay and they take you back to the start (Charlie)", () => {
+  const g = inRoom(10, "castle");
+  d(g).boss.hits = d(g).bonks = 2;
+  Object.assign(g.hero, { x: 400, y: 700 });
+  const ev = wait(g, 30, () => g.grab > 0);
+  assert.ok(ev.some((e) => e.t === "grab"));
+  const back = wait(g, 3, () => d(g).room === 0);
+  assert.eq(back.filter((e) => e.t === "place").length, 1);
+  assert.eq([g.place, d(g).room, solved(g)], ["castle", 0, true], "the start, with every door still open");
+  assert.ok(d(g).portal);
+  walk(g, D.PORTAL, () => d(g).room === 10);
+  assert.eq([d(g).room, d(g).boss.hits], [10, 2], "the magic ring goes straight back, and your bonks still count");
+  assert.notOk(d(inRoom(0, "castle")).portal, "no ring before you've met Squay");
+});
+
+test("Squay calls helpers, never more than four, and can't be bonked up in the air", () => {
+  const g = inRoom(10, "castle"), kinds = new Set();
+  let most = 0;
+  for (let t = 0; t < 60; t += DT) {
+    const b = d(g).boss;
+    if (!b || g.place !== "castle" || d(g).room !== 10) break;
+    b.hands = [];
+    if (b.state !== "dizzy") Object.assign(g.hero, { x: b.x, y: b.y + 120, facing: "up" });
+    else Object.assign(g.hero, { x: 200, y: 760 });
+    g.safe = 9;
+    const ev = R.step(g, { dir: STILL, sword: b.state !== "dizzy" }, DT);
+    assert.notOk(ev.some((e) => e.t === "bonk"));
+    for (const m of g.mobs.castle) kinds.add(m.kind);
+    most = Math.max(most, R.left(g));
+  }
+  assert.ok(kinds.size >= 2 && most >= 2 && most <= 4, `${kinds.size} kinds, ${most} at once`);
 });

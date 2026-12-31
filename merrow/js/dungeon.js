@@ -2,7 +2,9 @@
 // tree into a dungeon when you go inside it, and the boss is called Samo ...
 // if you defeat it, then you play a song and it gets you out of the dungeon
 // ... about 10 rooms before the boss room, with enemies and puzzles." Pure
-// rules; rules.js runs them.
+// rules; rules.js runs them. Then the dark castle, with Squay at the end:
+// "Squay can spawn mobs, and sometimes Squay can make hands that can grab you,
+// and if the hands grab you, the hands take you back to the start."
 //
 // Every room is the same size, with a door at the bottom and one at the top.
 // The top one opens once everything in the room is done:
@@ -12,6 +14,8 @@
 //   pots     smash them till you find the key, and pick it up
 //   button   step on it, past the rolling acorns (`rollers`)
 //   tiles    step on them in the order they flash
+//   statues  bonk each till its light shines the right way (0 up, 1 right,
+//            2 down, 3 left: where it starts, then where it should)
 import { newMob, knockBack, inReach } from "./mobs.js";
 import { openOcarina } from "./ocarina.js";
 
@@ -31,14 +35,33 @@ export const ROOMS = [
   { season: 2, lamps: [[300, 400], [1100, 400]], mobs: [["moth", 450, 380], ["beetle", 950, 380], ["wisp", 600, 440], ["drake", 800, 440]] },
   { season: 4 },
 ];
-export const BOSS_ROOM = ROOMS.length - 1;
+const LOOK_OUT = [[320, 420, 0, 1], [1080, 420, 1, 3], [320, 660, 2, 1], [1080, 660, 0, 3]];
+export const CASTLE_ROOMS = [
+  { season: 5, mobs: [["knight", 420, 420], ["knight", 980, 420], ["knight", 700, 370]] },
+  { season: 5, statues: LOOK_OUT },
+  { season: 6, mobs: [["eye", 380, 400], ["eye", 1020, 400], ["eye", 560, 380], ["eye", 840, 380]] },
+  { season: 6, pots: [[280, 380], [500, 360], [900, 360], [1120, 380], [280, 640], [1120, 640], [400, 520], [1000, 520]], mobs: [["cat", 620, 400], ["cat", 800, 400]] },
+  { season: 7, rollers: [[405, -1], [505, 1], [605, -1]], button: [320, 335] },
+  { season: 7, mobs: [["cat", 420, 400], ["cat", 980, 400], ["eye", 600, 360], ["eye", 800, 360]] },
+  { season: 8, tiles: [[400, 410], [1000, 410], [400, 660], [1000, 660]] },
+  { season: 8, mobs: [["gargoyle", 380, 400], ["gargoyle", 1020, 400], ["gargoyle", 590, 370], ["gargoyle", 810, 370]] },
+  { season: 5, blocks: [[400, 610, 0], [600, 520, 1], [1000, 440, 2]], pads: [[400, 420, 0], [800, 520, 1], [1000, 640, 2]] },
+  { season: 6, statues: LOOK_OUT.slice(0, 2), mobs: [["knight", 460, 380], ["gargoyle", 940, 380], ["eye", 600, 450], ["cat", 800, 450]] },
+  { season: 9 },
+];
+export const BOSS_ROOM = ROOMS.length - 1;   // both have ten rooms first
+// Each dungeon by its place's name.
+export const DUNGEONS = { inside: { rooms: ROOMS, boss: "samo" }, castle: { rooms: CASTLE_ROOMS, boss: "squay" } };
+export const roomNow = (d) => DUNGEONS[d.place].rooms[d.room];
 
-export const newDungeon = () => ({ room: 0, done: ROOMS.map(() => false) });
+// `bonks` Squay still needs, and whether you've `met`: Squay remembers.
+export const newDungeon = (place) => ({ place, room: 0, done: ROOMS.map(() => false), bonks: BONKS, met: false });
+export const PORTAL = { x: 1060, y: 440 };
 
 // Go into room n. A room you've finished stays finished; any other is set
 // out afresh, so nothing can ever be stuck.
-export function enterRoom(g, n) {
-  const d = g.dungeon, r = ROOMS[n], done = d.done[n], xy = ([x, y]) => ({ x, y });
+export function enterRoom(g, n, place = "inside") {
+  const d = g.dungeon = g.dungeons[place], r = DUNGEONS[place].rooms[n], done = d.done[n], xy = ([x, y]) => ({ x, y });
   Object.assign(d, {
     room: n, time: 0, opened: done ? 9 : 0,
     lamps: (r.lamps || []).map((l) => ({ ...xy(l), lit: done })),
@@ -50,12 +73,16 @@ export function enterRoom(g, n) {
     button: r.button ? { ...xy(r.button), down: done } : null,
     rollers: done ? [] : (r.rollers || []).flatMap(([y, way]) => [0, 1].map((i) => ({ x: 100 + i * 620, y, way }))),
     tiles: r.tiles ? { at: done ? 4 : 0, show: done ? null : 0, order: shuffled(), hint: false, on: -1, spots: r.tiles.map(xy) } : null,
-    boss: n === BOSS_ROOM && !done ? newBoss() : null,
+    statues: (r.statues || []).map(([x, y, turn, want]) => ({ x, y, turn: done ? want : turn, want, swing: 0 })),
+    boss: n !== BOSS_ROOM || done ? null : place === "castle" ? newSquay(d.bonks) : newBoss(),
   });
+  if (n === BOSS_ROOM) d.met = true;
+  // Grabbed by Squay's hands? A magic ring takes you straight back.
+  d.portal = place === "castle" && n === 0 && d.met && !d.done[BOSS_ROOM];
   d.keyPot = d.pots[Math.floor(Math.random() * d.pots.length)];
   if (done) for (const b of d.blocks) Object.assign(b, d.pads.find((p) => p.c === b.c), { home: true });
-  g.mobs.inside = done ? [] : (r.mobs || []).map(([kind, x, y]) => ({ ...newMob(x, y), kind }));
-  g.blooms = g.blooms.filter((b) => b.place !== "inside");
+  g.mobs[g.dungeon.place] = done ? [] : (r.mobs || []).map(([kind, x, y]) => ({ ...newMob(x, y), kind }));
+  g.blooms = g.blooms.filter((b) => b.place !== place);
 }
 function shuffled() {
   const a = [0, 1, 2, 3];
@@ -67,6 +94,7 @@ function shuffled() {
 export const STONE = { x: 700, y: 440 };   // sings the way out, once Samo's beaten
 export const roomSolid = (d) => [
   ...d.lamps.map((l) => ({ x: l.x, y: l.y, rx: 48, ry: 28 })),
+  ...d.statues.map((s) => ({ x: s.x, y: s.y, rx: 50, ry: 28 })),
   ...d.pots.map((p) => ({ x: p.x, y: p.y, rx: 50, ry: 30 })),
   ...(d.room === BOSS_ROOM && d.done[BOSS_ROOM] ? [{ ...STONE, rx: 66, ry: 30 }] : []),
 ];
@@ -179,8 +207,8 @@ function stepBoss(g, dt) {
       events.push({ t: "bonk", kind: "samo", left: b.hits });
       be(b.hits ? "hurt" : "beaten");
       // Twice, it calls two moths to help.
-      if (b.hits === 3 || b.hits === 1) for (const s of [-1, 1]) g.mobs.inside.push({ ...newMob(700 + s * 330, 380, { x: b.x, y: b.y }), kind: "moth" });
-      if (!b.hits) for (const m of g.mobs.inside) Object.assign(m, { state: "pop", timer: 0, push: { x: 0, y: 0 } });
+      if (b.hits === 3 || b.hits === 1) for (const s of [-1, 1]) g.mobs[g.dungeon.place].push({ ...newMob(700 + s * 330, 380, { x: b.x, y: b.y }), kind: "moth" });
+      if (!b.hits) for (const m of g.mobs[g.dungeon.place]) Object.assign(m, { state: "pop", timer: 0, push: { x: 0, y: 0 } });
     } else if (b.timer >= DIZZY) be("aim");
   } else if (b.state === "hurt") { if (b.timer >= HURT) be("aim"); }
   else if (b.state === "beaten" && b.timer >= FALL) { g.dungeon.boss = null; return events; }
@@ -193,11 +221,66 @@ function stepBoss(g, dt) {
   return events;
 }
 
+// ─── Squay ────────────────────────────────────────────────────────────────
+// Floats out of reach, calling up helpers, then sending hands up out of the
+// floor under you: a ring shows where, so walk off it. Then it's worn out and
+// sinks down, and you can bonk it. Five bonks, and it remembers them.
+export const HAND_WARN = 1.15, HAND_GRAB = 0.35, HAND_GONE = 0.9, HAND_R = 62, HAND_EVERY = 1;
+export const GRABBED = 1.4;               // seconds being carried off
+export const HELPERS = ["eye", "cat", "knight", "gargoyle"];
+export const newSquay = (hits) => ({ kind: "squay", x: 700, y: 440, z: 80, state: "roar", timer: 0, hits, swing: 0, drift: 0, sent: 0, called: 0, hands: [] });
+
+function stepSquay(g, dt) {
+  const d = g.dungeon, b = d.boss, h = g.hero, mobs = g.mobs[d.place], events = [];
+  const be = (state) => Object.assign(b, { state, timer: 0, sent: 0 });
+  if (b.state === "roar" && b.timer === 0) events.push({ t: "shout", kind: "squay" });
+  b.timer += dt;
+  const down = ["dizzy", "hurt", "beaten"].includes(b.state);
+  b.z += ((down ? 0 : 80) - b.z) * Math.min(1, dt * 6);
+  if (!down && b.state !== "roar") { b.drift += dt; b.x = 700 + Math.sin(b.drift * 0.9) * 300; }
+  if (b.state === "roar") { if (b.timer >= ROAR) be("call"); }
+  else if (b.state === "call") {
+    if (!b.sent && b.timer >= 0.7) {
+      b.sent = 1;
+      // Never more than four at once.
+      if (mobs.length <= 2) for (const s of [-1, 1]) mobs.push({ ...newMob(700 + s * 380, 470, { x: b.x, y: b.y }), kind: HELPERS[b.called++ % 4] });
+    }
+    if (b.timer >= 2) be("hands");
+  } else if (b.state === "hands") {
+    const all = b.hits > 2 ? 3 : 4;
+    if (b.sent < all && b.timer >= b.sent * HAND_EVERY) { b.sent += 1; b.hands.push({ x: h.x, y: h.y, t: 0 }); }
+    if (b.sent === all && b.hands.length === 0) be("dizzy");
+  } else if (b.state === "dizzy") {
+    if (g.swing > 0 && b.swing !== g.swings && dist(b, h) < BOSS_REACH) {
+      b.swing = g.swings;
+      d.bonks = b.hits -= 1;
+      events.push({ t: "bonk", kind: "squay", left: b.hits });
+      be(b.hits ? "hurt" : "beaten");
+      if (!b.hits) for (const m of mobs) Object.assign(m, { state: "pop", timer: 0, push: { x: 0, y: 0 } });
+    } else if (b.timer >= DIZZY + 0.6) be("call");
+  } else if (b.state === "hurt") { if (b.timer >= HURT) be("call"); }
+  else if (b.state === "beaten" && b.timer >= FALL) { d.boss = null; return events; }
+  for (const a of b.hands) {
+    a.t += dt;
+    if (a.t < HAND_WARN || a.t > HAND_WARN + HAND_GRAB || Math.hypot(a.x - h.x, (a.y - h.y) * 1.4) > HAND_R) continue;
+    g.grab = GRABBED;
+    Object.assign(h, { x: a.x, y: a.y, moving: false, facing: "down" });
+    b.hands = [];
+    events.push({ t: "grab" });
+    return events;
+  }
+  b.hands = b.hands.filter((a) => a.t < HAND_WARN + HAND_GONE);
+  const far = dist(b, h);
+  if (down && far < BODY) { h.x += far ? ((h.x - b.x) / far) * (BODY - far) : 0; h.y += far ? ((h.y - b.y) / far) * (BODY - far) : BODY; }
+  return events;
+}
+
 // ─── A room, moved on ─────────────────────────────────────────────────────
 export const ROLL_SPEED = 230, ROLL_R = 62;
 export function stepDungeon(g, dir, dt) {
-  const d = g.dungeon, h = g.hero, r = ROOMS[d.room], events = [];
+  const d = g.dungeon, h = g.hero, r = roomNow(d), events = [];
   d.time += dt;
+  if (d.portal && dist(h, PORTAL) < 62) return [{ t: "portal" }];
   if (d.done[d.room]) {
     d.opened += dt;
     events.push(...pushBlocks(g, dir));
@@ -208,9 +291,13 @@ export function stepDungeon(g, dir, dt) {
     }
     return events;
   }
-  if (d.time <= dt && g.mobs.inside.length) events.push({ t: "shout", kind: g.mobs.inside[0].kind });
+  if (d.time <= dt && g.mobs[g.dungeon.place].length) events.push({ t: "shout", kind: g.mobs[g.dungeon.place][0].kind });
   if (g.swing > 0) {
     for (const l of d.lamps) if (!l.lit && inReach(h, l)) { l.lit = true; events.push({ t: "click" }); }
+    for (const s of d.statues) if (s.turn !== s.want && s.swing !== g.swings && inReach(h, s)) {
+      Object.assign(s, { swing: g.swings, turn: (s.turn + 1) % 4 });
+      events.push({ t: "click" });
+    }
     d.pots = d.pots.filter((p) => {
       if (!inReach(h, p)) return true;
       d.smashed.push({ x: p.x, y: p.y, age: 0 });
@@ -229,14 +316,14 @@ export function stepDungeon(g, dir, dt) {
     if (g.safe === 0 && Math.hypot(a.x - h.x, (a.y - h.y) * 1.3) < ROLL_R) { knockBack(g, { x: h.x + (a.x - h.x) * 0.3, y: h.y - 60 }); events.push({ t: "bump" }); }
   }
   if (d.button && dist(h, d.button) < 55) d.button.down = true;
-  if (d.boss) events.push(...stepBoss(g, dt));
+  if (d.boss) events.push(...(d.boss.kind === "squay" ? stepSquay : stepBoss)(g, dt));
 
-  const all = g.mobs.inside.length === 0 && d.lamps.every((l) => l.lit) && d.blocks.every((b) => b.home)
+  const all = g.mobs[g.dungeon.place].length === 0 && d.lamps.every((l) => l.lit) && d.statues.every((s) => s.turn === s.want) && d.blocks.every((b) => b.home)
     && (!r.pots || d.gotKey) && (!d.button || d.button.down) && (!d.tiles || d.tiles.at === 4) && !d.boss;
   if (all) {
     d.done[d.room] = true;
     d.rollers = [];
-    if (d.room === BOSS_ROOM) g.cleared = true;
+    if (d.room === BOSS_ROOM && d.place === "inside") g.cleared = true;
     events.push({ t: "solved" });
   }
   return events;

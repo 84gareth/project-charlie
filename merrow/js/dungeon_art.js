@@ -1,8 +1,9 @@
-// The dungeon's rooms and puzzles: two rooms for each season, then Samo's.
-import { FLOOR, DOOR_X, ROOMS, BOSS_ROOM, STONE, TILE_R, flashing } from "./dungeon.js";
+// The dungeon's rooms and puzzles: two rooms for each season, then Samo's;
+// and the dark castle's, then Squay's.
+import { FLOOR, DOOR_X, BOSS_ROOM, STONE, TILE_R, PORTAL, HAND_WARN, HAND_GONE, roomNow, flashing } from "./dungeon.js";
 import { INK, rand, oval, shape, shadow, twinkle } from "./art.js";
 import { NOTE_COLOURS, SONG_PICS, drawPic } from "./pics.js";
-import { drawSamo } from "./cool_art.js";
+import { drawSamo, drawSquay, drawHand, drawGrab } from "./cool_art.js";
 
 const LOOKS = [
   { wall: "#7d4f63", dark: "#5c3850", floor: "#dba9a0", line: "#c78e88", glow: "#ffb8da" },
@@ -10,30 +11,42 @@ const LOOKS = [
   { wall: "#8a5231", dark: "#653820", floor: "#d9a266", line: "#bf8850", glow: "#ffb14a" },
   { wall: "#4c6c97", dark: "#364f78", floor: "#bcd3e6", line: "#a0bbd3", glow: "#d9f6ff" },
   { wall: "#46305e", dark: "#301f46", floor: "#8d6f8f", line: "#775a7c", glow: "#c084ff" },
+  // The castle's, all stone.
+  { wall: "#4c5a8a", dark: "#333f69", floor: "#a9b1cf", line: "#8c95b8", glow: "#5fd0ff" },
+  { wall: "#2f6a68", dark: "#1d4a4b", floor: "#9cc4b8", line: "#7da89d", glow: "#7dffcf" },
+  { wall: "#7a3b52", dark: "#54243a", floor: "#cba0a4", line: "#b08388", glow: "#ff8a6a" },
+  { wall: "#5b4690", dark: "#3d2c69", floor: "#b8a9d6", line: "#9b8bbd", glow: "#d49bff" },
+  { wall: "#123f58", dark: "#0a2a40", floor: "#5f93a0", line: "#4b7c8b", glow: "#8dffe0" },
 ];
-const GEMS = ["#4a90e2", "#e8504a"];
+const GEMS = ["#4a90e2", "#e8504a", "#4fb95a"];
 // Blocks and pads match by shape as well as colour.
-const mark = (ctx, x, y, c, fill) => (c ? shape(ctx, `M${x} ${y - 15} L${x + 17} ${y + 12} H${x - 17} Z`, fill, 4) : oval(ctx, x, y, 15, 13, fill, 4));
+const mark = (ctx, x, y, c, fill) => (c === 2 ? shape(ctx, `M${x - 14} ${y - 13} h28 v26 h-28 Z`, fill, 4) : c ? shape(ctx, `M${x} ${y - 15} L${x + 17} ${y + 12} H${x - 17} Z`, fill, 4) : oval(ctx, x, y, 15, 13, fill, 4));
 
 export function drawRoom(ctx, cam, v, g, now) {
-  const d = g.dungeon, look = LOOKS[ROOMS[d.room].season];
+  const d = g.dungeon, look = LOOKS[roomNow(d).season];
   const { x, y, w, h } = FLOOR, L = x - 55, R = x + w + 55, T = y - 22, B = y + h + 26;
   ctx.fillStyle = "#1d1428";
   ctx.fillRect(cam.x, cam.y, v.w, v.h);
   shape(ctx, `M${L - 50} ${B + 14} V70 Q${L - 40} 30 ${L + 20} 30 H${R - 20} Q${R + 40} 30 ${R + 50} 70 V${B + 14} Z`, look.dark, 10);
   shape(ctx, `M${L} ${T} V84 Q${L} 60 ${L + 24} 60 H${R - 24} Q${R} 60 ${R} 84 V${T} Z`, look.wall, 8);
-  // Wood grain up the wall.
-  for (let i = 0; i < 22; i++) {
+  const stone = d.place === "castle";
+  // Bricks, or wood grain up the wall.
+  if (stone) for (let i = 0; i < 60; i++) {
+    const row = i % 5, bx = L + 20 + Math.floor(i / 5) * 98 + (row % 2) * 48;
+    if (Math.abs(bx + 40 - DOOR_X) > 150 && bx < R - 90) shape(ctx, `M${bx} ${88 + row * 36} h78 v26 h-78 Z`, rand(i + d.room) > 0.6 ? look.dark : null, 4, look.dark);
+  }
+  else for (let i = 0; i < 22; i++) {
     const gx = L + 30 + i * 54 + rand(i + d.room) * 20;
     if (Math.abs(gx - DOOR_X) > 120) shape(ctx, `M${gx} ${80 + rand(i) * 40} Q${gx + 10} 150 ${gx - 4} ${T - 16 - rand(i + 9) * 40}`, null, 7, look.dark);
   }
   shape(ctx, `M${L} ${T} H${R} V${B} H${L} Z`, look.floor, 8);
   ctx.save();
   ctx.beginPath(); ctx.rect(L + 4, T + 4, R - L - 8, B - T - 8); ctx.clip();
-  for (let i = 1; i < 9; i++) oval(ctx, DOOR_X, y + h * 0.5, i * 95, i * 44, null, 5, look.line);
+  if (stone) for (let i = 0; i < 9; i++) shape(ctx, `M${L} ${T + i * 66} H${R} ${Array.from({ length: 9 }, (_, k) => `M${L + k * 146 + (i % 2) * 73} ${T + i * 66} v66`).join(" ")}`, null, 5, look.line);
+  else for (let i = 1; i < 9; i++) oval(ctx, DOOR_X, y + h * 0.5, i * 95, i * 44, null, 5, look.line);
   if (d.room === BOSS_ROOM) for (let i = 0; i < 12; i++) shape(ctx, `M${DOOR_X + Math.cos(i * 0.52) * 170} ${535 + Math.sin(i * 0.52) * 90} L${DOOR_X + Math.cos(i * 0.52 + 0.1) * 560} ${535 + Math.sin(i * 0.52 + 0.1) * 300}`, null, 6, `rgba(125,240,255,${0.3 + Math.sin(now * 2 + i) * 0.15})`);
   ctx.restore();
-  trimmings(ctx, ROOMS[d.room].season, look, L, R, now);
+  trimmings(ctx, roomNow(d).season, look, L, R, now);
   if (d.room < BOSS_ROOM) topDoor(ctx, d, T, now);
   // The way back.
   shape(ctx, `M${DOOR_X - 78} ${B - 4} H${DOOR_X + 78} V920 H${DOOR_X - 78} Z`, d.room ? "#3a2742" : "#fff3b8", 8);
@@ -49,10 +62,42 @@ export function drawRoom(ctx, cam, v, g, now) {
     mark(ctx, p.x, p.y, p.c, GEMS[p.c]);
   }
   if (d.tiles) tiles(ctx, d.tiles, now);
+  if (d.portal) {
+    // The magic ring back to Squay.
+    const { x: px, y: py } = PORTAL;
+    oval(ctx, px, py, 92, 54, "rgba(192,132,255,0.35)");
+    for (let i = 0; i < 4; i++) oval(ctx, px, py, 74 - i * 17, 43 - i * 10, i % 2 ? "#4338a8" : "#c084ff", 4);
+    for (let i = 0; i < 6; i++) twinkle(ctx, px + Math.cos(now * 2 + i * 1.05) * 78, py - 10 + Math.sin(now * 2 + i * 1.05) * 44, 13, "#ffffff");
+  }
+  for (const s of d.statues) {
+    // Its beam of light: gold and long once it's right.
+    const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][s.turn], right = s.turn === s.want, far = right ? 380 : 120, n = right ? 34 : 22;
+    ctx.globalAlpha = right ? 0.6 + Math.sin(now * 5) * 0.1 : 0.5;
+    shape(ctx, `M${s.x + dy * 10} ${s.y - 34 + dx * 10} L${s.x + dx * far + dy * n} ${s.y - 34 + dy * far + dx * n} L${s.x + dx * far - dy * n} ${s.y - 34 + dy * far - dx * n} L${s.x - dy * 10} ${s.y - 34 - dx * 10} Z`, right ? "#ffe25a" : "#d6f4ff");
+    ctx.globalAlpha = 1;
+  }
 }
 
 // What hangs from the top of the wall, and what floats in the air.
 function trimmings(ctx, season, look, L, R, now) {
+  if (season > 4) {
+    // Banners and cold torches.
+    for (const [i, x] of [L + 150, L + 365, R - 365, R - 150].entries()) {
+      if (i % 3 === 0) {
+        const s = Math.sin(now * 1.6 + i) * 4;
+        shape(ctx, `M${x - 40} 74 H${x + 40} L${x + 38 + s} 214 L${x + s} 188 L${x - 38 + s} 214 Z`, "#241c48", 6);
+        oval(ctx, x + s * 0.5, 126, 23, 17, look.glow, 5);
+        oval(ctx, x + s * 0.5, 126, 5, 13, INK);
+        for (const k of [-16, 0, 16]) shape(ctx, `M${x + k + s * 0.5} 150 q${7 + s} 14 0 26`, null, 5, look.glow);
+      } else {
+        const f = Math.sin(now * 12 + i) * 5;
+        oval(ctx, x, 138, 58, 58, look.glow + "44");
+        shape(ctx, `M${x - 11} 206 L${x - 17} 166 H${x + 17} L${x + 11} 206 Z`, "#241c48", 5);
+        shape(ctx, `M${x - 16} 164 Q${x - 22} 136 ${x + f} 106 Q${x + 23} 136 ${x + 16} 164 Z`, look.glow, 5);
+      }
+    }
+    return;
+  }
   for (let i = 0; i < 13; i++) {
     const x = L + 40 + i * 92, len = 34 + rand(i + season * 20) * 52, s = Math.sin(now * 1.2 + i) * 4;
     if (Math.abs(x - DOOR_X) < 135) continue;
@@ -72,16 +117,17 @@ function trimmings(ctx, season, look, L, R, now) {
 
 function topDoor(ctx, d, T, now) {
   const k = d.done[d.room] ? Math.min(1, d.opened / 0.7) : 0, x = DOOR_X, boss = d.room === BOSS_ROOM - 1;
+  const squay = boss && d.place === "castle";
   shape(ctx, `M${x - 98} ${T + 4} V150 A98 88 0 0 1 ${x + 98} 150 V${T + 4} Z`, boss ? "#2b1938" : "#6d6480", 8);
   shape(ctx, `M${x - 74} ${T + 4} V154 A74 66 0 0 1 ${x + 74} 154 V${T + 4} Z`, "#fff0ad", 6);
-  if (boss) for (const s of [-1, 1]) shape(ctx, `M${x + s * 84} 96 Q${x + s * 128} 92 ${x + s * 138} 44 Q${x + s * 96} 60 ${x + s * 62} 74 Z`, "#7df0ff", 6);
+  if (boss) for (const s of [-1, 1]) shape(ctx, `M${x + s * 84} 96 Q${x + s * 128} 92 ${x + s * 138} 44 Q${x + s * 96} 60 ${x + s * 62} 74 Z`, squay ? "#ff7a59" : "#7df0ff", 6);
   if (k < 1) {
     ctx.save();
     ctx.beginPath(); ctx.rect(x - 78, 80, 156, T - 78); ctx.clip();
     ctx.translate(0, -k * 200);
-    shape(ctx, `M${x - 74} ${T + 4} V154 A74 66 0 0 1 ${x + 74} 154 V${T + 4} Z`, boss ? "#5b3a52" : "#9a6a45", 7);
+    shape(ctx, `M${x - 74} ${T + 4} V154 A74 66 0 0 1 ${x + 74} 154 V${T + 4} Z`, squay ? "#127a8a" : boss ? "#5b3a52" : d.place === "castle" ? "#6a6f96" : "#9a6a45", 7);
     shape(ctx, `M${x - 37} 100 V${T} M${x} 90 V${T} M${x + 37} 100 V${T}`, null, 5);
-    if (boss) for (const s of [-1, 1]) { oval(ctx, x + s * 27, 172, 19, 16, "#ffb52e", 6); oval(ctx, x + s * 27, 172, 5, 12, "#c22a1c"); shape(ctx, `M${x + s * 52} 142 L${x + s * 8} 158`, null, 9); }
+    if (boss) for (const s of [-1, 1]) { oval(ctx, x + s * 27, 172, 19, 16, squay ? "#c6ff5a" : "#ffb52e", 6); oval(ctx, x + s * 27, 172, ...(squay ? [13, 4, INK] : [5, 12, "#c22a1c"])); shape(ctx, `M${x + s * 52} 142 L${x + s * 8} 158`, null, 9); }
     else {
       oval(ctx, x, 186, 27, 27, "#ffd84d", 6);
       oval(ctx, x, 181, 7, 7, INK);
@@ -113,6 +159,17 @@ export function roomThings(ctx, g, now) {
     shape(ctx, `M${l.x - 24} ${l.y + 8} Q${l.x - 14} ${l.y - 30} ${l.x - 16} ${l.y - 58} H${l.x + 16} Q${l.x + 14} ${l.y - 30} ${l.x + 24} ${l.y + 8} Z`, "#fff6e0", 6);
     shape(ctx, `M${l.x - 62} ${l.y - 52} A62 58 0 0 1 ${l.x + 62} ${l.y - 52} Q${l.x} ${l.y - 36} ${l.x - 62} ${l.y - 52} Z`, l.lit ? "#ffd84d" : "#7b7690", 7);
     for (const [dx, dy, r] of [[-28, -72, 9], [4, -90, 11], [32, -70, 8]]) oval(ctx, l.x + dx, l.y + dy, r, r * 0.85, l.lit ? "#ffffff" : "#97929f", 3);
+  });
+  for (const s of d.statues) add(s.y, () => {
+    // An owl on a stand, turned the way its light shines.
+    const right = s.turn === s.want, side = s.turn === 1 ? 1 : s.turn === 3 ? -1 : 0, c = right ? "#ffd84d" : "#8d92b0";
+    shadow(ctx, s.x, s.y + 8, 60);
+    shape(ctx, `M${s.x - 44} ${s.y + 10} L${s.x - 34} ${s.y - 16} H${s.x + 34} L${s.x + 44} ${s.y + 10} Z`, "#5a5f80", 6);
+    shape(ctx, `M${s.x - 36} ${s.y - 14} Q${s.x - 48} ${s.y - 84} ${s.x - 34} ${s.y - 120} L${s.x - 14} ${s.y - 104} H${s.x + 14} L${s.x + 34} ${s.y - 120} Q${s.x + 48} ${s.y - 84} ${s.x + 36} ${s.y - 14} Z`, c, 6);
+    shape(ctx, `M${s.x - 12} ${s.y - 46} q12 9 24 0 M${s.x - 14} ${s.y - 32} q14 9 28 0`, null, 4);
+    if (s.turn === 0) return;   // looking away
+    for (const e of side ? [side * 14] : [-15, 15]) { oval(ctx, s.x + e, s.y - 80, 14, 14, right ? "#ffffff" : "#d6f4ff", 5); oval(ctx, s.x + e + side * 5, s.y - 79, 5, 6, INK); }
+    shape(ctx, `M${s.x + side * 24 - 6} ${s.y - 68} h12 l-6 13 Z`, "#ff9a3c", 4);
   });
   for (const p of d.pots) add(p.y, () => {
     shadow(ctx, p.x, p.y + 6, 50);
@@ -146,13 +203,21 @@ export function roomThings(ctx, g, now) {
     shadow(ctx, a.x, a.y + 8, 50);
     ctx.translate(a.x, a.y - 40);
     ctx.rotate((a.x / 48) % (Math.PI * 2));
+    if (d.place === "castle") {
+      for (let i = 0; i < 8; i++) { const c = Math.cos(i * 0.785), n = Math.sin(i * 0.785); shape(ctx, `M${c * 38 - n * 10} ${n * 38 + c * 10} L${c * 62} ${n * 62} L${c * 38 + n * 10} ${n * 38 - c * 10} Z`, "#cfd3e2", 4); }
+      oval(ctx, 0, 0, 43, 43, "#3b3f5c", 7);
+      oval(ctx, -13, -13, 11, 9, "#8d92b0");
+      ctx.restore();
+      return;
+    }
     oval(ctx, 0, 0, 47, 47, "#b9743a", 7);
     shape(ctx, "M-46 -8 A47 47 0 0 1 46 -8 Q0 14 -46 -8 Z", "#6f4527", 6);
     shape(ctx, "M0 -46 V-62", null, 10);
     oval(ctx, -14, 22, 11, 7, "#e0a565");
     ctx.restore();
   });
-  if (d.boss) add(d.boss.y, () => drawSamo(ctx, d.boss, now));
+  if (d.boss) add(d.boss.y, () => (d.boss.kind === "squay" ? drawSquay : drawSamo)(ctx, d.boss, now));
+  for (const a of d.boss?.hands || []) add(a.t < HAND_WARN ? 0 : a.y + 2, () => drawHand(ctx, a, now, HAND_WARN, HAND_GONE));
   if (d.room === BOSS_ROOM && d.done[BOSS_ROOM]) add(STONE.y, () => {
     const { x, y } = STONE;
     shadow(ctx, x, y + 8, 78);
@@ -166,13 +231,17 @@ export function roomThings(ctx, g, now) {
   return things;
 }
 
-// On the screen: a dot for each room, with Samo's eyes at the end, along the
-// bottom; and in Samo's room, a star for each bonk still to go.
+// Squay's hand carrying you off: how far up you are.
+export const carried = (g) => (g.grab > 0 ? Math.max(0, 1.05 - g.grab) * 620 : 0);
+export const drawCarry = (ctx, g, now) => { if (g.grab > 0) drawGrab(ctx, g.hero.x, g.hero.y - carried(g), now); };
+
+// On the screen: a dot for each room, with the boss's eyes at the end, along the
+// bottom; and in the boss's room, a star for each bonk still to go.
 export function drawProgress(ctx, g, w, h) {
   const d = g.dungeon, x = w / 2 - BOSS_ROOM * 9;
   ctx.beginPath(); ctx.roundRect(x - 20, h - 38, BOSS_ROOM * 18 + 46, 28, 14);
   ctx.fillStyle = "rgba(29,20,40,0.75)"; ctx.fill();
   for (let i = 0; i < BOSS_ROOM; i++) oval(ctx, x + i * 18, h - 24, i === d.room ? 8 : 5, i === d.room ? 8 : 5, i === d.room ? "#ffffff" : d.done[i] ? "#7dec8a" : "#7b7690");
-  for (const e of [-6, 6]) oval(ctx, x + BOSS_ROOM * 18 + 4 + e, h - 24, 5, d.room === BOSS_ROOM ? 8 : 5, d.done[BOSS_ROOM] ? "#7dec8a" : "#ffb52e");
+  for (const e of [-6, 6]) oval(ctx, x + BOSS_ROOM * 18 + 4 + e, h - 24, 5, d.room === BOSS_ROOM ? 8 : 5, d.done[BOSS_ROOM] ? "#7dec8a" : d.place === "castle" ? "#c6ff5a" : "#ffb52e");
   if (d.boss) for (let i = 0; i < d.boss.hits; i++) twinkle(ctx, w / 2 - 80 + i * 40, 34, 19, "#ffb52e");
 }

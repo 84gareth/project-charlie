@@ -29,16 +29,25 @@ export const DUNGEON_KINDS = {
   beetle: { hello: "Charge!", bye: "Clonk!", pitch: 0.5, rate: 1.2, voice: 1 },
   wisp: { hello: "Woooo! Boo!", bye: "Boo hoo!", pitch: 1.3, rate: 0.6, voice: 3 },
   drake: { hello: "Raaar! Brrr!", bye: "Brrr!", pitch: 1.6, rate: 0.8, voice: 4 },
+  // In the dark castle.
+  knight: { hello: "Who goes there?", bye: "Clatter, clatter!", pitch: 0.3, rate: 0.9, voice: 1 },
+  eye: { hello: "I see you!", bye: "I can't see!", pitch: 1.7, rate: 0.7, voice: 3 },
+  gargoyle: { hello: "Stone smash!", bye: "Crumble!", pitch: 0.2, rate: 0.7, voice: 4 },
+  cat: { hello: "Meow! Got you!", bye: "Hiss!", pitch: 1.4, rate: 1.2, voice: 2 },
+  squay: { hello: "I am Squay! My hands will get you!", bye: "Noooo! Squay is beaten!", ow: "Eek!", grab: "Got you! Back to the start!", pitch: 1.8, rate: 0.8, voice: 5 },
   samo: { hello: "I am Samo! This is my tree!", bye: "Oh no! You win, little hero!", ow: "Ow!", pitch: 0.1, rate: 0.75, voice: 0 },
 };
 // t seconds into its chase: how fast at you, and how fast sideways.
 const moves = {
   moth: (t) => [150, Math.cos(t * 5) * 190],
   wisp: (t) => [120, Math.cos(t * 2) * 60],
+  knight: (t) => [135, Math.cos(t * 1.6) * 130],
+  eye: () => [115, 170],
+  gargoyle: (t) => [Math.max(0, Math.sin(t * 3.6)) * 340, 0],
   drake: (t) => [Math.max(0, Math.sin(t * 5)) * 310, 0],
 };
-// The beetle stops and aims, then charges in a straight line.
-export const BEETLE = { aim: 1, dash: 0.8, all: 2.2, speed: 380 };
+// These stop and aim, then charge in a straight line.
+export const DASH = { beetle: { aim: 1, dash: 0.8, all: 2.2, speed: 380 }, cat: { aim: 0.8, dash: 0.55, all: 1.7, speed: 470 } };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -97,11 +106,12 @@ export function stepMob(m, others, steer, keep, dt) {
   } else if (m.state === "chase") {
     const to = steer(m), d = dist(m, to) || 1;
     let ux = (to.x - m.x) / d, uy = (to.y - m.y) / d, [fast, side] = moves[m.kind]?.(m.timer) || [MOB_SPEED, 0];
-    if (m.kind === "beetle") {
-      const k = m.timer % BEETLE.all;
-      if (k < BEETLE.aim || !m.aim) m.aim = [ux, uy];
+    const dash = DASH[m.kind];
+    if (dash) {
+      const k = m.timer % dash.all;
+      if (k < dash.aim || !m.aim) m.aim = [ux, uy];
       [ux, uy] = m.aim;
-      fast = k > BEETLE.aim && k < BEETLE.aim + BEETLE.dash ? BEETLE.speed : 0;
+      fast = k > dash.aim && k < dash.aim + dash.dash ? dash.speed : 0;
     }
     m.x += (ux * fast - uy * side) * dt;
     m.y += (uy * fast + ux * side) * dt;
