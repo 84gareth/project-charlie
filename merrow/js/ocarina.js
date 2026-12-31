@@ -17,7 +17,9 @@ export const SONGS = [
   { id: "inside", row: "bottom", tune: [2, 1, 0, 1] },
   { id: "field", row: "bottom", tune: [1, 3, 4, 4] },
 ];
-export const songOf = (id) => SONGS.find((s) => s.id === id);
+// Samo's room teaches this one: it gets you out of the dungeon (Charlie).
+export const OUT = { id: "out", tune: [0, 1, 2, 4] };
+export const songOf = (id) => [...SONGS, OUT].find((s) => s.id === id);
 export const knowsAll = (g) => g.learned.length === SONGS.length;
 
 // In a lesson the stone plays its tune first, one note every BEAT.
@@ -60,6 +62,7 @@ export function playNote(g, n) {
   if (p.lesson) {
     if (n === nextNote(g)) p.at += 1;
     if (p.at === songOf(p.lesson).tune.length) {
+      if (p.lesson === OUT.id) { g.panel = null; return [...events, { t: "song", song: OUT.id }]; }
       g.learned.push(p.lesson);
       events.push({ t: "learned", song: p.lesson });
       g.panel = null;

@@ -1,7 +1,7 @@
 // The Legend of Merrow: the rules, with no page in sight. Charlie's start:
 // "First you find the sword, then you talk to the great tree, then you go
-// inside it." Then: baddies come out of the tree, there are more inside, and
-// you beat them all with only your sword (mobs.js).
+// inside it." Then: baddies come out of the tree (mobs.js), and inside it is
+// a dungeon, with Samo at the end (dungeon.js).
 //
 // step(game, input, dt) moves everything on and returns what happened:
 //   sword    you found the sword
@@ -15,18 +15,23 @@
 //   bump     a baddie bumped you back (you lose nothing)
 //   ocarina  you found the fairy ocarina
 //   note     a singing stone plays you note n (ocarina.js)
+//   click    a lamp, block, or key in the dungeon did its job
+//   smash    a pot broke
+//   solved   that room's done, and its door opens
+//   stomp    Samo landed; bonk: you bonked it, `left` to go
 //   place    you walked into g.place ("glade", "inside", "field",
 //            "pools", "town" or "hall")
 
-import { KINDS, newMob, stepMob, canHit, inReach, strike, HOP, BUMP, POP } from "./mobs.js";
+import { KINDS, newMob, stepMob, canHit, inReach, strike, knockBack, HOP, BUMP, POP } from "./mobs.js";
+import { ROOMS, FLOOR, DOOR_X, newDungeon, enterRoom, stepDungeon, roomSolid } from "./dungeon.js";
 import { SONGS, openOcarina, stepOcarina } from "./ocarina.js";
 
 // ─── Places ───────────────────────────────────────────────────────────────
 export const PLACES = {
   // The glade round the Great Raru Tree.
   glade: { w: 2400, h: 1800, start: { x: 1200, y: 1480 }, back: { x: 1200, y: 1080 }, gate: { x: 1200, y: 1580 } },
-  // The hollow inside it: a round room.
-  inside: { w: 1400, h: 900, start: { x: 700, y: 730 } },
+  // The dungeon inside it: every room is this big.
+  inside: { w: 1400, h: 900, start: { x: DOOR_X, y: 710 }, top: { x: DOOR_X, y: 345 } },
   // The big field outside Raru Forest.
   field: { w: 3000, h: 1900, start: { x: 1500, y: 400 }, gate: { x: 1500, y: 1680 } },
   // Past it: full of fields, with puddles and swimming pools.
@@ -36,7 +41,6 @@ export const PLACES = {
   hall: { w: 1400, h: 960, start: { x: 700, y: 760 } },
 };
 export const WALK = { x: 150, y: 800, w: 2100, h: 870 };        // the glade's grass
-export const ROOM = { x: 700, y: 520, rx: 500, ry: 300 };       // the hollow's floor
 export const TREE = { x: 1200, y: 960 };                        // the foot of the Raru Tree
 export const SWORD_AT = { x: 340, y: 1250 };
 // Things you walk round, as ovals.
@@ -90,7 +94,7 @@ export const TOWN_SOLID = [
 ];
 export const HALL = { x: 150, y: 420, w: 1100, h: 420 };
 
-const LAND = { town: [TOWN_SOLID, TOWN], hall: [[], HALL],  glade: [SOLID, WALK], field: [FIELD_SOLID, FIELD], pools: [POOLS_SOLID, POOLS] };
+const LAND = { town: [TOWN_SOLID, TOWN], hall: [[], HALL], inside: [[], FLOOR],  glade: [SOLID, WALK], field: [FIELD_SOLID, FIELD], pools: [POOLS_SOLID, POOLS] };
 const GAP = 95;                    // half the width of the way in and out
 
 // ─── The hero ─────────────────────────────────────────────────────────────
@@ -111,9 +115,9 @@ export const LINES = [
   { text: "You found the sword! Well done.", pic: "sword" },
   { text: "Oh no! Baddies are in my tummy! Here they come!", pic: "baddie" },
   // Once you've beaten the ones outside.
-  { text: "Hooray! But more are inside. Come in and help me!", pic: "door" },
-  // Once you've beaten the ones inside.
-  { text: "You did it! They are all gone. Thank you, little hero!", pic: "tree" },
+  { text: "Hooray! But big Samo is inside me. Come in and help me!", pic: "door" },
+  // Once you've beaten Samo and come out.
+  { text: "You did it! Samo is gone. Thank you, little hero!", pic: "tree" },
   { text: "Now go out of my forest. Find the fairy ocarina!", pic: "ocarina" },
 ];
 export const BURST_LINE = 3, COME_IN_LINE = 4, THANKS_LINE = 5, GO_LINE = 6;
@@ -121,9 +125,8 @@ export const BURST_LINE = 3, COME_IN_LINE = 4, THANKS_LINE = 5, GO_LINE = 6;
 export const lineSeconds = (n) => 1.2 + LINES[n].text.length * 0.065;
 
 // ─── The baddies ──────────────────────────────────────────────────────────
-// Where the ones from the tree land, and where the ones inside wait.
+// Where the ones from the tree land.
 export const OUTSIDE = [{ x: 960, y: 1130 }, { x: 1440, y: 1130 }, { x: 1010, y: 1330 }, { x: 1390, y: 1330 }];
-export const INSIDE = [{ x: 420, y: 430 }, { x: 980, y: 430 }, { x: 560, y: 330 }, { x: 840, y: 330 }, { x: 700, y: 420 }, { x: 700, y: 290 }];
 // The ones in the pools, in gangs of three, a different shape each gang
 // (mobs.js). Each waits till you come near with your sword, so they don't all
 // come at once.
@@ -133,12 +136,11 @@ export const IN_POOLS = GANGS.flatMap(([x, y], i) => [[x, y - 60], [x - 70, y + 
 export const SIGHT = 430;
 const EVERY = 0.45;               // seconds between one jumping out and the next
 export const BURST = OUTSIDE.length * EVERY + HOP;
-export const KNOCK = 0.25;        // seconds flying back from a bump
-export const SAFE = 1.3;          // then nothing can bump you for a moment
+export { SAFE } from "./mobs.js";
 export const left = (g) => g.mobs[g.place].filter((m) => m.state !== "pop").length;
 
 export function newGame() {
-  return {
+  const g = {
     place: "glade",
     hero: { ...PLACES.glade.start, facing: "up", moving: false },
     sword: false,
@@ -147,9 +149,11 @@ export function newGame() {
     swings: 0,     // how many you've done
     knock: { x: 0, y: 0, t: 0 },
     safe: 0,
-    mobs: { glade: [], inside: INSIDE.map((m) => newMob(m.x, m.y)), field: [], town: [], hall: [],
+    mobs: { glade: [], inside: [], field: [], town: [], hall: [],
       pools: IN_POOLS.map((m) => ({ ...newMob(m.x, m.y), kind: m.kind, state: "wait" })) },
-    cleared: false,   // are the ones inside all beaten?
+    dungeon: newDungeon(),
+    cleared: false,   // is Samo beaten?
+    thanked: false,   // has the tree said thank you?
     ocarina: false,
     prize: "sword",   // what you're holding up
     learned: [],      // songs you know
@@ -163,6 +167,8 @@ export function newGame() {
     // opening, open
     tree: { state: "asleep", line: -1, timer: 0 },
   };
+  enterRoom(g, 0);
+  return g;
 }
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -175,14 +181,9 @@ export const dreaming = (g) => g.tree.state === "asleep" && !g.sword && nearTree
 export const still = (g) => g.holdUp > 0 || !!g.panel || g.tree.state === "talking";
 
 // Keep the hero on the floor and out of solid things.
-export function keepIn(place, p) {
-  if (place === "inside") {
-    const k = Math.hypot((p.x - ROOM.x) / ROOM.rx, (p.y - ROOM.y) / ROOM.ry);
-    if (k > 1) { p.x = ROOM.x + (p.x - ROOM.x) / k; p.y = ROOM.y + (p.y - ROOM.y) / k; }
-    return;
-  }
+export function keepIn(place, p, more = []) {
   const [solid, walk] = LAND[place];
-  for (const s of solid) {
+  for (const s of [...solid, ...more]) {
     const dx = p.x - s.x, dy = p.y - s.y, k = Math.hypot(dx / s.rx, dy / s.ry);
     if (k >= 1) continue;
     if (k < 0.01) p.y = s.y + s.ry;
@@ -206,20 +207,19 @@ function steer(g, m) {
   return h;
 }
 
+const extra = (g) => (g.place === "inside" ? roomSolid(g.dungeon) : []);
 function fight(g, dt) {
   const events = [], h = g.hero, mobs = g.mobs[g.place];
   for (const m of mobs) if (m.state === "wait" && g.sword && dist(m, h) <= SIGHT) {
     Object.assign(m, { state: "look", timer: 0 });
     events.push({ t: "shout", kind: m.kind });
   }
-  for (const m of mobs) stepMob(m, mobs, () => steer(g, m), (x) => keepIn(g.place, x), dt);
+  for (const m of mobs) stepMob(m, mobs, () => steer(g, m), (x) => keepIn(g.place, x, extra(g)), dt);
   for (const m of mobs) {
     if (g.swing > 0 && canHit(m) && m.swing !== g.swings && inReach(h, m)) {
       events.push({ t: strike(m, h, g.swings) ? "beaten" : "hit", kind: m.kind });
     } else if (m.state === "chase" && g.safe === 0 && Math.hypot(m.x - h.x, m.y - h.y) <= BUMP) {
-      const d = Math.hypot(h.x - m.x, h.y - m.y) || 1;
-      g.knock = { x: ((h.x - m.x) / d) * 520, y: ((h.y - m.y) / d) * 520, t: KNOCK };
-      g.safe = SAFE;
+      knockBack(g, m);
       Object.assign(m, { state: "rest", timer: 0 });
       events.push({ t: "bump" });
     }
@@ -238,6 +238,13 @@ function goTo(g, place, at, facing) {
   return { t: "place", place };
 }
 
+// Into room n of the dungeon, from the door at the bottom or the top.
+export function goInRoom(g, n, from = "start") {
+  const e = goTo(g, "inside", PLACES.inside[from], from === "start" ? "up" : "down");
+  enterRoom(g, n);
+  return e;
+}
+
 // What a song does. The top row changes the world; the bottom row takes you
 // somewhere (inside the tree only once its door is open).
 export function sing(g, song) {
@@ -247,7 +254,9 @@ export function sing(g, song) {
   if (song === "rain") Object.assign(g, { sunny: false, rain: true });
   if (song === "night") Object.assign(g, { sunny: false, night: true });
   if (song === "field") return [goTo(g, "field", PLACES.field.start, "down")];
-  if (song === "inside" && g.tree.state === "open") return [goTo(g, "inside", PLACES.inside.start, "up")];
+  if (song === "inside" && g.tree.state === "open") return [goInRoom(g, 0)];
+  // Out of the dungeon, to where you went in.
+  if (song === "out") return [goTo(g, "glade", PLACES.glade.back, "down")];
   if (song === "tree" || song === "inside") return [goTo(g, "glade", PLACES.glade.back, "up")];
   return [];
 }
@@ -266,7 +275,7 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
     g.knock.t -= dt;
     h.x += g.knock.x * dt;
     h.y += g.knock.y * dt;
-    keepIn(g.place, h);
+    keepIn(g.place, h, extra(g));
   }
 
   // Walk.
@@ -276,7 +285,7 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
     h.y += dir.y * SPEED * dt;
     if (Math.abs(dir.x) > Math.abs(dir.y)) h.facing = dir.x < 0 ? "left" : "right";
     else h.facing = dir.y < 0 ? "up" : "down";
-    keepIn(g.place, h);
+    keepIn(g.place, h, extra(g));
   }
 
   // Swing.
@@ -287,6 +296,10 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
   }
 
   if (!still(g)) events.push(...fight(g, dt));
+  if (!still(g) && g.place === "inside") {
+    events.push(...stepDungeon(g, dir, dt));
+    keepIn(g.place, h, extra(g));
+  }
 
   // Find the sword.
   if (g.place === "glade" && !g.sword && dist(h, SWORD_AT) <= SWORD_REACH) {
@@ -317,7 +330,7 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
     } else if (done && tree.line === COME_IN_LINE) {
       Object.assign(tree, { state: "opening", timer: 0 });
       events.push({ t: "open" });
-    } else if (done && tree.line === THANKS_LINE) say(GO_LINE);
+    } else if (done && tree.line === THANKS_LINE && !g.ocarina) say(GO_LINE);
     else if (done) Object.assign(tree, { state: "open", timer: 0 });
   } else if (tree.state === "burst" && tree.timer >= BURST) {
     Object.assign(tree, { state: "fighting", timer: 0 });
@@ -325,15 +338,16 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
     say(COME_IN_LINE);
   } else if (tree.state === "opening" && tree.timer >= DOOR_OPENS) {
     Object.assign(tree, { state: "open", timer: 0 });
-  } else if (g.place === "inside" && !g.cleared && g.mobs.inside.length === 0) {
-    g.cleared = true;
+  } else if (tree.state === "open" && g.place === "glade" && g.cleared && !g.thanked) {
+    g.thanked = true;
     say(THANKS_LINE);
   }
   if (still(g)) return events;
 
-  // Back out through the doorway at the bottom.
   if (g.place === "inside") {
-    if (dir.y > 0 && h.y > ROOM.y + ROOM.ry - 25 && Math.abs(h.x - ROOM.x) < DOOR_WIDE) events.push(goTo(g, "glade", PLACES.glade.back, "down"));
+    const { room, done } = g.dungeon, atDoor = Math.abs(h.x - DOOR_X) < DOOR_WIDE;
+    if (atDoor && dir.y > 0 && h.y >= FLOOR.y + FLOOR.h - 5) events.push(room ? goInRoom(g, room - 1, "top") : goTo(g, "glade", PLACES.glade.back, "down"));
+    else if (atDoor && dir.y < 0 && h.y <= FLOOR.y + 5 && done[room] && room < ROOMS.length - 1) events.push(goInRoom(g, room + 1));
     return events;
   }
 
@@ -384,7 +398,7 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
 
   // Go inside.
   if (tree.state === "open" && Math.abs(h.x - TREE.x) < DOOR_WIDE && h.y < TREE.y + 45) {
-    events.push(goTo(g, "inside", PLACES.inside.start, "up"));
+    events.push(goInRoom(g, 0));
   }
   return events;
 }

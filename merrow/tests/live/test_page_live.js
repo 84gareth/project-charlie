@@ -3,7 +3,8 @@ import { test, assert, openPage, until } from "../framework.js";
 import { VERSION, GAME_NAME } from "../../js/version.js";
 import * as R from "../../js/rules.js";
 import { KINDS, newMob } from "../../js/mobs.js";
-import { SONGS } from "../../js/ocarina.js";
+import { ROOMS } from "../../js/dungeon.js";
+import { SONGS, OUT } from "../../js/ocarina.js";
 import { buttons } from "../../js/controls.js";
 
 async function start(mode = "", w = 1024, h = 768) {
@@ -91,6 +92,32 @@ test("the pools: draws either way up, and a baddie talks in its own words", asyn
   }
 });
 
+test("every room of the dungeon draws; beat Samo and tap the song to get out", async () => {
+  for (const [w, h] of [[1024, 768], [768, 1024]]) {
+    for (let n = 1; n <= ROOMS.length; n++) {
+      const page = await start(`room${n}`, w, h), g = page.game;
+      run(page, 0.4);
+      assert.eq([g.place, g.dungeon.room], ["inside", n - 1]);
+      if (n < ROOMS.length) continue;
+      assert.eq(page.said.pop(), "I am Samo! This is my tree!");
+      g.dungeon.boss.hits = 1;
+      for (let t = 0; t < 12 && g.dungeon.boss.state !== "dizzy"; t += 0.05) run(page, 0.05);
+      Object.assign(g.hero, { x: g.dungeon.boss.x, y: g.dungeon.boss.y + 130 });
+      key(page, "keydown", "Space");
+      run(page, 0.1);
+      key(page, "keyup", "Space");
+      assert.eq(page.said.pop(), "Oh no! You win, little hero!");
+      run(page, 2.5);
+      Object.assign(g.hero, { x: 700, y: 520 });
+      run(page, 4);
+      const notes = [...page.document.querySelectorAll(".note")];
+      for (const k of OUT.tune) { run(page, 0.05); notes[k].click(); }
+      run(page, 0.1);
+      assert.eq(g.place, "glade");
+    }
+  }
+});
+
 test("Merrow Town: it says its name as you arrive, and the castle draws, either way up", async () => {
   for (const [w, h] of [[1024, 768], [768, 1024]]) {
     const page = await start("pools", w, h), g = page.game;
@@ -127,7 +154,7 @@ test("start again: it asks first, everything waits, and yes takes you to the sta
     el("again").click();
     el("yes").click();
     run(page, 0.5);
-    assert.eq([g.place, g.sword, g.tree.state, g.mobs.inside.length], ["glade", false, "asleep", R.INSIDE.length]);
+    assert.eq([g.place, g.sword, g.tree.state, g.mobs.inside.length], ["glade", false, "asleep", ROOMS[0].mobs.length]);
     assert.eq([g.hero.x, g.hero.y], [R.PLACES.glade.start.x, R.PLACES.glade.start.y]);
     assert.ok(el("sure").hidden);
   }

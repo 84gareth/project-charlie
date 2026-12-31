@@ -1,0 +1,243 @@
+// The dungeon inside the Great Raru Tree (Charlie, 2026-12-31): "turn the
+// tree into a dungeon when you go inside it, and the boss is called Samo ...
+// if you defeat it, then you play a song and it gets you out of the dungeon
+// ... about 10 rooms before the boss room, with enemies and puzzles." Pure
+// rules; rules.js runs them.
+//
+// Every room is the same size, with a door at the bottom and one at the top.
+// The top one opens once everything in the room is done:
+//   mobs     beat them all
+//   lamps    light them all with the sword
+//   blocks   push each onto the pad of its colour (`c`)
+//   pots     smash them till you find the key, and pick it up
+//   button   step on it, past the rolling acorns (`rollers`)
+//   tiles    step on them in the order they flash
+import { newMob, knockBack, inReach } from "./mobs.js";
+import { openOcarina } from "./ocarina.js";
+
+export const FLOOR = { x: 170, y: 290, w: 1060, h: 490 };
+export const DOOR_X = 700;
+// `season`: how it looks: spring, summer, autumn, winter, and Samo's own (4).
+export const ROOMS = [
+  { season: 0, mobs: [["moth", 450, 420], ["moth", 950, 420], ["moth", 700, 370]] },
+  { season: 0, lamps: [[340, 410], [1060, 410], [340, 670], [1060, 670]] },
+  { season: 1, blocks: [[520, 540, 0]], pads: [[980, 540, 0]] },
+  { season: 1, mobs: [["beetle", 400, 400], ["beetle", 1000, 400], ["beetle", 560, 480], ["beetle", 840, 480]] },
+  { season: 2, pots: [[280, 400], [470, 360], [930, 360], [1120, 400], [280, 640], [1120, 640], [480, 520], [920, 520]], mobs: [["wisp", 600, 380], ["wisp", 800, 380]] },
+  { season: 2, rollers: [[420, 1], [525, -1], [630, 1]], button: [1080, 335] },
+  { season: 3, tiles: [[400, 410], [1000, 410], [400, 660], [1000, 660]] },
+  { season: 3, mobs: [["drake", 380, 400], ["drake", 1020, 400], ["drake", 560, 360], ["drake", 840, 360], ["drake", 700, 450]] },
+  { season: 1, blocks: [[560, 560, 0], [840, 560, 1]], pads: [[1010, 430, 0], [390, 430, 1]] },
+  { season: 2, lamps: [[300, 400], [1100, 400]], mobs: [["moth", 450, 380], ["beetle", 950, 380], ["wisp", 600, 440], ["drake", 800, 440]] },
+  { season: 4 },
+];
+export const BOSS_ROOM = ROOMS.length - 1;
+
+export const newDungeon = () => ({ room: 0, done: ROOMS.map(() => false) });
+
+// Go into room n. A room you've finished stays finished; any other is set
+// out afresh, so nothing can ever be stuck.
+export function enterRoom(g, n) {
+  const d = g.dungeon, r = ROOMS[n], done = d.done[n], xy = ([x, y]) => ({ x, y });
+  Object.assign(d, {
+    room: n, time: 0, opened: done ? 9 : 0,
+    lamps: (r.lamps || []).map((l) => ({ ...xy(l), lit: done })),
+    pads: (r.pads || []).map(([x, y, c]) => ({ x, y, c })),
+    blocks: (r.blocks || []).map(([x, y, c]) => ({ x, y, c, home: false })),
+    pots: done ? [] : (r.pots || []).map(xy),
+    smashed: [],
+    key: null, gotKey: done,
+    button: r.button ? { ...xy(r.button), down: done } : null,
+    rollers: done ? [] : (r.rollers || []).flatMap(([y, way]) => [0, 1].map((i) => ({ x: 100 + i * 620, y, way }))),
+    tiles: r.tiles ? { at: done ? 4 : 0, show: done ? null : 0, order: shuffled(), hint: false, on: -1, spots: r.tiles.map(xy) } : null,
+    boss: n === BOSS_ROOM && !done ? newBoss() : null,
+  });
+  d.keyPot = d.pots[Math.floor(Math.random() * d.pots.length)];
+  if (done) for (const b of d.blocks) Object.assign(b, d.pads.find((p) => p.c === b.c), { home: true });
+  g.mobs.inside = done ? [] : (r.mobs || []).map(([kind, x, y]) => ({ ...newMob(x, y), kind }));
+  g.blooms = g.blooms.filter((b) => b.place !== "inside");
+}
+function shuffled() {
+  const a = [0, 1, 2, 3];
+  for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// What you walk round in here.
+export const STONE = { x: 700, y: 440 };   // sings the way out, once Samo's beaten
+export const roomSolid = (d) => [
+  ...d.lamps.map((l) => ({ x: l.x, y: l.y, rx: 48, ry: 28 })),
+  ...d.pots.map((p) => ({ x: p.x, y: p.y, rx: 50, ry: 30 })),
+  ...(d.room === BOSS_ROOM && d.done[BOSS_ROOM] ? [{ ...STONE, rx: 66, ry: 30 }] : []),
+];
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// ─── Pushing blocks ───────────────────────────────────────────────────────
+export const BLOCK = { w: 70, h: 48 };     // how near your feet get to its middle
+// Never right up to a wall, so you can always get behind it.
+export const BLOCK_AREA = { x: 290, y: 400, w: 820, h: 280 };
+const SNAP = 62;
+function pushBlocks(g, dir) {
+  const d = g.dungeon, h = g.hero, events = [];
+  for (const b of d.blocks) {
+    const over = () => [BLOCK.w - Math.abs(h.x - b.x), BLOCK.h - Math.abs(h.y - b.y)];
+    let [ox, oy] = over();
+    if (ox <= 0 || oy <= 0) continue;
+    const k = ox < oy ? "x" : "y", s = Math.sign(b[k] - h[k]) || 1;
+    if (!b.home && h.moving && dir[k] * s > 0.3) {
+      const was = { x: b.x, y: b.y };
+      b[k] += s * Math.min(ox, oy);
+      b.x = clamp(b.x, BLOCK_AREA.x, BLOCK_AREA.x + BLOCK_AREA.w);
+      b.y = clamp(b.y, BLOCK_AREA.y, BLOCK_AREA.y + BLOCK_AREA.h);
+      if (d.blocks.some((o) => o !== b && Math.abs(o.x - b.x) < 100 && Math.abs(o.y - b.y) < 76)) Object.assign(b, was);
+      const pad = d.pads.find((p) => p.c === b.c);
+      if (dist(b, pad) < SNAP) { Object.assign(b, { x: pad.x, y: pad.y, home: true }); events.push({ t: "click" }); }
+    }
+    [ox, oy] = over();
+    if (ox > 0 && oy > 0) {
+      if (ox < oy) h.x += (Math.sign(h.x - b.x) || 1) * ox;
+      else h.y += (Math.sign(h.y - b.y) || 1) * oy;
+    }
+  }
+  return events;
+}
+
+// ─── Tiles to step on in order ────────────────────────────────────────────
+export const TILE_R = 78;
+export const FLASH = 0.7, FLASH_LEAD = 0.9;
+// Which tile is flashing now (0 to 3), or -1.
+export function flashing(t) {
+  if (!t || t.show === null || t.show < FLASH_LEAD) return -1;
+  const s = (t.show - FLASH_LEAD) / FLASH;
+  return s < 4 && s % 1 < 0.75 ? t.order[Math.floor(s)] : -1;
+}
+function stepTiles(g, dt) {
+  const t = g.dungeon.tiles, events = [];
+  if (!t || t.at === 4) return events;
+  const on = t.spots.findIndex((s) => Math.hypot(g.hero.x - s.x, (g.hero.y - s.y) / 0.62) < TILE_R), fresh = on !== t.on && on >= 0;
+  t.on = on;
+  if (t.show !== null) {
+    const before = flashing(t);
+    t.show += dt;
+    const now = flashing(t);
+    if (now >= 0 && now !== before) events.push({ t: "note", n: now });
+    if (t.show > FLASH_LEAD + FLASH * 4) t.show = null;
+    return events;
+  }
+  if (!fresh) return events;
+  events.push({ t: "note", n: on });
+  if (on === t.order[t.at]) t.at += 1;
+  // The wrong one: see it again, and this time the next one glows.
+  else if (t.at === 0 || on !== t.order[t.at - 1]) Object.assign(t, { at: 0, show: 0, hint: true });
+  return events;
+}
+
+// ─── Samo ─────────────────────────────────────────────────────────────────
+// Leaps at you, or charges; either way it ends up dizzy, and then you can
+// bonk it. Five bonks. Bumps only knock you back.
+export const BONKS = 5;
+export const ROAR = 2.4, LEAP = 0.95, DIZZY = 3, HURT = 0.7, FALL = 1.8;
+export const STOMP = 150;                 // this near where it lands and you're bumped
+export const BOSS_REACH = 205;            // how near to bonk it
+const BODY = 105, CHARGE = 620;
+const AREA = { x: 300, y: 410, w: 800, h: 310 };
+export const newBoss = () => ({ x: 700, y: 430, z: 0, state: "roar", timer: 0, hits: BONKS, move: "charge", from: null, to: null });
+
+function stepBoss(g, dt) {
+  const b = g.dungeon.boss, h = g.hero, events = [];
+  const be = (state) => Object.assign(b, { state, timer: 0 });
+  const inside = (p) => ({ x: clamp(p.x, AREA.x, AREA.x + AREA.w), y: clamp(p.y, AREA.y, AREA.y + AREA.h) });
+  const bump = () => { if (g.safe === 0) { knockBack(g, b); events.push({ t: "bump" }); } };
+  if (b.state === "roar" && b.timer === 0) events.push({ t: "shout", kind: "samo" });
+  b.timer += dt;
+  if (b.state === "roar") { if (b.timer >= ROAR) be("aim"); }
+  else if (b.state === "aim") {
+    // Winding up, a little quicker each time it's bonked.
+    if (b.timer >= 0.65 + b.hits * 0.09) {
+      b.move = b.move === "leap" ? "charge" : "leap";
+      b.from = { x: b.x, y: b.y };
+      const d = dist(b, h) || 1;
+      b.to = b.move === "leap" ? inside(h) : { x: (h.x - b.x) / d, y: (h.y - b.y) / d };
+      be(b.move);
+    }
+  } else if (b.state === "leap") {
+    const k = Math.min(1, b.timer / LEAP);
+    b.x = b.from.x + (b.to.x - b.from.x) * k;
+    b.y = b.from.y + (b.to.y - b.from.y) * k;
+    b.z = Math.sin(k * Math.PI) * 260;
+    if (k === 1) { b.z = 0; be("dizzy"); events.push({ t: "stomp" }); if (dist(b, h) < STOMP) bump(); }
+  } else if (b.state === "charge") {
+    const to = { x: b.x + b.to.x * CHARGE * dt, y: b.y + b.to.y * CHARGE * dt }, at = inside(to);
+    Object.assign(b, at);
+    if (dist(to, at) > 0.01) { be("dizzy"); events.push({ t: "stomp" }); }
+  } else if (b.state === "dizzy") {
+    if (g.swing > 0 && b.swing !== g.swings && dist(b, h) < BOSS_REACH) {
+      b.swing = g.swings;
+      b.hits -= 1;
+      events.push({ t: "bonk", kind: "samo", left: b.hits });
+      be(b.hits ? "hurt" : "beaten");
+      // Twice, it calls two moths to help.
+      if (b.hits === 3 || b.hits === 1) for (const s of [-1, 1]) g.mobs.inside.push({ ...newMob(700 + s * 330, 380, { x: b.x, y: b.y }), kind: "moth" });
+      if (!b.hits) for (const m of g.mobs.inside) Object.assign(m, { state: "pop", timer: 0, push: { x: 0, y: 0 } });
+    } else if (b.timer >= DIZZY) be("aim");
+  } else if (b.state === "hurt") { if (b.timer >= HURT) be("aim"); }
+  else if (b.state === "beaten" && b.timer >= FALL) { g.dungeon.boss = null; return events; }
+  // You can't walk through it; and when it isn't dizzy it bumps you.
+  const d = dist(b, h);
+  if (b.z < 40 && d < BODY) {
+    if (!["dizzy", "hurt", "beaten"].includes(b.state)) bump();
+    else { h.x += ((h.x - b.x) / (d || 1)) * (BODY - d); h.y += d ? ((h.y - b.y) / d) * (BODY - d) : BODY; }
+  }
+  return events;
+}
+
+// ─── A room, moved on ─────────────────────────────────────────────────────
+export const ROLL_SPEED = 230, ROLL_R = 62;
+export function stepDungeon(g, dir, dt) {
+  const d = g.dungeon, h = g.hero, r = ROOMS[d.room], events = [];
+  d.time += dt;
+  if (d.done[d.room]) {
+    d.opened += dt;
+    events.push(...pushBlocks(g, dir));
+    // The stone that sings you out.
+    if (d.room === BOSS_ROOM) {
+      if (dist(h, STONE) > 105) g.skip = null;
+      else if (g.skip !== "out") openOcarina(g, "out");
+    }
+    return events;
+  }
+  if (d.time <= dt && g.mobs.inside.length) events.push({ t: "shout", kind: g.mobs.inside[0].kind });
+  if (g.swing > 0) {
+    for (const l of d.lamps) if (!l.lit && inReach(h, l)) { l.lit = true; events.push({ t: "click" }); }
+    d.pots = d.pots.filter((p) => {
+      if (!inReach(h, p)) return true;
+      d.smashed.push({ x: p.x, y: p.y, age: 0 });
+      if (p === d.keyPot) d.key = { x: p.x, y: p.y };
+      events.push({ t: "smash" });
+      return false;
+    });
+  }
+  for (const s of d.smashed) s.age += dt;
+  if (d.key && dist(h, d.key) < 70) { d.key = null; d.gotKey = true; events.push({ t: "click" }); }
+  events.push(...pushBlocks(g, dir), ...stepTiles(g, dt));
+  for (const a of d.rollers) {
+    a.x += a.way * ROLL_SPEED * dt;
+    if (a.x > 1320) a.x -= 1240;
+    if (a.x < 80) a.x += 1240;
+    if (g.safe === 0 && Math.hypot(a.x - h.x, (a.y - h.y) * 1.3) < ROLL_R) { knockBack(g, { x: h.x + (a.x - h.x) * 0.3, y: h.y - 60 }); events.push({ t: "bump" }); }
+  }
+  if (d.button && dist(h, d.button) < 55) d.button.down = true;
+  if (d.boss) events.push(...stepBoss(g, dt));
+
+  const all = g.mobs.inside.length === 0 && d.lamps.every((l) => l.lit) && d.blocks.every((b) => b.home)
+    && (!r.pots || d.gotKey) && (!d.button || d.button.down) && (!d.tiles || d.tiles.at === 4) && !d.boss;
+  if (all) {
+    d.done[d.room] = true;
+    d.rollers = [];
+    if (d.room === BOSS_ROOM) g.cleared = true;
+    events.push({ t: "solved" });
+  }
+  return events;
+}

@@ -3,7 +3,8 @@
 Charlie's fourth game, in `merrow/`. Built so far: the start (v0.1.0),
 the baddies (v0.2.0), the field with the fairy ocarina
 (v0.3.0), the sun song (v0.4.0), the pools
-(v0.5.0), and Merrow Town with its castle (v0.6.0).
+(v0.5.0), Merrow Town with its castle (v0.6.0), and Samo's
+dungeon in the Raru Tree (v0.7.0).
 
 ## Charlie's words (2026-12-30)
 "In my game, there's going to be a character, and you're going to be playing
@@ -100,6 +101,29 @@ long time in this game."
   castle door is open; inside is a hall with a window for each season.
 - No baddies and no people yet: ask Charlie who lives there.
 - **The secret isn't built.** What happens, and when, is Charlie's to say.
+
+## Samo's dungeon (v0.7.0, 2026-12-31)
+Charlie: "I want to turn the big Great Raru Tree into a dungeon when you go
+inside it, and the boss is called Samo ... if you defeat it, then you play a
+song and it gets you out of the dungeon, and then you get teleported to where
+you were when you came in. I want about 10 rooms before the boss room. With
+enemies and puzzles, and you can decide what the enemies look like, but they
+have to be cool."
+- It replaces the one round room and its six red burrs. Ten rooms in a line,
+  two for each season and two mixed; each door opens when its room is done:
+  1 moths, 2 light the mushrooms, 3 push a block home, 4 beetle knights,
+  5 find the key in the pots, 6 dodge rolling acorns to a button, 7 step on
+  the tiles in order, 8 ice dragons, 9 two blocks, 10 lamps and one of each.
+- Claude's picks, to check with Charlie: glowing moths that flutter, beetle
+  knights that aim then charge, lantern spirits, hopping ice dragons; Samo is
+  a bark beast with crystal antlers, a mane of the four seasons' leaves, and
+  floating fists. It leaps or charges, gets dizzy, and that's when you bonk it:
+  five times. It calls moths twice.
+- Beaten, a golden stone teaches the way-out song (you needn't have the
+  ocarina yet), and you're back at the tree's door. It isn't one of the seven.
+- You still lose nothing when bumped. Leaving a room you haven't done sets it
+  out afresh, so nothing can get stuck.
+- Rules in `merrow/js/dungeon.js`; pictures in `dungeon_art.js` and `cool_art.js`.
 
 ## To ask Charlie, one at a time
 - What is the secret that happens after a very long time?

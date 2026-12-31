@@ -113,8 +113,9 @@ test("top row: flowers, sun, rain, and night do what they say (Charlie)", () => 
 test("bottom row: each takes you somewhere, from anywhere", () => {
   for (const from of ["glade", "inside", "field"]) for (const [song, to] of [["tree", "glade"], ["inside", "inside"], ["field", "field"]]) {
     const g = master(from);
-    Object.assign(g, { cleared: true, tree: { state: "open", line: 6, timer: 0 } });
-    g.mobs.inside = [];
+    Object.assign(g, { cleared: true, thanked: true, tree: { state: "open", line: 6, timer: 0 } });
+    g.dungeon.done[0] = true;
+    if (from === "inside") R.goInRoom(g, 0);
     assert.eq(R.sing(g, song).map((e) => e.t), ["place"]);
     assert.eq(g.place, to);
     rest(g, 1);

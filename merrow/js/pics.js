@@ -31,6 +31,8 @@ export const SONG_PICS = {
   night: svg(64, 64, `<path d="M40 8 A25 25 0 1 0 56 42 A21 21 0 0 1 40 8 Z" fill="#ffe57a"/><path d="M50 12 l3 6 6 1 -5 4 1 6 -5 -3 -5 3 1 -6 -5 -4 6 -1 Z" fill="#ffffff" stroke-width="3"/>`),
   tree: svg(64, 64, `<path d="M22 60 Q27 48 26 32 H38 Q37 48 42 60 Z" fill="#9a6a45"/>${[[14, 26, "#ffb8da"], [50, 26, "#e3f5ff"], [23, 16, "#77cf66"], [41, 16, "#ffab45"], [32, 27, "#ffd84d"]].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke-width="3"/>`).join("")}`),
   inside: svg(64, 64, `<path d="M12 58 V28 A20 20 0 0 1 52 28 V58 Z" fill="#c98d4e"/><path d="M20 58 V30 A12 13 0 0 1 44 30 V58 Z" fill="#fff0ad"/><path d="M32 52 V36 M25 42 L32 35 L39 42" fill="none" stroke="#e2574c" stroke-width="5"/>`),
+  // Out of the dungeon: up and away to the sunshine.
+  out: svg(64, 64, `<circle cx="46" cy="17" r="10" fill="#ffd84d"/><path d="M8 60 V38 A14 14 0 0 1 36 38 V60 Z" fill="#46305e"/><path d="M22 52 Q24 30 42 32 M34 23 L44 32 L35 42" fill="none" stroke="#e2574c" stroke-width="6"/>`),
   field: svg(64, 64, `<circle cx="44" cy="19" r="11" fill="#ffd84d"/><path d="M4 56 V44 Q18 28 34 42 Q48 32 60 44 V56 Z" fill="#7cc36b"/><path d="M17 48 l-3 -7 M20 48 V39 M41 50 l-3 -6 M44 50 V42" fill="none" stroke="#3f8f4a" stroke-width="3"/>`),
 };
 

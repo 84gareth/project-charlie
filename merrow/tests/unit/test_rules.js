@@ -47,12 +47,9 @@ test("the whole start, in Charlie's order: sword, talk, go inside", () => {
   assert.eq(g.tree.state, "open");
   ev.push(...walk(g, R.TREE, () => g.place === "inside"));
   assert.eq(g.place, "inside");
-  ev.push(...battle(g), ...wait(g, 20));
-  assert.ok(g.cleared, "all of them beaten");
-  const all = R.OUTSIDE.length + R.INSIDE.length;
-  assert.eq(ev.filter((t) => t === "beaten").length, all);
+  assert.eq(ev.filter((t) => t === "beaten").length, R.OUTSIDE.length);
   assert.eq(ev.filter((t) => !["hit", "beaten", "bump", "swing"].includes(t)),
-    ["sword", "line", "line", "line", "line", "burst", "line", "open", "place", "line", "line"]);
+    ["sword", "line", "line", "line", "line", "burst", "line", "open", "place"]);
 });
 
 test("baddies jump out of the tree and its door shuts: beat them all to go in", () => {
@@ -207,12 +204,13 @@ test("leave the tree and come back: beaten ones stay beaten", () => {
   const g = withSword();
   g.tree.state = "open";
   walk(g, R.TREE, () => g.place === "inside");
-  g.mobs.inside.splice(0, 4);
-  walk(g, { x: R.ROOM.x, y: 2000 }, () => g.place === "glade");
+  battle(g);
+  wait(g, 1);
+  walk(g, { x: 700, y: 2000 }, () => g.place === "glade");
   assert.eq(g.place, "glade");
   wait(g, 1);
   walk(g, R.TREE, () => g.place === "inside");
-  assert.eq(R.left(g), R.INSIDE.length - 4);
+  assert.eq(R.left(g), 0);
   assert.notOk(g.cleared);
 });
 
@@ -282,12 +280,11 @@ test("the sword swings only once you've found it", () => {
 test("in and out of the tree as often as you like, and it doesn't pull you back", () => {
   const g = withSword();
   g.tree.state = "open";
-  g.cleared = true;
-  g.mobs.inside = [];
+  g.dungeon.done[0] = true;
   for (let i = 0; i < 3; i++) {
     walk(g, R.TREE, () => g.place === "inside");
     assert.eq(wait(g, 1), [], "you stay in");
-    walk(g, { x: R.ROOM.x, y: 2000 }, () => g.place === "glade");
+    walk(g, { x: 700, y: 2000 }, () => g.place === "glade");
     assert.eq(g.place, "glade");
     assert.eq(wait(g, 1), [], "you stay out, and it doesn't start talking again");
   }

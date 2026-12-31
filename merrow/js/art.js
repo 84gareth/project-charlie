@@ -1,8 +1,9 @@
 // How The Legend of Merrow looks: drawn shapes, our own designs (Charlie
 // let Claude choose). (x, y) is always where a thing's feet are.
-import { TREE, SOLID, SWORD_AT, ROOM, SWING, DOOR_OPENS } from "./rules.js";
+import { TREE, SOLID, SWORD_AT, SWING, DOOR_OPENS } from "./rules.js";
 import { HOP, POP } from "./mobs.js";
 import { OCARINA, drawPic } from "./pics.js";
+import { COOL } from "./cool_art.js";
 
 export const INK = "#261a40";
 export const rand = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -154,12 +155,13 @@ export function drawMob(ctx, m, now, colour = "#8d4fc0") {
     return;
   }
   const jump = m.state === "hop" ? Math.sin(Math.min(1, (m.timer - m.wait) / HOP) * Math.PI) * 130
-    : m.state === "chase" ? Math.abs(Math.sin(now * 9 + m.spot.x)) * 13 : 0;
+    : m.state === "chase" && !COOL[m.kind] ? Math.abs(Math.sin(now * 9 + m.spot.x)) * 13 : 0;
   shadow(ctx, m.x, m.y + 2, 36, 12);
   ctx.save();
   ctx.translate(m.x, m.y - jump);
   ctx.scale(m.facing < 0 ? 1 : -1, m.state === "rest" ? 0.86 : 1);
   if (m.state === "hurt") ctx.rotate(Math.sin(m.timer * 40) * 0.2);
+  if (COOL[m.kind]) { COOL[m.kind](ctx, m, now, m.state === "hurt"); ctx.restore(); return; }
   for (const s of [-1, 1]) oval(ctx, s * 15, -4, 12, 8, "#5a371f", 5);
   const own = SHAPES[m.kind];
   if (own) {
@@ -195,11 +197,11 @@ function face(ctx, m) {
 }
 // Top left: a face for each one still to beat, smaller when there are lots.
 export function drawLeft(ctx, mobs, colour) {
-  const here = mobs.filter((m) => m.state !== "pop"), n = here.length, lots = n > 6, size = lots ? 0.42 : 0.62;
-  if (lots) {
+  const here = mobs.filter((m) => m.state !== "pop"), n = here.length, lots = n > 6 || here.some((m) => COOL[m.kind]), size = lots ? (n > 6 ? 0.42 : 0.38) : 0.62;
+  if (lots && n) {
     // On a card, so they don't look like real ones.
     ctx.beginPath();
-    ctx.roundRect(8, 10, 45 * 7 + 16, Math.ceil(n / 7) * 48 + 12, 20);
+    ctx.roundRect(8, 10, 45 * Math.min(n, 7) + 16, Math.ceil(n / 7) * 48 + 12, 20);
     ctx.fillStyle = "rgba(255,246,220,0.88)";
     ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
   }
@@ -350,42 +352,6 @@ export function gladeThings(ctx, g, now) {
   for (let i = 0; i < 13; i++) if (i !== 6) things.push({ y: 1830, draw: () => smallTree(ctx, 60 + i * 190, 1830 + rand(i + 9) * 20, i, now) });
   things.push({ y: SWORD_AT.y, draw: () => drawSwordStone(ctx, g.sword, now) });
   return things;
-}
-
-// ─── Inside the tree ──────────────────────────────────────────────────────
-export function drawInside(ctx, cam, v, now) {
-  const { x, y, rx, ry } = ROOM;
-  ctx.fillStyle = "#2b1a14";
-  ctx.fillRect(cam.x, cam.y, v.w, v.h);
-  // Round wooden walls, then the floor with its rings.
-  oval(ctx, x, y - 70, rx + 130, ry + 150, "#6b4329", 12);
-  for (let i = 0; i < 15; i++) {
-    const a = Math.PI + (i + 0.5) * (Math.PI / 15);
-    shape(ctx, `M${x + Math.cos(a) * (rx + 110)} ${y - 80 + Math.sin(a) * (ry + 125)} L${x + Math.cos(a) * (rx + 52)} ${y + Math.sin(a) * (ry + 44)}`, null, 8, "#54331f");
-  }
-  oval(ctx, x, y, rx + 48, ry + 38, "#c08a55", 10);
-  for (const k of [0.86, 0.66, 0.46, 0.27, 0.1]) oval(ctx, x, y, rx * k, ry * k, null, 6, "#a87443");
-  // The way out, bright with daylight.
-  shape(ctx, `M${x - 75} ${y + ry + 100} V${y + ry + 16} A75 55 0 0 1 ${x + 75} ${y + ry + 16} V${y + ry + 100} Z`, "#fff3b8", 9);
-  // Sunshine from high above.
-  const sun = ctx.createRadialGradient(x, y - 30, 20, x, y - 30, 330);
-  sun.addColorStop(0, `rgba(255,240,170,${0.5 + Math.sin(now) * 0.06})`);
-  sun.addColorStop(1, "rgba(255,240,170,0)");
-  ctx.fillStyle = sun;
-  ctx.fillRect(x - 400, y - 400, 800, 800);
-  // Glowing mushrooms round the wall.
-  [[-430, -150, "#7fe0ff"], [-330, -222, "#ff9ecb"], [430, -150, "#ffcf5a"], [335, -222, "#8ff0a0"], [-120, -290, "#ffcf5a"], [130, -288, "#7fe0ff"]].forEach(([dx, dy, c], i) => {
-    const mx = x + dx, my = y + dy, r = 24 + (i % 3) * 7;
-    ctx.globalAlpha = 0.22 + Math.sin(now * 2 + i) * 0.08;
-    oval(ctx, mx, my - r, r * 2.4, r * 2.2, c);
-    ctx.globalAlpha = 1;
-    shape(ctx, `M${mx - 9} ${my} V${my - r} H${mx + 9} V${my} Z`, "#fff6e0", 5);
-    shape(ctx, `M${mx - r * 1.2} ${my - r} A${r * 1.2} ${r * 1.1} 0 0 1 ${mx + r * 1.2} ${my - r} Z`, c, 6);
-  });
-  for (let i = 0; i < 10; i++) {
-    const k = (now * 0.08 + rand(i)) % 1;
-    twinkle(ctx, x + (rand(i + 20) - 0.5) * 620, y + 240 - k * 560, 9 * Math.sin(k * Math.PI), "#fff3a0");
-  }
 }
 
 // ─── On the screen ────────────────────────────────────────────────────────

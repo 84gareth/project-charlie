@@ -23,6 +23,23 @@ export const KINDS = {
   blob: { hello: "Blub, blub, blub!", bye: "Splat!", pitch: 0.6, rate: 0.6, voice: 4 },
 };
 
+// The ones in the dungeon, each with its own way of moving (`moves`).
+export const DUNGEON_KINDS = {
+  moth: { hello: "Flitter, flutter!", bye: "Poof!", pitch: 1.9, rate: 1.1, voice: 2 },
+  beetle: { hello: "Charge!", bye: "Clonk!", pitch: 0.5, rate: 1.2, voice: 1 },
+  wisp: { hello: "Woooo! Boo!", bye: "Boo hoo!", pitch: 1.3, rate: 0.6, voice: 3 },
+  drake: { hello: "Raaar! Brrr!", bye: "Brrr!", pitch: 1.6, rate: 0.8, voice: 4 },
+  samo: { hello: "I am Samo! This is my tree!", bye: "Oh no! You win, little hero!", ow: "Ow!", pitch: 0.1, rate: 0.75, voice: 0 },
+};
+// t seconds into its chase: how fast at you, and how fast sideways.
+const moves = {
+  moth: (t) => [150, Math.cos(t * 5) * 190],
+  wisp: (t) => [120, Math.cos(t * 2) * 60],
+  drake: (t) => [Math.max(0, Math.sin(t * 5)) * 310, 0],
+};
+// The beetle stops and aims, then charges in a straight line.
+export const BEETLE = { aim: 1, dash: 0.8, all: 2.2, speed: 380 };
+
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // `from`: jumping from there to (x, y), after `wait` seconds.
@@ -50,6 +67,15 @@ export function strike(m, hero, n) {
 }
 export const canHit = (m) => !["hop", "pop"].includes(m.state);
 
+// Something at `from` bumps you: you fly back, and nothing can bump you
+// again for a moment. You lose nothing.
+export const KNOCK = 0.25, SAFE = 1.3;
+export function knockBack(g, from) {
+  const h = g.hero, d = dist(h, from) || 1;
+  g.knock = { x: ((h.x - from.x) / d) * 520, y: ((h.y - from.y) / d) * 520, t: KNOCK };
+  g.safe = SAFE;
+}
+
 // Move one on. `steer(m)` says where to head; `keep(m)` keeps it in bounds.
 export function stepMob(m, others, steer, keep, dt) {
   m.timer += dt;
@@ -70,8 +96,15 @@ export function stepMob(m, others, steer, keep, dt) {
     if (m.state === "hurt" && m.timer >= STAGGER) m.state = "chase";
   } else if (m.state === "chase") {
     const to = steer(m), d = dist(m, to) || 1;
-    m.x += ((to.x - m.x) / d) * MOB_SPEED * dt;
-    m.y += ((to.y - m.y) / d) * MOB_SPEED * dt;
+    let ux = (to.x - m.x) / d, uy = (to.y - m.y) / d, [fast, side] = moves[m.kind]?.(m.timer) || [MOB_SPEED, 0];
+    if (m.kind === "beetle") {
+      const k = m.timer % BEETLE.all;
+      if (k < BEETLE.aim || !m.aim) m.aim = [ux, uy];
+      [ux, uy] = m.aim;
+      fast = k > BEETLE.aim && k < BEETLE.aim + BEETLE.dash ? BEETLE.speed : 0;
+    }
+    m.x += (ux * fast - uy * side) * dt;
+    m.y += (uy * fast + ux * side) * dt;
     if (Math.abs(to.x - m.x) > 5) m.facing = to.x < m.x ? -1 : 1;
   }
   // Shuffle apart, so they never stack up.

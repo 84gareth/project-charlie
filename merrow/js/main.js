@@ -9,7 +9,9 @@ import * as A from "./art.js";
 import * as F from "./field_art.js";
 import * as P from "./pools_art.js";
 import * as T from "./town_art.js";
-import { KINDS } from "./mobs.js";
+import * as D from "./dungeon_art.js";
+import { KINDS, DUNGEON_KINDS } from "./mobs.js";
+import { ROOMS } from "./dungeon.js";
 import * as O from "./ocarina.js";
 import { createPanel } from "./panel.js";
 import { whistle, heard } from "./ocarina_sound.js";
@@ -26,9 +28,17 @@ const input = createInput(canvas, () => game.sword);
 // For trying things quickly (tools/playtest.sh): by the tree with the
 // sword, as the baddies jump out, or inside the tree.
 const mode = asked.get("mode");
+const VOICES = { ...KINDS, ...DUNGEON_KINDS };
 if (mode === "tree") { game.sword = true; game.hero.y = 1330; }
 if (mode === "baddies") { game.sword = true; game.hero.y = 1220; Object.assign(game.tree, { state: "talking", line: R.BURST_LINE, timer: 0 }); }
 if (mode === "inside") Object.assign(game, { sword: true, place: "inside", hero: { ...R.PLACES.inside.start, facing: "up", moving: false }, tree: { state: "open", line: R.COME_IN_LINE, timer: 0 } });
+// Straight into a room of the dungeon: room1 to room10, or samo.
+const room = mode === "samo" ? ROOMS.length : Number(/^room(\d+)$/.exec(mode)?.[1] || 0);
+if (room >= 1 && room <= ROOMS.length) {
+  Object.assign(game, { sword: true, tree: { state: "open", line: R.COME_IN_LINE, timer: 0 } });
+  game.dungeon.done.fill(true, 0, room - 1);
+  R.goInRoom(game, room - 1);
+}
 // In the field; or there with the ocarina and every song.
 if (mode === "field" || mode === "songs") Object.assign(game, { sword: true, place: "field", hero: { ...R.PLACES.field.start, facing: "down", moving: false } });
 if (mode === "pools") Object.assign(game, { sword: true, place: "pools", hero: { ...R.PLACES.pools.start, facing: "down", moving: false } });
@@ -39,6 +49,7 @@ const see = () => R.view(canvas.clientWidth, canvas.clientHeight);
 let from = game.place;   // where you were, just before
 let time = 0, cam = R.camera(game, see());
 let cheer = 0;    // stars, when you've learned a song or beaten all the pool baddies
+let shake = 0;    // when Samo lands
 let chat = 0;     // seconds till another baddie may talk
 let arrive = 0;   // a fade from black when you walk into a new place
 
@@ -81,10 +92,12 @@ function happen(events) {
     if (e.t === "learned") { O.songOf(e.song).tune.forEach((n, i) => whistle(n, 0.6 + i * 0.16, 0.25)); cheer = 1.6; }
     // One baddie talks at a time; seeing you comes before "ouch".
     if (e.kind && (e.t === "shout" || e.t === "beaten") && chat <= 0) {
-      say(e.t === "shout" ? KINDS[e.kind].hello : KINDS[e.kind].bye, KINDS[e.kind]);
+      say(e.t === "shout" ? VOICES[e.kind].hello : VOICES[e.kind].bye, VOICES[e.kind]);
       chat = e.t === "shout" ? 2 : 1;
     }
-    if (e.t === "won") cheer = 1.6;
+    if (e.t === "bonk") { say(e.left ? VOICES.samo.ow : VOICES.samo.bye, VOICES.samo); chat = e.left ? 1 : 3; }
+    if (e.t === "stomp") shake = 0.35;
+    if (e.t === "won" || e.t === "solved") cheer = 1.6;
     if (e.t === "song") happen(R.sing(game, e.song));
   }
 }
@@ -97,6 +110,7 @@ function tick(dt) {
   from = game.place;
   const events = R.step(game, { dir: input.direction(), sword, speaking: speaking() }, dt);
   chat = Math.max(0, chat - dt);
+  shake = Math.max(0, shake - dt);
   happen(events);
   cheer = Math.max(0, cheer - dt);
   panel.show(dt, !R.still(game));
@@ -114,14 +128,14 @@ function draw() {
     canvas.height = Math.round(h * dpr);
     cam = R.camera(game, v);   // the iPad was turned round
   }
-  const s = dpr * v.scale;
-  ctx.setTransform(s, 0, 0, s, -cam.x * s, -cam.y * s);
+  const s = dpr * v.scale, jolt = Math.sin(time * 70) * shake * 40;
+  ctx.setTransform(s, 0, 0, s, -cam.x * s, (jolt - cam.y) * s);
   const colour = game.place === "inside" ? "#d8543f" : "#8d4fc0";
   const mobs = game.mobs[game.place].map((m) => ({ y: m.y, draw: () => A.drawMob(ctx, m, time, colour) }));
   if (game.place === "inside") {
-    A.drawInside(ctx, cam, v, time);
+    D.drawRoom(ctx, cam, v, game, time);
     F.drawBlooms(ctx, game, time);
-    const things = [...mobs, { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
+    const things = [...D.roomThings(ctx, game, time), ...mobs, { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
   } else if (game.place === "field") {
     F.drawField(ctx, cam, v, time);
@@ -154,6 +168,7 @@ function draw() {
   for (let i = 0; cheer > 0 && i < 12; i++) A.twinkle(ctx, you.x + Math.cos(i * 0.52) * (170 - cheer * 90), you.y + Math.sin(i * 0.52) * (170 - cheer * 90), 22 * Math.min(1, cheer), i % 2 ? "#ffe14a" : "#ff9ecb");
   if (game.tree.state === "talking") A.drawSpeech(ctx, R.LINES[game.tree.line], w, h, time);
   A.drawLeft(ctx, game.mobs[game.place], colour);
+  if (game.place === "inside") D.drawProgress(ctx, game, w, h);
   drawStick(h);
   for (const b of buttons(w, h, game.sword)) A.drawSwordButton(ctx, b, input.buttonsDown().has("sword"));
   if (arrive > 0) {
