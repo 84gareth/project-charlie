@@ -20,11 +20,15 @@
 //   solved   that room's done, and its door opens
 //   stomp    a boss landed; bonk: you bonked it, `left` to go
 //   grab     a boss's hands got you; portal: you stepped in the magic ring
+//   item     you found a dungeon's item in its chest (items.js); toot: you blew
+//            the trunk; shoot: off went an arrow or the hook; got: right in the
+//            boss's eyes, or brain; clang: not now; hint: use the `item`
 //   place    you walked into g.place ("glade", "inside", "field",
 //            "pools", "town", "hall", "crag", "castle", "swirl" or "upside")
 
 import { KINDS, newMob, stepMob, canHit, inReach, strike, knockBack, HOP, BUMP, POP } from "./mobs.js";
 import { ROOMS, FLOOR, DOOR_X, DUNGEONS, BOSS_ROOM, newDungeon, enterRoom, stepDungeon, roomSolid } from "./dungeon.js";
+import { stepItems, hooking } from "./items.js";
 import { SONGS, openOcarina, stepOcarina } from "./ocarina.js";
 
 // ─── Places ───────────────────────────────────────────────────────────────
@@ -181,6 +185,10 @@ export function newGame() {
       pools: IN_POOLS.map((m) => ({ ...newMob(m.x, m.y), kind: m.kind, state: "wait" })) },
     dungeons: { inside: newDungeon("inside"), castle: newDungeon("castle"), upside: newDungeon("upside") },
     dungeon: null,    // the one you're in, or were in last
+    items: [],        // what you've found in the dungeons
+    item: null,       // the one in your hands
+    using: 0,
+    shot: null,       // an arrow or the hook, flying
     grab: 0,          // seconds left of being carried off by a hand
     cleared: false,   // is Samo beaten?
     thanked: false,   // has the tree said thank you?
@@ -264,6 +272,7 @@ function goTo(g, place, at, facing) {
   g.mobs[place] = g.mobs[place].filter((m) => m.state !== "pop");
   g.mobs[place].forEach((m) => Object.assign(m, m.spot, { state: place === "pools" ? "wait" : "look", timer: 0 }));
   g.place = place;
+  g.shot = null;
   Object.assign(g.hero, { x: at.x, y: at.y, facing });
   return { t: "place", place };
 }
@@ -307,8 +316,8 @@ export function sing(g, song) {
 }
 
 // `input`: dir (length 0 to 1), sword (pressed just now), speaking (the
-// tree's voice is still going, so don't cut it off).
-export function step(g, { dir, sword = false, speaking = false }, dt) {
+// tree's voice is still going, so don't cut it off), item (its button, just now).
+export function step(g, { dir, sword = false, item = false, speaking = false }, dt) {
   const events = [], h = g.hero, tree = g.tree;
   g.swing = Math.max(0, g.swing - dt);
   g.holdUp = Math.max(0, g.holdUp - dt);
@@ -330,7 +339,7 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
   }
 
   // Walk.
-  h.moving = !still(g) && g.knock.t <= 0 && Math.hypot(dir.x, dir.y) > 0.1;
+  h.moving = !still(g) && !hooking(g) && g.knock.t <= 0 && Math.hypot(dir.x, dir.y) > 0.1;
   if (h.moving) {
     h.x += dir.x * SPEED * dt;
     h.y += dir.y * SPEED * dt;
@@ -340,15 +349,17 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
   }
 
   // Swing.
-  if (sword && g.sword && !still(g) && g.swing === 0) {
+  if (sword && g.sword && !still(g) && g.swing === 0 && !hooking(g)) {
     g.swing = SWING;
     g.swings += 1;
     events.push({ t: "swing" });
   }
 
-  if (!still(g)) events.push(...fight(g, dt));
+  if (!still(g)) events.push(...stepItems(g, item, dt), ...fight(g, dt));
   if (!still(g) && DUNGEONS[g.place]) {
     events.push(...stepDungeon(g, dir, dt));
+    const got = events.find((e) => e.t === "item");
+    if (got) { Object.assign(g, { prize: got.item, holdUp: HOLD_UP }); Object.assign(h, { facing: "down", moving: false }); }
     if (events.some((e) => e.t === "portal")) return [...events, goInRoom(g, BOSS_ROOM, "start", g.place)];
     keepIn(g.place, h, extra(g));
   }

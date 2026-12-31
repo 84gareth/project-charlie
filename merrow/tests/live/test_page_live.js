@@ -103,9 +103,10 @@ test("every room of the dungeon draws; beat Samo and tap the song to get out", a
       g.dungeon.boss.hits = 1;
       for (let t = 0; t < 12 && g.dungeon.boss.state !== "dizzy"; t += 0.05) run(page, 0.05);
       Object.assign(g.hero, { x: g.dungeon.boss.x, y: g.dungeon.boss.y + 130 });
-      key(page, "keydown", "Space");
+      const b = buttons(w, h, true, true)[1];
+      touch(page, "pointerdown", b.x, b.y);
       run(page, 0.1);
-      key(page, "keyup", "Space");
+      touch(page, "pointerup", b.x, b.y);
       assert.eq(page.said.pop(), "Oh no! You win, little hero!");
       run(page, 2.5);
       Object.assign(g.hero, { x: 700, y: 520 });

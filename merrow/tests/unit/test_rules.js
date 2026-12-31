@@ -275,6 +275,11 @@ test("the sword swings only once you've found it", () => {
   const [b] = buttons(1024, 768, true);
   assert.ok(b.r >= 60);
   assert.eq(buttonAt([b], b), "sword");
+  for (const [w, h] of [[1024, 768], [768, 1024]]) {
+    const [s, i] = buttons(w, h, true, true);
+    assert.ok(i.r >= 60 && Math.hypot(s.x - i.x, s.y - i.y) > (s.r + i.r) * 1.15, "big, and well apart");
+    assert.eq(buttonAt([s, i], i), "item");
+  }
 });
 
 test("in and out of the tree as often as you like, and it doesn't pull you back", () => {

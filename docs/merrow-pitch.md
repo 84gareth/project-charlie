@@ -174,6 +174,27 @@ and he can also try to grab you with hands like the last boss."
 - Claude's picks, to check with Charlie: what "upside down" means, the four
   bad guys, the penguins, and the twin.
 
+## Something to find in each dungeon (v0.10.0, 2026-12-31)
+Charlie: "In every single dungeon, there should be a weapon that you can use to
+defeat the boss of the dungeon." This replaces how each boss was beaten before.
+- **The tree trunk** (Samo): "you blow through it, and it will make Samo's mind
+  blow. And you need to do that 5 times." Works while Samo is dizzy; the sword
+  no longer hurts it.
+- **The bow and arrow** (Squay): "you have to shoot his eyes, and then he'll
+  close his eyes. Then you can use your sword to hit him", five times. Its eyes
+  are shut while it calls helpers, and open while its hands are out and after.
+- **The long shot** (Braino): "you have to hook onto his brain, and then you can
+  hit it with your sword", five times. Works when it's on its brain, sending
+  hands, or looking about; it's pulled right up to you.
+- Claude's picks, to check with Charlie: each is in a treasure chest halfway (tree
+  room 4, castle room 6, upside down room 5), which opens when the room is done,
+  and the door waits till you've opened it. A button above the sword uses it, aims by
+  itself, and glows when it will work. Using only the sword gets a spoken hint.
+- On ordinary baddies: the trunk blows them away, arrows and the hook hurt
+  them. In a dungeon you hold its own item; outside, the last one you had.
+- Rules in `merrow/js/items.js`, pictures in `items_art.js`. X uses it on the
+  Mac; on a controller, the right and top face buttons.
+
 ## To ask Charlie, one at a time
 - What do you win for beating Samo, Squay, and Braino?
 - What is the secret that happens after a very long time?

@@ -1,10 +1,11 @@
 // The dungeon's rooms and puzzles: two rooms for each season, then Samo's;
 // the dark castle's, then Squay's; and the upside down dungeon's, then
 // Braino's, where what should be on the floor hangs over your head.
-import { FLOOR, DOOR_X, BOSS_ROOM, STONE, TILE_R, PORTAL, HAND_WARN, HAND_GONE, roomNow, flashing, twin } from "./dungeon.js";
+import { FLOOR, DOOR_X, BOSS_ROOM, STONE, TILE_R, PORTAL, CHEST, HAND_WARN, HAND_GONE, roomNow, flashing, twin } from "./dungeon.js";
 import { INK, rand, oval, shape, shadow, twinkle, drawHero } from "./art.js";
 import { NOTE_COLOURS, SONG_PICS, drawPic } from "./pics.js";
 import { drawSamo, drawSquay, drawBraino, drawHand, drawGrab } from "./cool_art.js";
+import { drawChest } from "./items_art.js";
 
 const LOOKS = [
   { wall: "#7d4f63", dark: "#5c3850", floor: "#dba9a0", line: "#c78e88", glow: "#ffb8da" },
@@ -253,6 +254,7 @@ export function roomThings(ctx, g, now) {
     for (const e of side ? [side * 14] : [-15, 15]) { oval(ctx, s.x + e, s.y - 80, 14, 14, right ? "#ffffff" : "#d6f4ff", 5); oval(ctx, s.x + e + side * 5, s.y - 79, 5, 6, INK); }
     shape(ctx, `M${s.x + side * 24 - 6} ${s.y - 68} h12 l-6 13 Z`, "#ff9a3c", 4);
   });
+  if (d.chest) add(CHEST.y, () => drawChest(ctx, d.chest, now));
   for (const p of d.pots) add(p.y, () => {
     shadow(ctx, p.x, p.y + 6, 50);
     shape(ctx, `M${p.x - 24} ${p.y - 66} Q${p.x - 58} ${p.y - 30} ${p.x - 27} ${p.y + 7} H${p.x + 27} Q${p.x + 58} ${p.y - 30} ${p.x + 24} ${p.y - 66} Z`, "#d9743f", 6);

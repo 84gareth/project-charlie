@@ -20,6 +20,7 @@
 //   statues  bonk each till its light shines the right way (0 up, 1 right,
 //            2 down, 3 left: where it starts, then where it should); in the
 //            upside down dungeon, penguins to turn the right way up
+//   chest    one room has it: the dungeon's item (items.js), once the rest is done
 //   stars    your upside down twin (`twin`) has to walk over them all
 import { newMob, knockBack, inReach } from "./mobs.js";
 import { openOcarina } from "./ocarina.js";
@@ -68,11 +69,12 @@ export const UPSIDE_ROOMS = [
   { season: 14 },
 ];
 export const BOSS_ROOM = ROOMS.length - 1;   // they all have ten rooms first
-// Each dungeon by its place's name; `out` is where its way out goes.
+// Each dungeon by its place's name; `out` is where its way out
+// goes, `item` what's in the chest in room `chest`.
 export const DUNGEONS = { 
-  inside: { rooms: ROOMS, boss: "samo", out: "glade" },
-  castle: { rooms: CASTLE_ROOMS, boss: "squay", out: "crag" },
-  upside: { rooms: UPSIDE_ROOMS, boss: "braino", out: "swirl" },
+  inside: { rooms: ROOMS, boss: "samo", out: "glade", item: "trunk", chest: 3 },
+  castle: { rooms: CASTLE_ROOMS, boss: "squay", out: "crag", item: "bow", chest: 5 },
+  upside: { rooms: UPSIDE_ROOMS, boss: "braino", out: "swirl", item: "hook", chest: 4 },
 };
 export const roomNow = (d) => DUNGEONS[d.place].rooms[d.room];
 
@@ -82,6 +84,7 @@ export const twin = (h) => ({ x: 1400 - h.x, y: 1070 - h.y });
 // `bonks` the boss still needs, and whether you've `met`: the ones whose hands
 // take you back to the start remember.
 export const newDungeon = (place) => ({ place, room: 0, done: ROOMS.map(() => false), bonks: BONKS, met: false });
+export const CHEST = { x: 900, y: 400 };
 export const PORTAL = { x: 1060, y: 440 };
 
 // Go into room n. A room you've finished stays finished; any other is set
@@ -103,6 +106,11 @@ export function enterRoom(g, n, place = "inside") {
     boss: n !== BOSS_ROOM || done ? null : place === "castle" ? newSquay(d.bonks) : place === "upside" ? newBraino(d.bonks) : newBoss(),
     stars: (r.stars || []).map((s) => ({ ...xy(s), got: done })),
   });
+  const { item, chest } = DUNGEONS[place];
+  d.chest = n === chest ? { open: done, ready: done } : null;
+  // You always have what's in a room you've done; and the right one to hand.
+  for (const [k, { item: i, chest: c }] of Object.entries(DUNGEONS)) if (g.dungeons[k].done[c] && !g.items.includes(i)) g.items.push(i);
+  if (g.items.includes(item)) g.item = item;
   if (n === BOSS_ROOM) d.met = true;
   // Grabbed by the boss's hands? A magic ring takes you straight back.
   d.portal = place !== "inside" && n === 0 && d.met && !d.done[BOSS_ROOM];
@@ -123,6 +131,7 @@ export const roomSolid = (d) => [
   ...d.lamps.map((l) => ({ x: l.x, y: l.y, rx: 48, ry: 28 })),
   ...d.statues.map((s) => ({ x: s.x, y: s.y, rx: 50, ry: 28 })),
   ...d.pots.map((p) => ({ x: p.x, y: p.y, rx: 50, ry: 30 })),
+  ...(d.chest ? [{ ...CHEST, rx: 66, ry: 32 }] : []),
   ...(d.room === BOSS_ROOM && d.done[BOSS_ROOM] ? [{ ...STONE, rx: 66, ry: 30 }] : []),
 ];
 
@@ -189,9 +198,28 @@ function stepTiles(g, dt) {
   return events;
 }
 
+// ─── Bonking the bosses ───────────────────────────────────────────────────
+// Can the dungeon's item get it now? Samo: while it's dizzy. Squay: while its
+// eyes are open. Braino: while it's on its brain, or busy with its hands.
+const OPEN = { samo: ["dizzy"], squay: ["hands", "look"], braino: ["flipped", "hands", "look"] };
+export const bossOpen = (g) => !!DUNGEONS[g.place] && !!g.dungeon.boss && OPEN[DUNGEONS[g.place].boss].includes(g.dungeon.boss.state);
+// Who it calls to help, with this many bonks left.
+const CALLS = { samo: { 3: "moth", 1: "moth" }, braino: { 3: "bat", 1: "top" } };
+export function bonkBoss(g) {
+  const d = g.dungeon, b = d.boss, mobs = g.mobs[d.place], kind = DUNGEONS[d.place].boss;
+  d.bonks = b.hits -= 1;
+  Object.assign(b, { state: b.hits ? "hurt" : "beaten", timer: 0, sent: 0 });
+  const help = CALLS[kind]?.[b.hits];
+  if (help) for (const s of [-1, 1]) mobs.push({ ...newMob(700 + s * 360, 420, { x: b.x, y: b.y }), kind: help });
+  if (!b.hits) for (const m of mobs) Object.assign(m, { state: "pop", timer: 0, push: { x: 0, y: 0 } });
+  return { t: "bonk", kind, left: b.hits };
+}
+const swordHits = (g) => g.swing > 0 && dist(g.dungeon.boss, g.hero) < BOSS_REACH;
+export const LOOK_ABOUT = 2.6;            // seconds Squay and Braino look about after the hands
+
 // ─── Samo ─────────────────────────────────────────────────────────────────
-// Leaps at you, or charges; either way it ends up dizzy, and then you can
-// bonk it. Five bonks. Bumps only knock you back.
+// Leaps at you, or charges; either way it ends up dizzy, and then a blow of
+// the tree trunk blows its mind. Five times. Bumps only knock you back.
 export const BONKS = 5;
 export const ROAR = 2.4, LEAP = 0.95, DIZZY = 3, HURT = 0.7, FALL = 1.8;
 export const STOMP = 150;                 // this near where it lands and you're bumped
@@ -228,15 +256,7 @@ function stepBoss(g, dt) {
     Object.assign(b, at);
     if (dist(to, at) > 0.01) { be("dizzy"); events.push({ t: "stomp" }); }
   } else if (b.state === "dizzy") {
-    if (g.swing > 0 && b.swing !== g.swings && dist(b, h) < BOSS_REACH) {
-      b.swing = g.swings;
-      b.hits -= 1;
-      events.push({ t: "bonk", kind: "samo", left: b.hits });
-      be(b.hits ? "hurt" : "beaten");
-      // Twice, it calls two moths to help.
-      if (b.hits === 3 || b.hits === 1) for (const s of [-1, 1]) g.mobs[g.dungeon.place].push({ ...newMob(700 + s * 330, 380, { x: b.x, y: b.y }), kind: "moth" });
-      if (!b.hits) for (const m of g.mobs[g.dungeon.place]) Object.assign(m, { state: "pop", timer: 0, push: { x: 0, y: 0 } });
-    } else if (b.timer >= DIZZY) be("aim");
+    if (b.timer >= DIZZY) be("aim");
   } else if (b.state === "hurt") { if (b.timer >= HURT) be("aim"); }
   else if (b.state === "beaten" && b.timer >= FALL) { g.dungeon.boss = null; return events; }
   // You can't walk through it; and when it isn't dizzy it bumps you.
@@ -250,8 +270,9 @@ function stepBoss(g, dt) {
 
 // ─── Squay ────────────────────────────────────────────────────────────────
 // Floats out of reach, calling up helpers, then sending hands up out of the
-// floor under you: a ring shows where, so walk off it. Then it's worn out and
-// sinks down, and you can bonk it. Five bonks, and it remembers them.
+// floor under you: a ring shows where, so walk off it. Its eyes are shut while
+// it calls; when they're open, an arrow shuts them and down it comes, and you
+// can bonk it. Five bonks, and it remembers them.
 export const HAND_WARN = 1.15, HAND_GRAB = 0.35, HAND_GONE = 0.9, HAND_R = 62, HAND_EVERY = 1;
 export const GRABBED = 1.4;               // seconds being carried off
 export const HELPERS = ["eye", "cat", "knight", "gargoyle"];
@@ -276,15 +297,11 @@ function stepSquay(g, dt) {
   } else if (b.state === "hands") {
     const all = b.hits > 2 ? 3 : 4;
     if (b.sent < all && b.timer >= b.sent * HAND_EVERY) { b.sent += 1; b.hands.push({ x: h.x, y: h.y, t: 0 }); }
-    if (b.sent === all && b.hands.length === 0) be("dizzy");
-  } else if (b.state === "dizzy") {
-    if (g.swing > 0 && b.swing !== g.swings && dist(b, h) < BOSS_REACH) {
-      b.swing = g.swings;
-      d.bonks = b.hits -= 1;
-      events.push({ t: "bonk", kind: "squay", left: b.hits });
-      be(b.hits ? "hurt" : "beaten");
-      if (!b.hits) for (const m of mobs) Object.assign(m, { state: "pop", timer: 0, push: { x: 0, y: 0 } });
-    } else if (b.timer >= DIZZY + 0.6) be("call");
+    if (b.sent === all && b.hands.length === 0) be("look");
+  } else if (b.state === "look") { if (b.timer >= LOOK_ABOUT) be("call"); }
+  else if (b.state === "dizzy") {
+    if (swordHits(g)) events.push(bonkBoss(g));
+    else if (b.timer >= DIZZY + 0.6) be("call");
   } else if (b.state === "hurt") { if (b.timer >= HURT) be("call"); }
   else if (b.state === "beaten" && b.timer >= FALL) { d.boss = null; return events; }
   if (stepHands(g, dt)) return [...events, { t: "grab", kind: "squay" }];
@@ -300,6 +317,7 @@ function stepHands(g, dt) {
     a.t += dt;
     if (a.t < HAND_WARN || a.t > HAND_WARN + HAND_GRAB || Math.hypot(a.x - h.x, (a.y - h.y) * 1.4) > HAND_R) continue;
     g.grab = GRABBED;
+    g.shot = null;
     Object.assign(h, { x: a.x, y: a.y, moving: false, facing: "down" });
     b.hands = [];
     return true;
@@ -310,15 +328,15 @@ function stepHands(g, dt) {
 
 // ─── Braino ───────────────────────────────────────────────────────────────
 // Jumps at you and lands brain first, twice; jumps back to the top and sends
-// its hands up after you; then all that thinking has worn it out, and you can
-// bonk it. Five bonks, and it remembers them.
+// its hands up after you, and looks about. Hook its brain with the long shot
+// and it's pulled in, dizzy, and you can bonk it. Five bonks, and it remembers.
 export const FLIPPED = 0.6;               // seconds upside down on its brain
 export const BONK_TALL = 105;             // the ring where it lands: STOMP across, this down
 const HOME = { x: 700, y: 400 };
 export const newBraino = (hits) => ({ kind: "braino", ...HOME, z: 0, state: "roar", timer: 0, hits, swing: 0, jumps: 0, sent: 0, from: null, to: null, hands: [] });
 
 function stepBraino(g, dt) {
-  const d = g.dungeon, b = d.boss, h = g.hero, mobs = g.mobs[d.place], events = [];
+  const b = g.dungeon.boss, h = g.hero, events = [], d = g.dungeon;
   const be = (state) => Object.assign(b, { state, timer: 0, sent: 0 });
   const bump = () => { if (g.safe === 0) { knockBack(g, b); events.push({ t: "bump" }); } };
   if (b.state === "roar" && b.timer === 0) events.push({ t: "shout", kind: "braino" });
@@ -343,17 +361,12 @@ function stepBraino(g, dt) {
   else if (b.state === "hands") {
     const all = b.hits > 2 ? 3 : 4;
     if (b.sent < all && b.timer >= 0.6 + b.sent * HAND_EVERY) { b.sent += 1; b.hands.push({ x: h.x, y: h.y, t: 0 }); }
-    if (b.sent === all && b.hands.length === 0) be("dizzy");
-  } else if (b.state === "dizzy") {
-    if (g.swing > 0 && b.swing !== g.swings && dist(b, h) < BOSS_REACH) {
-      b.swing = g.swings;
-      d.bonks = b.hits -= 1;
-      events.push({ t: "bonk", kind: "braino", left: b.hits });
-      be(b.hits ? "hurt" : "beaten");
-      // Twice, it thinks up two helpers.
-      if (b.hits === 3 || b.hits === 1) for (const s of [-1, 1]) mobs.push({ ...newMob(700 + s * 380, 470, { x: b.x, y: b.y }), kind: b.hits === 3 ? "bat" : "top" });
-      if (!b.hits) for (const m of mobs) Object.assign(m, { state: "pop", timer: 0, push: { x: 0, y: 0 } });
-    } else if (b.timer >= DIZZY + 0.6) be("aim");
+    if (b.sent === all && b.hands.length === 0) be("look");
+  } else if (b.state === "look") { if (b.timer >= LOOK_ABOUT) be("aim"); }
+  else if (b.state === "hooked") { if (b.timer > 2) be("dizzy"); }   // items.js pulls it in
+  else if (b.state === "dizzy") {
+    if (swordHits(g)) events.push(bonkBoss(g));
+    else if (b.timer >= DIZZY + 0.6) be("aim");
   } else if (b.state === "hurt") { if (b.timer >= HURT) be("aim"); }
   else if (b.state === "beaten" && b.timer >= FALL) { d.boss = null; return events; }
   if (stepHands(g, dt)) return [...events, { t: "grab", kind: "braino" }];
@@ -407,10 +420,22 @@ export function stepDungeon(g, dir, dt) {
   }
   for (const s of d.stars) if (!s.got && dist(twin(h), s) < 70) { s.got = true; events.push({ t: "click" }); }
   if (d.button && dist(h, d.button) < 55) d.button.down = true;
+  // Only the sword, when it's the item's turn? Say so.
+  if (bossOpen(g) && swordHits(g) && g.hinted !== g.swings) { g.hinted = g.swings; events.push({ t: "hint", item: DUNGEONS[d.place].item }); }
   if (d.boss) events.push(...({ squay: stepSquay, braino: stepBraino }[d.boss.kind] || stepBoss)(g, dt));
 
   const all = g.mobs[g.dungeon.place].length === 0 && d.lamps.every((l) => l.lit) && d.statues.every((s) => s.turn === s.want) && d.blocks.every((b) => b.home) && d.stars.every((s) => s.got)
     && (!r.pots || d.gotKey) && (!d.button || d.button.down) && (!d.tiles || d.tiles.at === 4) && !d.boss;
+  if (d.chest && all && !d.chest.open) {
+    d.chest.ready = true;
+    d.rollers = [];
+    if (dist(h, CHEST) > 108) return events;
+    d.chest.open = true;
+    const { item } = DUNGEONS[d.place];
+    if (!g.items.includes(item)) g.items.push(item);
+    g.item = item;
+    events.push({ t: "item", item });
+  }
   if (all) {
     d.done[d.room] = true;
     d.rollers = [];

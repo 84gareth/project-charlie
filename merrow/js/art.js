@@ -4,6 +4,7 @@ import { TREE, SOLID, SWORD_AT, SKIPS, SWING, DOOR_OPENS } from "./rules.js";
 import { HOP, POP } from "./mobs.js";
 import { OCARINA, drawPic } from "./pics.js";
 import { COOL } from "./cool_art.js";
+import { drawItem, drawUsing } from "./items_art.js";
 
 export const INK = "#261a40";
 export const rand = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -76,6 +77,8 @@ export function drawHero(ctx, g, now) {
   shadow(ctx, x, y + 2, 34, 11);
   const sword = () => {
     if (up && g.prize === "ocarina") { drawPic(ctx, OCARINA, 0, -166, 82); return; }
+    if (up && g.items?.includes(g.prize)) { drawItem(ctx, g.prize, 0, -166, -0.35, 1.15); return; }
+    if (g.using > 0 || g.shot?.kind === "hook") { drawUsing(ctx, g, across, back, now); return; }
     if (!g.sword) return;
     if (up) { drawSword(ctx, 0, -146, 0, 0.85); return; }
     if (g.swing > 0) {

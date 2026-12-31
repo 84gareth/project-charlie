@@ -387,7 +387,8 @@ export function drawSquay(ctx, b, now) {
   // Eyes: two, and a great one above.
   for (const [x, y, r] of [[-42, -140, 24], [42, -140, 24], [0, -192, 19]]) {
     oval(ctx, x, y, r + 5, r + 3, "#071b30", 5);
-    if (dizzy || gone) { ctx.beginPath(); for (let t = 0; t < 11; t += 0.4) ctx.lineTo(x + Math.cos(t + now * 6) * t * 1.6, y + Math.sin(t + now * 6) * t * 1.5); ctx.lineWidth = 5; ctx.strokeStyle = "#ffe25a"; ctx.stroke(); }
+    if (dizzy || b.state === "call") { oval(ctx, x, y, r + 1, r - 1, "#1897a0"); shape(ctx, `M${x - r} ${y + 1} Q${x} ${y + r * 0.8} ${x + r} ${y + 1} M${x - r * 0.5} ${y + r * 0.45} l-5 9 M${x + r * 0.5} ${y + r * 0.45} l5 9`, null, 6); }
+    else if (gone) { ctx.beginPath(); for (let t = 0; t < 11; t += 0.4) ctx.lineTo(x + Math.cos(t + now * 6) * t * 1.6, y + Math.sin(t + now * 6) * t * 1.5); ctx.lineWidth = 5; ctx.strokeStyle = "#ffe25a"; ctx.stroke(); }
     else { oval(ctx, x, y, r * 0.86, r * 0.8, y < -180 ? "#ff5a8a" : "#c6ff5a"); oval(ctx, x, y, r * 0.66, r * 0.2, INK); }
   }
   if (!dizzy && !gone) for (const s of [-1, 1]) shape(ctx, `M${s * 78} -176 L${s * 20} -156`, null, 11, deep);
@@ -501,7 +502,15 @@ export function drawSamo(ctx, b, now) {
     oval(ctx, x, y - 20, 12, 10, "#7df0ff", 4);
   }
   ctx.restore();
-  // Stars round its head: bonk it now!
+  // Its mind, blown: a burst out of the top of its head.
+  if (hurt || (gone && b.timer < 0.6)) {
+    const k = Math.min(1, b.timer / 0.55), top = b.y - 220;
+    ctx.globalAlpha = 1 - k * 0.6;
+    for (let i = 0; i < 13; i++) { const a = Math.PI * (1.08 + (i / 12) * 0.84), r = 30 + k * 190, c = ["#ffe25a", "#ff7eb6", "#8dffe0", "#ff8a2a"][i % 4]; shape(ctx, `M${b.x + Math.cos(a) * 24} ${top + Math.sin(a) * 24} L${b.x + Math.cos(a) * r} ${top + Math.sin(a) * r}`, null, 13, c); twinkle(ctx, b.x + Math.cos(a) * (r + 26), top + Math.sin(a) * (r + 26), 26, c); }
+    for (const [dx, up, s] of [[-46, 70, 34], [0, 112, 48], [48, 76, 36]]) oval(ctx, b.x + dx * (1 + k), top - up * k - 10, s * (0.5 + k * 0.6), s * (0.42 + k * 0.5), "#fff6dc", 6);
+    ctx.globalAlpha = 1;
+  }
+  // Stars round its head: blow the trunk now!
   if (dizzy) for (let i = 0; i < 6; i++) twinkle(ctx, b.x + Math.cos(now * 3 + i * 1.05) * 140, b.y - 250 + Math.sin(now * 3 + i * 1.05) * 36, 24, i % 2 ? "#ffe14a" : "#ffffff");
   if (gone) for (let i = 0; i < 26; i++) {
     const a = i * 2.4, r = b.timer * (90 + (i % 5) * 46);

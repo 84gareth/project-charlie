@@ -2,12 +2,12 @@
 // for what they mean live in js/controls.js; this file only listens.
 import * as C from "./controls.js";
 
-// `hasSword()`: is the sword button showing?
-export function createInput(canvas, hasSword, win = window) {
+// `hasSword()`, `hasItem()`: are their buttons showing?
+export function createInput(canvas, hasSword, hasItem = () => false, win = window) {
   const held = new Set();     // key codes held down
   const presses = [];         // attacks started since the last takePresses()
   let stick = null;           // { id, origin, point } while a thumb is down
-  const buttonFingers = new Map();  // pointerId -> "sword"
+  const buttonFingers = new Map();  // pointerId -> "sword" or "item"
   let padBefore = [];
   let padDir = { x: 0, y: 0 };
   let touchSeen = (win.navigator.maxTouchPoints || 0) > 0;
@@ -41,7 +41,7 @@ export function createInput(canvas, hasSword, win = window) {
     if (e.isPrimary) { stick = null; buttonFingers.clear(); }
     const p = where(e);
     const { w, h } = size();
-    const action = C.buttonAt(C.buttons(w, h, hasSword()), p);
+    const action = C.buttonAt(C.buttons(w, h, hasSword(), hasItem()), p);
     if (action) {
       presses.push(action);
       buttonFingers.set(e.pointerId, action);

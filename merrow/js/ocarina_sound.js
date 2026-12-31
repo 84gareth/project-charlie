@@ -12,6 +12,25 @@ function wake() {
 }
 for (const type of ["pointerup", "keydown", "click"]) window.addEventListener(type, wake, { capture: true });
 
+// The tree trunk: a great low honk, sliding up.
+export function honk() {
+  if (!ctx || ctx.state !== "running") return;
+  const t = ctx.currentTime, out = ctx.createGain(), soft = ctx.createBiquadFilter();
+  soft.type = "lowpass"; soft.frequency.value = 900;
+  out.gain.setValueAtTime(0, t);
+  out.gain.linearRampToValueAtTime(0.32, t + 0.04);
+  out.gain.setValueAtTime(0.32, t + 0.42);
+  out.gain.linearRampToValueAtTime(0, t + 0.6);
+  soft.connect(out); out.connect(ctx.destination);
+  for (const times of [1, 1.5, 2.01]) {
+    const o = ctx.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(92 * times, t);
+    o.frequency.linearRampToValueAtTime(118 * times, t + 0.15);
+    o.connect(soft); o.start(t); o.stop(t + 0.65);
+  }
+}
+
 export function whistle(n, delay = 0, len = 0.5) {
   heard.push(n);
   if (!ctx || ctx.state !== "running") return;

@@ -11,12 +11,14 @@ import * as P from "./pools_art.js";
 import * as T from "./town_art.js";
 import * as D from "./dungeon_art.js";
 import * as C from "./crag_art.js";
+import * as I from "./items_art.js";
+import { itemReady } from "./items.js";
 import * as W from "./swirl_art.js";
 import { KINDS, DUNGEON_KINDS } from "./mobs.js";
 import { ROOMS, DUNGEONS } from "./dungeon.js";
 import * as O from "./ocarina.js";
 import { createPanel } from "./panel.js";
-import { whistle, heard } from "./ocarina_sound.js";
+import { whistle, honk, heard } from "./ocarina_sound.js";
 import { createInput } from "./input.js";
 import { STICK_RADIUS, buttons } from "./controls.js";
 import { say, said, speaking, hush, NARRATOR } from "./voice.js";
@@ -25,7 +27,7 @@ const asked = new URLSearchParams(location.search);
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const game = R.newGame();
-const input = createInput(canvas, () => game.sword);
+const input = createInput(canvas, () => game.sword, () => !!game.item);
 
 // For trying things quickly (tools/playtest.sh): by the tree with the
 // sword, as the baddies jump out, or inside the tree.
@@ -57,6 +59,9 @@ if (mode === "town") Object.assign(game, { sword: true, place: "town", hero: { .
 if (mode === "songs") Object.assign(game, { ocarina: true, learned: O.SONGS.map((x) => x.id) });
 
 const see = () => R.view(canvas.clientWidth, canvas.clientHeight);
+// What you've found, and what to do with it.
+const FOUND = { trunk: "You found the tree trunk! Blow it, and it goes toot!", bow: "You found the bow and arrow!", hook: "You found the long shot!" };
+const HINTS = { trunk: "Blow the tree trunk!", bow: "Shoot Squay's eyes with your bow and arrow!", hook: "Hook Braino's brain with your long shot!" };
 let from = game.place;   // where you were, just before
 let time = 0, cam = R.camera(game, see());
 let cheer = 0;    // stars, when you've learned a song or beaten all the pool baddies
@@ -113,6 +118,9 @@ function happen(events) {
     }
     if (e.t === "bonk") { say(e.left ? VOICES[e.kind].ow : VOICES[e.kind].bye, VOICES[e.kind]); chat = e.left ? 1 : 3; }
     if (e.t === "grab") { say(VOICES[e.kind].grab, VOICES[e.kind]); chat = 3; }
+    if (e.t === "item") say(FOUND[e.item], NARRATOR);
+    if (e.t === "hint" && chat <= 0) { say(HINTS[e.item], NARRATOR); chat = 4; }
+    if (e.t === "toot") { honk(); shake = 0.15; }
     if (e.t === "stomp") shake = 0.35;
     if (e.t === "won" || e.t === "solved") cheer = 1.6;
     if (e.t === "song") happen(R.sing(game, e.song));
@@ -123,9 +131,9 @@ function tick(dt) {
   if (!sure.hidden) { input.takePresses(); return; }
   time += dt;
   input.poll();
-  const sword = input.takePresses().includes("sword");
+  const presses = input.takePresses(), sword = presses.includes("sword"), item = presses.includes("item");
   from = game.place;
-  const events = R.step(game, { dir: input.direction(), sword, speaking: speaking() }, dt);
+  const events = R.step(game, { dir: input.direction(), sword, item, speaking: speaking() }, dt);
   chat = Math.max(0, chat - dt);
   shake = Math.max(0, shake - dt);
   turn = Math.max(0, turn - dt / 1.5);
@@ -196,6 +204,7 @@ function draw() {
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
     if (R.dreaming(game)) A.drawDream(ctx, time);
   }
+  I.drawShot(ctx, game);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const you = { x: (game.hero.x - cam.x) * v.scale, y: (game.hero.y - 60 - cam.y) * v.scale };
   F.drawWeather(ctx, game, w, h, time, you);
@@ -204,7 +213,10 @@ function draw() {
   A.drawLeft(ctx, game.mobs[game.place]);
   if (DUNGEONS[game.place]) D.drawProgress(ctx, game, w, h);
   drawStick(h);
-  for (const b of buttons(w, h, game.sword)) A.drawSwordButton(ctx, b, input.buttonsDown().has("sword"));
+  for (const b of buttons(w, h, game.sword, !!game.item)) {
+    const down = input.buttonsDown().has(b.action);
+    b.action === "sword" ? A.drawSwordButton(ctx, b, down) : I.drawItemButton(ctx, b, game.item, down, itemReady(game), time);
+  }
   if (arrive > 0) {
     ctx.fillStyle = `rgba(20,12,30,${arrive})`;
     ctx.fillRect(0, 0, w, h);

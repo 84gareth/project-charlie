@@ -2,6 +2,7 @@
 import { test, assert } from "../framework.js";
 import * as R from "../../js/rules.js";
 import * as D from "../../js/dungeon.js";
+import * as I from "../../js/items.js";
 import * as O from "../../js/ocarina.js";
 
 const STILL = { x: 0, y: 0 }, DT = 1 / 60;
@@ -69,10 +70,16 @@ function solve(g) {
     for (const i of r.tiles.order) { reach(g, { x: R.PLACES.inside.start.x, y: 535 }); reach(g, r.tiles.spots[i], 30); }
   }
   for (let t = 0; t < 180 && r.boss; t += DT) {
-    // Bonk it while it's dizzy; walk round and round from the hands.
+    // Use what you found when its button glows; bonk it while it's dizzy; walk round and round from the hands.
     const go = r.boss.state === "dizzy", round = { x: 700 + Math.cos(t * 1.1) * 330, y: 580 + Math.sin(t * 1.1) * 130 };
-    R.step(g, { dir: go ? to(g, r.boss) : r.place !== "inside" ? to(g, round) : STILL, sword: true }, DT);
+    R.step(g, { item: I.itemReady(g), dir: go ? to(g, r.boss) : r.place !== "inside" ? to(g, round) : STILL, sword: true }, DT);
     assert.eq(g.grab, 0, "you can keep away from the hands");
+  }
+  if (r.chest) {
+    assert.notOk(solved(g), "not till you open the chest");
+    walk(g, D.CHEST, () => r.chest.open);
+    assert.ok(g.items.includes(D.DUNGEONS[r.place].item));
+    wait(g, R.HOLD_UP);
   }
   wait(g, 1);
 }
@@ -164,18 +171,20 @@ test("rolling acorns bump you back, and you lose nothing", () => {
   assert.ok(g.hero.y > 540 && g.sword);
 });
 
-test("Samo can only be bonked while dizzy, once each time, five in all", () => {
+test("the tree trunk blows Samo's mind, only while dizzy, five times (Charlie); the sword doesn't", () => {
   const g = inRoom(10), b = d(g).boss;
-  for (let t = 0; t < D.ROAR; t += DT) { Object.assign(g.hero, { x: b.x, y: b.y + 130 }); g.safe = 1; R.step(g, { dir: STILL, sword: true }, DT); }
+  for (let t = 0; t < D.ROAR; t += DT) { Object.assign(g.hero, { x: b.x, y: b.y + 130 }); g.safe = 1; R.step(g, { dir: STILL, sword: true, item: true }, DT); }
   assert.eq(b.hits, D.BONKS, "not while it roars");
   const ev = [];
   for (let t = 0; t < 120 && d(g).boss; t += DT) {
     const was = b.state;
     if (was === "dizzy") Object.assign(g.hero, { x: b.x, y: b.y + 130 });
-    const now = R.step(g, { dir: STILL, sword: true }, DT);
-    if (now.some((e) => e.t === "bonk")) assert.eq(was, "dizzy");
+    // Try the sword first: it only tells you what to use.
+    const early = was === "dizzy" && b.timer < 0.5, now = R.step(g, { dir: STILL, sword: early, item: !early }, DT);
+    if (now.some((e) => e.t === "bonk")) assert.ok(was === "dizzy" && !early);
     ev.push(...now);
   }
+  assert.ok(ev.some((e) => e.t === "hint" && e.item === "trunk"));
   assert.eq(ev.filter((e) => e.t === "bonk").map((e) => e.left), [4, 3, 2, 1, 0]);
   assert.eq(ev.filter((e) => e.t === "solved").length, 1);
   assert.eq(R.left(g), 0, "its moths go too");
@@ -305,17 +314,17 @@ test("your upside down twin goes the other way, and only it gets the stars", () 
   assert.ok(s.got);
 });
 
-test("Braino bonks you with its brain, sends its hands, and only then can be bonked", () => {
+test("Braino bonks you with its brain, sends its hands, looks about, and goes round again", () => {
   const g = inRoom(10, "upside"), b = d(g).boss, did = new Set(), ev = [];
-  for (let t = 0; t < 14 && b.state !== "dizzy"; t += DT) {
+  for (let t = 0; t < 20 && !(b.state === "aim" && did.has("look")); t += DT) {
     did.add(b.state);
     b.hands = [];
     ev.push(...R.step(g, { dir: STILL, sword: true }, DT));
     assert.ok(b.x >= 290 && b.x <= 1110 && b.y >= 390 && b.y <= 730, "in the room");
   }
-  assert.eq([...did], ["roar", "aim", "leap", "flipped", "home", "hands"]);
+  assert.eq([...did], ["roar", "aim", "leap", "flipped", "home", "hands", "look"]);
   assert.ok(ev.some((e) => e.t === "bump"));
-  assert.eq([ev.filter((e) => e.t === "stomp").length, b.hits, b.state], [2, D.BONKS, "dizzy"]);
+  assert.eq([ev.filter((e) => e.t === "stomp").length, b.hits, b.state], [2, D.BONKS, "aim"], "the sword alone does nothing");
 });
 
 test("Braino's hands take you back to the start, and it remembers its bonks (Charlie)", () => {
@@ -353,4 +362,62 @@ test("testing rings: each skips to its dungeon, with the ones before it done", (
     walk(g, { x: g.hero.x, y: -999 }, () => g.place === place, false, 5);
     assert.eq(g.place, place);
   });
+});
+
+test("an arrow shuts Squay's open eyes and brings it down; then the sword bonks it (Charlie)", () => {
+  const g = inRoom(10, "castle"), b = d(g).boss;
+  g.safe = 999;
+  const shoot = () => { const ev = R.step(g, { dir: STILL, item: true }, DT); for (let i = 0; i < 90 && g.shot; i++) { b.hands = []; ev.push(...R.step(g, { dir: STILL }, DT)); } return ev.map((e) => e.t); };
+  assert.eq(g.item, "bow");
+  wait(g, 9, () => b.state === "call");
+  assert.ok(shoot().includes("clang"), "its eyes are shut");
+  assert.eq(b.hits, 5);
+  wait(g, 9, () => b.state === "hands");
+  assert.ok(I.itemReady(g));
+  assert.ok(shoot().includes("got"));
+  assert.eq([b.state, b.hits], ["dizzy", 5], "the arrow alone isn't a bonk");
+  const ev = walk(g, b, () => b.state !== "dizzy", true);
+  assert.eq(ev.filter((e) => e.t === "bonk").map((e) => e.left), [4]);
+  // Left alone, its eyes never shut by themselves.
+  for (let t = 0; t < 25; t += DT) { b.hands = []; R.step(g, { dir: STILL, sword: true }, DT); assert.ok(b.state !== "dizzy"); }
+});
+
+test("the long shot hooks Braino's brain and pulls it in for the sword (Charlie)", () => {
+  const g = inRoom(10, "upside"), b = d(g).boss;
+  g.safe = 999;
+  assert.eq(g.item, "hook");
+  wait(g, 9, () => b.state === "aim");
+  R.step(g, { dir: STILL, item: true }, DT);
+  const x = g.hero.x;
+  let ev = [];
+  for (let i = 0; i < 200 && g.shot; i++) ev.push(...R.step(g, { dir: { x: 1, y: 0 } }, DT));
+  assert.eq(g.hero.x, x, "you stand still while it's out");
+  assert.ok(!ev.some((e) => e.t === "got") && !g.shot, "not while it's thinking, and the hook comes back");
+  wait(g, 20, () => { b.hands = []; return b.state === "look"; });
+  Object.assign(g.hero, { x: 700, y: 760 });
+  ev = R.step(g, { dir: STILL, item: true }, DT);
+  for (let i = 0; i < 200 && g.shot; i++) ev.push(...R.step(g, { dir: STILL }, DT));
+  assert.ok(ev.some((e) => e.t === "got"));
+  assert.eq([b.state, b.hits], ["dizzy", 5]);
+  assert.lt(near(b, g.hero), D.BOSS_REACH);
+  assert.eq(R.step(g, { dir: STILL, sword: true }, DT).filter((e) => e.t === "bonk").map((e) => e.left), [4]);
+});
+
+test("no item, no button; and they work on ordinary baddies too", () => {
+  const g = R.newGame();
+  g.sword = true;
+  assert.eq(g.item, null);
+  assert.eq(R.step(g, { dir: STILL, item: true }, DT), []);
+  for (const [place, n] of [["castle", 7], ["upside", 6]]) {
+    const h = inRoom(n, place), all = R.left(h);
+    h.safe = 999;
+    if (place === "upside") d(h).pots = [];
+    for (let t = 0; t < 60 && R.left(h) === all; t += DT) R.step(h, { dir: { x: 0, y: -0.01 }, item: true }, DT);
+    assert.lt(R.left(h), all, place);
+  }
+  const s = inRoom(5, "inside");
+  s.mobs.inside = [{ ...s.mobs.pools[0], x: s.hero.x, y: s.hero.y - 100, state: "chase" }];
+  assert.eq(R.step(s, { dir: STILL, item: true }, DT)[0].t, "toot");
+  wait(s, 0.3);
+  assert.lt(s.mobs.inside[0].y, s.hero.y - 180, "blown away");
 });
