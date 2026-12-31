@@ -18,10 +18,10 @@
 //   click    a lamp, block, or key in the dungeon did its job
 //   smash    a pot broke
 //   solved   that room's done, and its door opens
-//   stomp    Samo landed; bonk: you bonked it, `left` to go
-//   grab     Squay's hands got you; portal: you stepped in the magic ring
+//   stomp    a boss landed; bonk: you bonked it, `left` to go
+//   grab     a boss's hands got you; portal: you stepped in the magic ring
 //   place    you walked into g.place ("glade", "inside", "field",
-//            "pools", "town", "hall", "crag" or "castle")
+//            "pools", "town", "hall", "crag", "castle", "swirl" or "upside")
 
 import { KINDS, newMob, stepMob, canHit, inReach, strike, knockBack, HOP, BUMP, POP } from "./mobs.js";
 import { ROOMS, FLOOR, DOOR_X, DUNGEONS, BOSS_ROOM, newDungeon, enterRoom, stepDungeon, roomSolid } from "./dungeon.js";
@@ -36,7 +36,11 @@ export const PLACES = {
   // The big field outside Raru Forest.
   field: { w: 3000, h: 1900, start: { x: 1500, y: 400 }, gate: { x: 1500, y: 1680 } },
   // Past it: full of fields, with puddles and swimming pools.
-  pools: { w: 3600, h: 2400, start: { x: 1800, y: 400 }, gate: { x: 3370, y: 1080 }, west: { x: 230, y: 1080 } },
+  pools: { w: 3600, h: 2400, start: { x: 1800, y: 400 }, gate: { x: 3370, y: 1080 }, west: { x: 230, y: 1080 }, south: { x: 1800, y: 2160 } },
+  // Where up is down, with the third dungeon: Charlie drew it at the bottom of
+  // his map.
+  swirl: { w: 2200, h: 1700, start: { x: 420, y: 870 }, back: { x: 1300, y: 890 } },
+  upside: { w: 1400, h: 900, start: { x: DOOR_X, y: 710 }, top: { x: DOOR_X, y: 345 } },
   // The dark rocks with the second dungeon, a castle, on top; and its rooms.
   crag: { w: 2200, h: 1700, start: { x: 1960, y: 1240 }, back: { x: 1000, y: 890 } },
   castle: { w: 1400, h: 900, start: { x: DOOR_X, y: 710 }, top: { x: DOOR_X, y: 345 } },
@@ -105,7 +109,14 @@ export const CRAG = { x: 150, y: 780, w: 1900, h: 770 };
 export const CRAG_DOOR = { x: 1000, y: CRAG.y };
 export const CRAG_SOLID = [[420, 1010], [1560, 1000], [480, 1400], [1380, 1440], [760, 1180]].map(([x, y]) => ({ x, y, rx: 66, ry: 34, kind: "crystal" }));
 
-const LAND = { crag: [CRAG_SOLID, CRAG], castle: [[], FLOOR],  town: [TOWN_SOLID, TOWN], hall: [[], HALL], inside: [[], FLOOR],  glade: [SOLID, WALK], field: [FIELD_SOLID, FIELD], pools: [POOLS_SOLID, POOLS] };
+// The upside down dungeon's outside: you walk on the sky, and the grass and
+// the trees hang down from the top. Shut till Squay is beaten.
+export const SWIRL = { x: 150, y: 780, w: 1900, h: 770 };
+export const SWIRL_DOOR = { x: 1300, y: SWIRL.y };
+export const SWIRL_SOLID = [[760, 1010], [1800, 1020], [480, 1360], [1700, 1400], [1060, 1330]].map(([x, y]) => ({ x, y, rx: 78, ry: 36, kind: "roots" }));
+export const squayBeaten = (g) => g.dungeons.castle.done[BOSS_ROOM];
+
+const LAND = { crag: [CRAG_SOLID, CRAG], castle: [[], FLOOR], swirl: [SWIRL_SOLID, SWIRL], upside: [[], FLOOR], town: [TOWN_SOLID, TOWN], hall: [[], HALL], inside: [[], FLOOR], glade: [SOLID, WALK], field: [FIELD_SOLID, FIELD], pools: [POOLS_SOLID, POOLS] };
 const GAP = 95;                    // half the width of the way in and out
 
 // ─── The hero ─────────────────────────────────────────────────────────────
@@ -161,9 +172,9 @@ export function newGame() {
     swings: 0,     // how many you've done
     knock: { x: 0, y: 0, t: 0 },
     safe: 0,
-    mobs: { glade: [], inside: [], field: [], town: [], hall: [], crag: [], castle: [],
+    mobs: { glade: [], inside: [], field: [], town: [], hall: [], crag: [], castle: [], swirl: [], upside: [],
       pools: IN_POOLS.map((m) => ({ ...newMob(m.x, m.y), kind: m.kind, state: "wait" })) },
-    dungeons: { inside: newDungeon("inside"), castle: newDungeon("castle") },
+    dungeons: { inside: newDungeon("inside"), castle: newDungeon("castle"), upside: newDungeon("upside") },
     dungeon: null,    // the one you're in, or were in last
     grab: 0,          // seconds left of being carried off by a hand
     cleared: false,   // is Samo beaten?
@@ -259,6 +270,12 @@ export function goInRoom(g, n, from = "start", place = "inside") {
   return e;
 }
 
+// Out of the dungeon you're in, to where you went in.
+function goOut(g) {
+  const { out } = DUNGEONS[g.place] || DUNGEONS.inside;
+  return goTo(g, out, PLACES[out].back, "down");
+}
+
 // What a song does. The top row changes the world; the bottom row takes you
 // somewhere (inside the tree only once its door is open).
 export function sing(g, song) {
@@ -269,8 +286,7 @@ export function sing(g, song) {
   if (song === "night") Object.assign(g, { sunny: false, night: true });
   if (song === "field") return [goTo(g, "field", PLACES.field.start, "down")];
   if (song === "inside" && g.tree.state === "open") return [goInRoom(g, 0)];
-  // Out of the dungeon, to where you went in.
-  if (song === "out") return [g.place === "castle" ? goTo(g, "crag", PLACES.crag.back, "down") : goTo(g, "glade", PLACES.glade.back, "down")];
+  if (song === "out") return [goOut(g)];
   if (song === "tree" || song === "inside") return [goTo(g, "glade", PLACES.glade.back, "up")];
   return [];
 }
@@ -368,7 +384,7 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
 
   if (DUNGEONS[g.place]) {
     const { room, done } = g.dungeon, atDoor = Math.abs(h.x - DOOR_X) < DOOR_WIDE;
-    if (atDoor && dir.y > 0 && h.y >= FLOOR.y + FLOOR.h - 5) events.push(room ? goInRoom(g, room - 1, "top", g.place) : g.place === "castle" ? goTo(g, "crag", PLACES.crag.back, "down") : goTo(g, "glade", PLACES.glade.back, "down"));
+    if (atDoor && dir.y > 0 && h.y >= FLOOR.y + FLOOR.h - 5) events.push(room ? goInRoom(g, room - 1, "top", g.place) : goOut(g));
     else if (atDoor && dir.y < 0 && h.y <= FLOOR.y + 5 && done[room] && room < ROOMS.length - 1) events.push(goInRoom(g, room + 1, "start", g.place));
     return events;
   }
@@ -380,12 +396,20 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
     else if (dir.x > 0 && h.x >= POOLS.x + POOLS.w - 5 && Math.abs(h.y - PLACES.pools.gate.y) < GAP) events.push(goTo(g, "town", PLACES.town.start, "right"));
     // Or to the dark castle, out of the left-hand side.
     else if (dir.x < 0 && h.x <= POOLS.x + 5 && Math.abs(h.y - PLACES.pools.west.y) < GAP) events.push(goTo(g, "crag", PLACES.crag.start, "left"));
+    // Or out of the bottom, to where up is down.
+    else if (dir.y > 0 && h.y >= POOLS.y + POOLS.h - 5 && Math.abs(h.x - PLACES.pools.south.x) < GAP) events.push(goTo(g, "swirl", PLACES.swirl.start, "down"));
     return events;
   }
 
   if (g.place === "crag") {
     if (dir.x > 0 && h.x >= CRAG.x + CRAG.w - 5 && Math.abs(h.y - PLACES.crag.start.y) < GAP) events.push(goTo(g, "pools", PLACES.pools.west, "right"));
     else if (g.cleared && dir.y < 0 && h.y <= CRAG.y + 5 && Math.abs(h.x - CRAG_DOOR.x) < DOOR_WIDE) events.push(goInRoom(g, 0, "start", "castle"));
+    return events;
+  }
+
+  if (g.place === "swirl") {
+    if (dir.y < 0 && h.y <= SWIRL.y + 5 && Math.abs(h.x - PLACES.swirl.start.x) < GAP) events.push(goTo(g, "pools", PLACES.pools.south, "up"));
+    else if (squayBeaten(g) && dir.y < 0 && h.y <= SWIRL.y + 5 && Math.abs(h.x - SWIRL_DOOR.x) < DOOR_WIDE) events.push(goInRoom(g, 0, "start", "upside"));
     return events;
   }
 
@@ -446,7 +470,7 @@ export function camera(g, v) {
   const p = PLACES[g.place], tree = g.tree;
   const at = (nearTree(g) && tree.state !== "fighting") || (g.place === "glade" && tree.state === "talking") ? { x: TREE.x, y: 860 } : { x: g.hero.x, y: g.hero.y - 80 };
   // Look up at a castle as you walk to it.
-  if (g.place === "town" || g.place === "crag") at.y -= Math.max(0, 1150 - g.hero.y) * 0.5;
+  if (["town", "crag", "swirl"].includes(g.place)) at.y -= Math.max(0, 1150 - g.hero.y) * 0.5;
   const fit = (c, size, all) => (all <= size ? (all - size) / 2 : Math.min(all - size, Math.max(0, c - size / 2)));
   return { x: fit(at.x, v.w, p.w), y: fit(at.y, v.h, p.h) };
 }

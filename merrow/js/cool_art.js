@@ -1,7 +1,7 @@
-// Every enemy, and Samo and Squay (Charlie: "you can decide what the enemies
+// Every enemy, and Samo, Squay, and Braino (Charlie: "you can decide what the enemies
 // look like, but they have to be cool"). Each is drawn round (0, 0), where
 // its feet are, looking left.
-import { INK, oval, shape, twinkle } from "./art.js";
+import { INK, oval, shape, shadow, twinkle } from "./art.js";
 
 const eyes = (ctx, spots, r, colour, hurt) => {
   for (const [x, y] of spots) {
@@ -222,7 +222,142 @@ export const COOL = {
     eyes(ctx, [[-48, -65], [-24, -65]], 7, "rgba(120,255,190,1)", hurt);
     shape(ctx, "M-46 -51 L-36 -47 L-26 -51 M-43 -49 l3 8 l4 -7 l4 7 l3 -8", "#ffffff", 3);
   },
+  // A bat that flies the wrong way up, wings glowing.
+  bat(ctx, m, now, hurt) {
+    const k = m.timer % 1.6, dash = m.state === "chase" && k > 0.7 && k < 1.3, flap = Math.sin(now * (dash ? 26 : 12) + m.spot.x) * 20;
+    if (dash) for (let i = 1; i < 4; i++) { ctx.globalAlpha = 0.3 / i; oval(ctx, i * 34, -56, 44, 26, "#ff6ad5"); } ctx.globalAlpha = 1;
+    ctx.translate(0, -112 + Math.sin(now * 4 + m.spot.x) * 8); ctx.scale(1, -1);
+    for (const s of [-1, 1]) {
+      shape(ctx, `M${s * 18} -66 Q${s * 50} ${-112 + flap} ${s * 94} ${-88 + flap} Q${s * 82} ${-66 + flap} ${s * 86} ${-40 + flap} Q${s * 68} ${-54 + flap * 0.6} ${s * 58} ${-28 + flap * 0.5} Q${s * 42} -46 ${s * 18} -30 Z`, hurt ? "#ffffff" : "#3b2a8c", 5);
+      shape(ctx, `M${s * 26} -60 Q${s * 50} ${-92 + flap} ${s * 78} ${-78 + flap} M${s * 26} -52 L${s * 70} ${-56 + flap * 0.8} M${s * 26} -44 L${s * 54} ${-40 + flap * 0.5}`, null, 5, "#ff6ad5");
+    }
+    for (const s of [-1, 1]) shape(ctx, `M${s * 6} -78 L${s * 26} -112 L${s * 32} -66 Z`, "#3b2a8c", 5), shape(ctx, `M${s * 13} -80 L${s * 24} -99 L${s * 26} -72 Z`, "#ff6ad5");
+    oval(ctx, 0, -52, 34, 36, hurt ? "#ffffff" : "#5140b8", 6);
+    oval(ctx, -4, -34, 18, 14, "#8f7fe8");
+    eyes(ctx, [[-17, -60], [9, -60]], 8, "rgba(255,226,90,1)", hurt);
+    shape(ctx, "M-20 -44 Q-4 -34 14 -44", null, 5);
+    shape(ctx, "M-14 -42 l4 11 l5 -9 M3 -39 l4 9 l4 -11", "#ffffff", 3);
+  },
+  // A jellyfish on its head, sparks jumping between its tentacles.
+  jelly(ctx, m, now, hurt) {
+    ctx.translate(0, -6 + Math.sin(now * 3 + m.spot.x) * 7);
+    oval(ctx, 0, -50, 74, 70, "rgba(90,240,255,0.18)");
+    for (let i = 0; i < 6; i++) {
+      const x = -30 + i * 12, w = Math.sin(now * 5 + i * 1.2) * 12, d = `M${x} -46 Q${x * 1.3 - w} -78 ${x * 1.7 + w} ${-108 - (i % 2) * 12}`;
+      shape(ctx, d, null, 12); shape(ctx, d, null, 6, i % 2 ? "#ff8ad8" : "#7df0ff");
+      oval(ctx, x * 1.7 + w, -110 - (i % 2) * 12, 7, 7, "#fff39a", 3);
+    }
+    if (Math.sin(now * 14 + m.spot.x) > 0) shape(ctx, "M-44 -112 l16 12 l6 -14 l16 16 l10 -16 l14 14 l12 -12 l14 6", null, 5, "#fff39a");
+    shape(ctx, "M-50 -50 Q-54 2 0 4 Q54 2 50 -50 Q38 -40 25 -50 Q12 -40 0 -50 Q-12 -40 -25 -50 Q-38 -40 -50 -50 Z", hurt ? "#ffffff" : "#26a6d9", 6);
+    shape(ctx, "M36 -34 Q36 -14 18 -7", null, 7, "#a8ecff");
+    eyes(ctx, [[-22, -26], [6, -26]], 8, "rgba(255,243,154,1)", hurt);
+    shape(ctx, "M-18 -9 Q-8 -14 4 -9", null, 5);
+  },
+  // A ninja walking on its hands, feet kicking in the air.
+  ninja(ctx, m, now, hurt) {
+    const hop = m.state === "chase" ? Math.max(0, Math.sin(m.timer * 4.2)) * 34 : 0, k = Math.sin(now * 11 + m.spot.x) * (hop ? 13 : 5), w = Math.sin(now * 7) * 7;
+    ctx.translate(0, -hop);
+    shape(ctx, `M24 -30 Q58 ${-26 + w} 84 ${-46 + w} L80 ${-26 + w} L92 ${-14 + w} Q54 ${-8 - w} 22 -20 Z`, "#ff4a5e", 5);
+    for (const s of [-1, 1]) {
+      const leg = `M${s * 10} -84 Q${s * 26} -106 ${s * 18 + s * k} -126`;
+      shape(ctx, leg, null, 21); shape(ctx, leg, null, 11, "#2c3360");
+      shape(ctx, `M${s * 18 + s * k - 9} -122 h18 q4 -20 -14 -20 h-14 q-6 12 10 20 Z`, "#ffd23f", 5);
+      const arm = `M${s * 20} -66 Q${s * 52} -48 ${s * 40} -6`;
+      shape(ctx, arm, null, 21); shape(ctx, arm, null, 11, "#3d4788");
+      oval(ctx, s * 41, -3, 13, 9, "#f0b88a", 5);
+    }
+    ctx.save(); ctx.rotate(0.5); shape(ctx, "M-9 -118 h10 v66 h-10 Z", "#cfe2ff", 4); shape(ctx, "M-20 -56 h32", null, 8, "#ffd23f"); ctx.restore();
+    shape(ctx, "M-24 -92 H24 L28 -48 H-28 Z", hurt ? "#ffffff" : "#3d4788", 6);
+    shape(ctx, "M-26 -76 H26", null, 9, "#ff4a5e");
+    oval(ctx, 0, -30, 34, 27, hurt ? "#ffffff" : "#2c3360", 6);
+    shape(ctx, "M-33 -36 Q-4 -28 28 -38 L26 -18 Q-4 -10 -30 -18 Z", "#f0b88a", 4);
+    eyes(ctx, [[-18, -26], [6, -26]], 6.5, "rgba(140,255,240,1)", hurt);
+    shape(ctx, "M-30 -14 L-8 -19 M20 -14 L-2 -19", null, 5);
+  },
+  // A spinning top, humming round on its point.
+  top(ctx, m, now, hurt) {
+    ctx.rotate(Math.sin(now * 5 + m.spot.x) * 0.13);
+    const y = -58, spin = now * 9;
+    for (let i = 0; i < 3; i++) oval(ctx, 0, -2 - i * 3, 34 + i * 15 + Math.sin(now * 20 + i) * 3, 9 + i * 4, null, 3, "rgba(255,220,90,0.55)");
+    shape(ctx, "M0 -118 V-92", null, 13); shape(ctx, "M0 -118 V-92", null, 5, "#ffd23f"); oval(ctx, 0, -120, 10, 9, "#ffd23f", 5);
+    const body = `M-56 ${y - 12} Q-46 -96 0 -98 Q46 -96 56 ${y - 12} Q44 -22 0 2 Q-44 -22 -56 ${y - 12} Z`;
+    shape(ctx, body, hurt ? "#ffffff" : "#e8456b", 6);
+    if (!hurt) {
+      ctx.save(); ctx.clip(new Path2D(body));
+      for (let i = 0; i < 6; i++) { const a = (spin + i * 1.047) % 6.283; if (Math.cos(a) > -0.1) { const x = Math.sin(a) * 58; shape(ctx, `M0 -100 Q${x * 1.1} -70 ${x} -52 Q${x * 0.8} -24 0 2`, null, 11 * Math.cos(a) + 3, i % 2 ? "#ffd23f" : "#ff8fb0"); } }
+      ctx.restore();
+      shape(ctx, body, null, 6);
+    }
+    for (const s of [-1, 1]) { const x = Math.cos(spin * 0.6) * 74 * s, z = Math.sin(spin * 0.6) * s; if (z > -0.3) shape(ctx, `M${x} -70 l9 12 l-9 12 l-9 -12 Z`, "#eafcff", 4); }
+    shape(ctx, "M-40 -76 H34 L28 -48 H-34 Z", "#1d1030", 5);
+    eyes(ctx, [[-20, -62], [8, -62]], 7.5, "rgba(120,240,255,1)", hurt);
+  },
 };
+
+// Braino: "a big brain with only a body and legs and arms, and he also has
+// blue eyes, and he can bonk you with his brain" (Charlie).
+export function drawBraino(ctx, b, now) {
+  const { state, timer } = b, dizzy = state === "dizzy", hurt = state === "hurt", gone = state === "beaten", hands = state === "hands", aim = state === "aim", up = state === "leap";
+  const k = up ? Math.min(1, timer / 0.95) : 0, over = state === "flipped" ? Math.PI * (1 - Math.max(0, (timer - 0.35) / 0.25)) : Math.PI * k * k;
+  shadow(ctx, b.x, b.y + 6, 118 - b.z * 0.2);
+  // Where its brain will land.
+  if (up && b.to) { oval(ctx, b.to.x, b.to.y, 150, 105, "rgba(255,110,170,0.22)", 5, "#ff6eaa"); oval(ctx, b.to.x, b.to.y, 150 * (1 - k), 105 * (1 - k), null, 5, "#ffffff"); }
+  if (state === "flipped" && timer < 0.4) for (let i = 0; i < 12; i++) { const a = i * 0.524, r = 100 + timer * 260; shape(ctx, `M${b.x + Math.cos(a) * r} ${b.y + Math.sin(a) * r * 0.5} l${Math.cos(a) * 34} ${Math.sin(a) * 17}`, null, 8, "#ffffff"); }
+  ctx.save();
+  const fade = gone ? Math.max(0, 1 - timer / 1.8) : 1, sway = Math.sin(now * 3);
+  ctx.globalAlpha = fade;
+  ctx.translate(b.x + (hurt ? Math.sin(now * 60) * 7 : aim ? Math.sin(now * 40) * 2 : 0), b.y - b.z + (aim ? 10 : 0));
+  ctx.translate(0, -140); ctx.rotate(over + (gone ? now * 3 : dizzy ? Math.sin(now * 4) * 0.07 : 0)); ctx.translate(0, 140);
+  ctx.scale(0.5 + 0.5 * fade, (0.5 + 0.5 * fade) * (aim ? 0.95 : 1));
+  const limb = (d, wide, c) => { shape(ctx, d, null, wide + 14); shape(ctx, d, null, wide, c); };
+  // Legs and big boots.
+  for (const s of [-1, 1]) {
+    const kick = up ? Math.sin(now * 20) * 14 * s : 0;
+    limb(`M${s * 24} -74 Q${s * 42} -44 ${s * 40 + kick} -16`, 17, "#4a62d8");
+    shape(ctx, `M${s * 40 + kick - 25} 4 Q${s * 40 + kick - 34 + s * 6} -26 ${s * 40 + kick} -26 Q${s * 40 + kick + 34 + s * 6} -26 ${s * 40 + kick + 25} 4 Z`, "#ffd23f", 7);
+  }
+  // Body, with a bolt on its front.
+  shape(ctx, "M-52 -142 H52 L40 -66 Q0 -50 -40 -66 Z", hurt ? "#ffffff" : "#5f7bff", 8);
+  shape(ctx, "M8 -134 L-18 -100 H-2 L-9 -70 L19 -106 H3 Z", "#ffe25a", 5);
+  // Arms: down through the floor while the hands are out.
+  for (const s of [-1, 1]) {
+    const [ex, ey, hx, hy] = hands ? [96, -112, 104, -8] : dizzy || gone ? [80, -96, 92, -52] : up || state === "roar" ? [110, -140, 134, -196 + sway * 6] : [112, -122, 116, -76 + sway * 7 * s];
+    limb(`M${s * 46} -128 Q${s * ex} ${ey} ${s * hx} ${hy}`, 17, "#ff8fb8");
+    if (hands) oval(ctx, s * hx, 2, 36, 15, "#3a1a5e", 6, "#c084ff");
+    else { oval(ctx, s * hx, hy, 23, 21, "#ff8fb8", 7); for (const f of [-1, 0, 1]) oval(ctx, s * hx + f * 14, hy - 18, 8, 11, "#ff8fb8", 5); }
+  }
+  // The brain: lobes all round, folds, and thoughts crackling over it.
+  const pulse = 1 + Math.sin(now * (aim ? 16 : 4)) * (aim ? 0.035 : 0.015), pink = hurt ? "#ffffff" : "#ff9cc2";
+  ctx.translate(0, -214); ctx.scale(pulse, pulse);
+  if (aim || hands || up) oval(ctx, 0, 0, 190, 140, `rgba(110,190,255,${0.2 + Math.sin(now * 18) * 0.08})`);
+  const lobes = Array.from({ length: 13 }, (_, i) => { const a = (i / 13) * Math.PI * 2 + 0.24; return [Math.cos(a) * 98, Math.sin(a) * 62, 38 + (i % 3) * 4]; });
+  for (const [x, y, r] of lobes) oval(ctx, x, y, r, r * 0.92, pink, 16);
+  for (const [x, y, r] of lobes) oval(ctx, x, y, r, r * 0.92, pink);
+  oval(ctx, 0, 0, 104, 74, pink);
+  if (!hurt) {
+    for (const [d, wide] of [["M0 -96 Q-12 -76 2 -56 Q10 -44 0 -34", 8], ["M-104 -34 Q-78 -52 -62 -30 M-84 -68 Q-58 -84 -48 -58 Q-40 -44 -22 -54 M-34 -88 Q-22 -78 -26 -68", 7], ["M104 -34 Q78 -52 62 -30 M84 -68 Q58 -84 48 -58 Q40 -44 22 -54 M34 -88 Q22 -78 26 -68", 7], ["M-122 8 Q-100 2 -96 22 M122 8 Q100 2 96 22 M-100 52 Q-84 38 -70 54 M100 52 Q84 38 70 54", 7]]) shape(ctx, d, null, wide, "#d9578f");
+    shape(ctx, "M-116 -26 Q-100 -66 -66 -84", null, 9, "#ffd3e4");
+  }
+  // Its great blue eyes.
+  for (const s of [-1, 1]) {
+    const x = s * 40, y = -2;
+    oval(ctx, x, y, 34, 33, "#ffffff", 7);
+    if (dizzy || gone) { ctx.beginPath(); for (let t = 0; t < 13; t += 0.4) ctx.lineTo(x + Math.cos(t + now * 6) * t * 1.8, y + Math.sin(t + now * 6) * t * 1.8); ctx.lineWidth = 6; ctx.strokeStyle = "#2f8bff"; ctx.stroke(); }
+    else if (hurt) shape(ctx, `M${x + s * 18} ${y - 15} L${x - s * 12} ${y} L${x + s * 18} ${y + 15}`, null, 8);
+    else {
+      const lx = Math.sin(now * 1.4) * 6;
+      oval(ctx, x + lx, y + 4, 23, 23, "#2f8bff", 5); oval(ctx, x + lx, y + 4, 11, 12, INK); oval(ctx, x + lx - 8, y - 5, 6, 6, "#ffffff");
+      shape(ctx, `M${s * 78} -44 L${s * 12} -26`, null, 13);
+    }
+  }
+  if (dizzy || gone) shape(ctx, "M-30 54 Q-15 40 0 52 Q15 64 30 50", null, 7);
+  else if (hurt || state === "roar") oval(ctx, 0, 54, 26, 15 + Math.sin(now * 22) * 4, "#6b1140", 6);
+  else { shape(ctx, "M-42 42 Q0 60 42 42 Q28 76 0 76 Q-28 76 -42 42 Z", "#6b1140", 6); shape(ctx, "M-26 49 h52 l-4 10 h-44 Z", "#ffffff", 3); }
+  if ((aim || hands || up) && Math.sin(now * 23) > -0.3) for (const s of [-1, 1]) shape(ctx, `M${s * 70} -112 l${s * 14} -18 l${s * 4} 16 l${s * 18} -20`, null, 7, "#7fd4ff");
+  ctx.restore();
+  if (dizzy) for (let i = 0; i < 6; i++) twinkle(ctx, b.x + Math.cos(now * 3 + i * 1.05) * 140, b.y - 330 + Math.sin(now * 3 + i * 1.05) * 32, 24, i % 2 ? "#ffe14a" : "#ffffff");
+  if (gone) for (let i = 0; i < 26; i++) { const a = i * 2.4, r = timer * (90 + (i % 5) * 46); twinkle(ctx, b.x + Math.cos(a) * r, b.y - 170 + Math.sin(a) * r * 0.8, 22, i % 2 ? "#ff9cc2" : "#7fd4ff"); }
+}
 
 // Squay: a sea-witch of a beast in a coral crown, floating on a skirt of
 // tentacles, with a third eye, and two great ghostly hands.
@@ -287,7 +422,7 @@ function hand(ctx, colour, now, shut = 0) {
 }
 
 // A hand coming for you: a ring first, then up it bursts.
-export function drawHand(ctx, a, now, warn, gone) {
+export function drawHand(ctx, a, now, warn, gone, colour = "#8d5cf0") {
   const k = Math.min(1, a.t / warn);
   oval(ctx, a.x, a.y, 66, 40, `rgba(60,16,110,${0.25 + k * 0.5})`, 6, "#c084ff");
   oval(ctx, a.x, a.y, 66 * (1 - k), 40 * (1 - k), null, 6, "#ffffff");
@@ -296,15 +431,15 @@ export function drawHand(ctx, a, now, warn, gone) {
   ctx.save();
   ctx.beginPath(); ctx.rect(a.x - 140, a.y - 260, 280, 268); ctx.clip();
   ctx.translate(a.x, a.y + 130 - up * 150);
-  hand(ctx, "#8d5cf0", now, u > 0.35 ? 1 : 0);
+  hand(ctx, colour, now, u > 0.35 ? 1 : 0);
   ctx.restore();
 }
 // The one that has you: up and away.
-export function drawGrab(ctx, x, y, now) {
+export function drawGrab(ctx, x, y, now, colour = "#8d5cf0") {
   ctx.save();
   ctx.translate(x, y + 26);
-  shape(ctx, "M-30 40 Q-24 190 -34 420 H34 Q24 190 30 40 Z", "rgba(141,92,240,0.55)", 6);
-  hand(ctx, "#8d5cf0", now, 0.6);
+  shape(ctx, "M-30 40 Q-24 190 -34 420 H34 Q24 190 30 40 Z", colour + "8c", 6);
+  hand(ctx, colour, now, 0.6);
   ctx.restore();
 }
 

@@ -260,8 +260,8 @@ export function drawDream(ctx, now) {
 }
 
 // ─── The glade ────────────────────────────────────────────────────────────
-export function smallTree(ctx, x, y, n, now) {
-  shadow(ctx, x, y, 90);
+export function smallTree(ctx, x, y, n, now, shade = true) {
+  if (shade) shadow(ctx, x, y, 90);
   shape(ctx, `M${x - 26} ${y + 6} Q${x - 16} ${y - 50} ${x - 18} ${y - 110} H${x + 18} Q${x + 16} ${y - 50} ${x + 26} ${y + 6} Q${x} ${y + 16} ${x - 26} ${y + 6} Z`, "#8a5e3e", 7);
   const s = Math.sin(now * 0.9 + n) * 3, a = n % 2 ? "#4fae55" : "#3f9d5a", b = n % 2 ? "#6cc463" : "#57b566";
   leaves(ctx, [[x - 58 + s, y - 140, 54, a], [x + 58 + s, y - 140, 54, a], [x + s, y - 130, 58, a], [x - 30 + s, y - 200, 56, b], [x + 32 + s, y - 196, 54, b]], 7);

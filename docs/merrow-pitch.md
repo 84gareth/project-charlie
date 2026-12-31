@@ -4,7 +4,8 @@ Charlie's fourth game, in `merrow/`. Built so far: the start (v0.1.0),
 the baddies (v0.2.0), the field with the fairy ocarina
 (v0.3.0), the sun song (v0.4.0), the pools
 (v0.5.0), Merrow Town with its castle (v0.6.0), and Samo's
-dungeon in the Raru Tree (v0.7.0), and Squay's dark castle (v0.8.0).
+dungeon in the Raru Tree (v0.7.0), Squay's dark castle (v0.8.0), and
+Braino's upside down dungeon (v0.9.0).
 
 ## Charlie's words (2026-12-30)
 "In my game, there's going to be a character, and you're going to be playing
@@ -149,8 +150,32 @@ Even in the field, the enemies are also cool."
   slime. Same shapes and voices as before.
 - Both dungeons run on `dungeon.js` (`DUNGEONS`); outside is `crag_art.js`.
 
+## Braino's upside down dungeon (v0.9.0, 2026-12-31)
+Charlie drew a map of the whole game, with this at the bottom: a big pointy
+swirl of stripes with an oval door. Gareth: use it as inspiration, not as the
+picture. Charlie: "In this upside down dungeon, there's going to be a lot of
+cool bad guys. There's going to be 10 rooms until the boss room, and the boss
+is going to be called Braino, and Braino is a big brain with only a body and
+legs and arms, and he also has blue eyes, and he can bonk you with his brain,
+and he can also try to grab you with hands like the last boss."
+- Where: out of the bottom of the pools (`swirl` in the rules). You walk on
+  the sky, and the grass, trees and houses hang from the top. Shut, with
+  Squay's eyes on the door, until Squay is beaten.
+- Going in, the world turns over once. Inside, furniture hangs over your head
+  and the doors are the wrong way up. You and the joystick work as always, so
+  it isn't hard to steer.
+- Rooms: 1 bats, 2 turn the penguins the right way up, 3 jellyfish, 4 your
+  upside down twin must step on the stars (it goes the opposite way to you),
+  5 ninjas on their hands, 6 beach balls, 7 key in the pots with spinning tops,
+  8 tiles in order, 9 twin stars with tops and a bat, 10 penguins and one of each.
+- Braino jumps twice and lands brain first (a ring shows where), goes back to
+  the top and sends its hands, then is dizzy: bonk it. Five bonks; helpers
+  twice. Grabbed works as with Squay: back to room 1, a magic ring back.
+- Claude's picks, to check with Charlie: what "upside down" means, the four
+  bad guys, the penguins, and the twin.
+
 ## To ask Charlie, one at a time
-- What do you win for beating Samo, and Squay?
+- What do you win for beating Samo, Squay, and Braino?
 - What is the secret that happens after a very long time?
 - Who lives in Merrow Town, and in the castle?
 - What happens when all the pool baddies are beaten?

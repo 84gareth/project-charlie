@@ -4,7 +4,10 @@
 // ... about 10 rooms before the boss room, with enemies and puzzles." Pure
 // rules; rules.js runs them. Then the dark castle, with Squay at the end:
 // "Squay can spawn mobs, and sometimes Squay can make hands that can grab you,
-// and if the hands grab you, the hands take you back to the start."
+// and if the hands grab you, the hands take you back to the start." Then the
+// upside down dungeon, and Braino: "a big brain with only a body and legs and
+// arms, and he also has blue eyes, and he can bonk you with his brain, and he
+// can also try to grab you with hands."
 //
 // Every room is the same size, with a door at the bottom and one at the top.
 // The top one opens once everything in the room is done:
@@ -15,7 +18,9 @@
 //   button   step on it, past the rolling acorns (`rollers`)
 //   tiles    step on them in the order they flash
 //   statues  bonk each till its light shines the right way (0 up, 1 right,
-//            2 down, 3 left: where it starts, then where it should)
+//            2 down, 3 left: where it starts, then where it should); in the
+//            upside down dungeon, penguins to turn the right way up
+//   stars    your upside down twin (`twin`) has to walk over them all
 import { newMob, knockBack, inReach } from "./mobs.js";
 import { openOcarina } from "./ocarina.js";
 
@@ -49,12 +54,33 @@ export const CASTLE_ROOMS = [
   { season: 6, statues: LOOK_OUT.slice(0, 2), mobs: [["knight", 460, 380], ["gargoyle", 940, 380], ["eye", 600, 450], ["cat", 800, 450]] },
   { season: 9 },
 ];
-export const BOSS_ROOM = ROOMS.length - 1;   // both have ten rooms first
-// Each dungeon by its place's name.
-export const DUNGEONS = { inside: { rooms: ROOMS, boss: "samo" }, castle: { rooms: CASTLE_ROOMS, boss: "squay" } };
+export const UPSIDE_ROOMS = [
+  { season: 10, mobs: [["bat", 420, 420], ["bat", 980, 420], ["bat", 700, 370]] },
+  { season: 10, statues: [[320, 420, 2, 0], [1080, 420, 1, 0], [320, 660, 3, 0], [1080, 660, 2, 0]] },
+  { season: 11, mobs: [["jelly", 380, 400], ["jelly", 1020, 400], ["jelly", 560, 380], ["jelly", 840, 380]] },
+  { season: 11, stars: [[330, 400], [1070, 400], [330, 670], [1070, 670]] },
+  { season: 12, mobs: [["ninja", 380, 400], ["ninja", 1020, 400], ["ninja", 590, 370], ["ninja", 810, 370]] },
+  { season: 12, rollers: [[420, 1], [525, -1], [630, 1]], button: [1080, 335] },
+  { season: 13, pots: [[280, 400], [470, 360], [930, 360], [1120, 400], [280, 640], [1120, 640], [480, 520], [920, 520]], mobs: [["top", 600, 380], ["top", 800, 380]] },
+  { season: 13, tiles: [[400, 410], [1000, 410], [400, 660], [1000, 660]] },
+  { season: 10, stars: [[330, 540], [1070, 540]], mobs: [["top", 450, 390], ["top", 950, 390], ["bat", 700, 380]] },
+  { season: 12, statues: [[320, 420, 2, 0], [1080, 420, 2, 0]], mobs: [["bat", 460, 380], ["ninja", 940, 380], ["jelly", 600, 450], ["top", 800, 450]] },
+  { season: 14 },
+];
+export const BOSS_ROOM = ROOMS.length - 1;   // they all have ten rooms first
+// Each dungeon by its place's name; `out` is where its way out goes.
+export const DUNGEONS = { 
+  inside: { rooms: ROOMS, boss: "samo", out: "glade" },
+  castle: { rooms: CASTLE_ROOMS, boss: "squay", out: "crag" },
+  upside: { rooms: UPSIDE_ROOMS, boss: "braino", out: "swirl" },
+};
 export const roomNow = (d) => DUNGEONS[d.place].rooms[d.room];
 
-// `bonks` Squay still needs, and whether you've `met`: Squay remembers.
+// Your twin in the upside down dungeon: it always goes the opposite way.
+export const twin = (h) => ({ x: 1400 - h.x, y: 1070 - h.y });
+
+// `bonks` the boss still needs, and whether you've `met`: the ones whose hands
+// take you back to the start remember.
 export const newDungeon = (place) => ({ place, room: 0, done: ROOMS.map(() => false), bonks: BONKS, met: false });
 export const PORTAL = { x: 1060, y: 440 };
 
@@ -74,11 +100,12 @@ export function enterRoom(g, n, place = "inside") {
     rollers: done ? [] : (r.rollers || []).flatMap(([y, way]) => [0, 1].map((i) => ({ x: 100 + i * 620, y, way }))),
     tiles: r.tiles ? { at: done ? 4 : 0, show: done ? null : 0, order: shuffled(), hint: false, on: -1, spots: r.tiles.map(xy) } : null,
     statues: (r.statues || []).map(([x, y, turn, want]) => ({ x, y, turn: done ? want : turn, want, swing: 0 })),
-    boss: n !== BOSS_ROOM || done ? null : place === "castle" ? newSquay(d.bonks) : newBoss(),
+    boss: n !== BOSS_ROOM || done ? null : place === "castle" ? newSquay(d.bonks) : place === "upside" ? newBraino(d.bonks) : newBoss(),
+    stars: (r.stars || []).map((s) => ({ ...xy(s), got: done })),
   });
   if (n === BOSS_ROOM) d.met = true;
-  // Grabbed by Squay's hands? A magic ring takes you straight back.
-  d.portal = place === "castle" && n === 0 && d.met && !d.done[BOSS_ROOM];
+  // Grabbed by the boss's hands? A magic ring takes you straight back.
+  d.portal = place !== "inside" && n === 0 && d.met && !d.done[BOSS_ROOM];
   d.keyPot = d.pots[Math.floor(Math.random() * d.pots.length)];
   if (done) for (const b of d.blocks) Object.assign(b, d.pads.find((p) => p.c === b.c), { home: true });
   g.mobs[g.dungeon.place] = done ? [] : (r.mobs || []).map(([kind, x, y]) => ({ ...newMob(x, y), kind }));
@@ -260,18 +287,81 @@ function stepSquay(g, dt) {
     } else if (b.timer >= DIZZY + 0.6) be("call");
   } else if (b.state === "hurt") { if (b.timer >= HURT) be("call"); }
   else if (b.state === "beaten" && b.timer >= FALL) { d.boss = null; return events; }
+  if (stepHands(g, dt)) return [...events, { t: "grab", kind: "squay" }];
+  const far = dist(b, h);
+  if (down && far < BODY) { h.x += far ? ((h.x - b.x) / far) * (BODY - far) : 0; h.y += far ? ((h.y - b.y) / far) * (BODY - far) : BODY; }
+  return events;
+}
+
+// The hands coming up out of the floor. True if one got you.
+function stepHands(g, dt) {
+  const b = g.dungeon.boss, h = g.hero;
   for (const a of b.hands) {
     a.t += dt;
     if (a.t < HAND_WARN || a.t > HAND_WARN + HAND_GRAB || Math.hypot(a.x - h.x, (a.y - h.y) * 1.4) > HAND_R) continue;
     g.grab = GRABBED;
     Object.assign(h, { x: a.x, y: a.y, moving: false, facing: "down" });
     b.hands = [];
-    events.push({ t: "grab" });
-    return events;
+    return true;
   }
   b.hands = b.hands.filter((a) => a.t < HAND_WARN + HAND_GONE);
+  return false;
+}
+
+// ─── Braino ───────────────────────────────────────────────────────────────
+// Jumps at you and lands brain first, twice; jumps back to the top and sends
+// its hands up after you; then all that thinking has worn it out, and you can
+// bonk it. Five bonks, and it remembers them.
+export const FLIPPED = 0.6;               // seconds upside down on its brain
+export const BONK_TALL = 105;             // the ring where it lands: STOMP across, this down
+const HOME = { x: 700, y: 400 };
+export const newBraino = (hits) => ({ kind: "braino", ...HOME, z: 0, state: "roar", timer: 0, hits, swing: 0, jumps: 0, sent: 0, from: null, to: null, hands: [] });
+
+function stepBraino(g, dt) {
+  const d = g.dungeon, b = d.boss, h = g.hero, mobs = g.mobs[d.place], events = [];
+  const be = (state) => Object.assign(b, { state, timer: 0, sent: 0 });
+  const bump = () => { if (g.safe === 0) { knockBack(g, b); events.push({ t: "bump" }); } };
+  if (b.state === "roar" && b.timer === 0) events.push({ t: "shout", kind: "braino" });
+  b.timer += dt;
+  if (b.state === "roar") { if (b.timer >= ROAR) be("aim"); }
+  else if (b.state === "aim") {
+    if (b.timer >= 0.6 + b.hits * 0.08) {
+      const home = b.jumps === 2;
+      b.jumps = home ? 0 : b.jumps + 1;
+      b.from = { x: b.x, y: b.y };
+      b.to = home ? HOME : { x: clamp(h.x, AREA.x, AREA.x + AREA.w), y: clamp(h.y, AREA.y, AREA.y + AREA.h) };
+      be(home ? "home" : "leap");
+    }
+  } else if (b.state === "leap" || b.state === "home") {
+    const k = Math.min(1, b.timer / LEAP);
+    b.x = b.from.x + (b.to.x - b.from.x) * k;
+    b.y = b.from.y + (b.to.y - b.from.y) * k;
+    b.z = k === 1 ? 0 : Math.sin(k * Math.PI) * 250;
+    if (k === 1 && b.state === "home") be("hands");
+    else if (k === 1) { be("flipped"); events.push({ t: "stomp" }); if (Math.hypot((b.x - h.x) / STOMP, (b.y - h.y) / BONK_TALL) < 1) bump(); }
+  } else if (b.state === "flipped") { if (b.timer >= FLIPPED) be("aim"); }
+  else if (b.state === "hands") {
+    const all = b.hits > 2 ? 3 : 4;
+    if (b.sent < all && b.timer >= 0.6 + b.sent * HAND_EVERY) { b.sent += 1; b.hands.push({ x: h.x, y: h.y, t: 0 }); }
+    if (b.sent === all && b.hands.length === 0) be("dizzy");
+  } else if (b.state === "dizzy") {
+    if (g.swing > 0 && b.swing !== g.swings && dist(b, h) < BOSS_REACH) {
+      b.swing = g.swings;
+      d.bonks = b.hits -= 1;
+      events.push({ t: "bonk", kind: "braino", left: b.hits });
+      be(b.hits ? "hurt" : "beaten");
+      // Twice, it thinks up two helpers.
+      if (b.hits === 3 || b.hits === 1) for (const s of [-1, 1]) mobs.push({ ...newMob(700 + s * 380, 470, { x: b.x, y: b.y }), kind: b.hits === 3 ? "bat" : "top" });
+      if (!b.hits) for (const m of mobs) Object.assign(m, { state: "pop", timer: 0, push: { x: 0, y: 0 } });
+    } else if (b.timer >= DIZZY + 0.6) be("aim");
+  } else if (b.state === "hurt") { if (b.timer >= HURT) be("aim"); }
+  else if (b.state === "beaten" && b.timer >= FALL) { d.boss = null; return events; }
+  if (stepHands(g, dt)) return [...events, { t: "grab", kind: "braino" }];
   const far = dist(b, h);
-  if (down && far < BODY) { h.x += far ? ((h.x - b.x) / far) * (BODY - far) : 0; h.y += far ? ((h.y - b.y) / far) * (BODY - far) : BODY; }
+  if (b.z < 40 && far < BODY) {
+    if (["roar", "aim", "flipped"].includes(b.state)) bump();
+    else { h.x += far ? ((h.x - b.x) / far) * (BODY - far) : 0; h.y += far ? ((h.y - b.y) / far) * (BODY - far) : BODY; }
+  }
   return events;
 }
 
@@ -315,10 +405,11 @@ export function stepDungeon(g, dir, dt) {
     if (a.x < 80) a.x += 1240;
     if (g.safe === 0 && Math.hypot(a.x - h.x, (a.y - h.y) * 1.3) < ROLL_R) { knockBack(g, { x: h.x + (a.x - h.x) * 0.3, y: h.y - 60 }); events.push({ t: "bump" }); }
   }
+  for (const s of d.stars) if (!s.got && dist(twin(h), s) < 70) { s.got = true; events.push({ t: "click" }); }
   if (d.button && dist(h, d.button) < 55) d.button.down = true;
-  if (d.boss) events.push(...(d.boss.kind === "squay" ? stepSquay : stepBoss)(g, dt));
+  if (d.boss) events.push(...({ squay: stepSquay, braino: stepBraino }[d.boss.kind] || stepBoss)(g, dt));
 
-  const all = g.mobs[g.dungeon.place].length === 0 && d.lamps.every((l) => l.lit) && d.statues.every((s) => s.turn === s.want) && d.blocks.every((b) => b.home)
+  const all = g.mobs[g.dungeon.place].length === 0 && d.lamps.every((l) => l.lit) && d.statues.every((s) => s.turn === s.want) && d.blocks.every((b) => b.home) && d.stars.every((s) => s.got)
     && (!r.pots || d.gotKey) && (!d.button || d.button.down) && (!d.tiles || d.tiles.at === 4) && !d.boss;
   if (all) {
     d.done[d.room] = true;

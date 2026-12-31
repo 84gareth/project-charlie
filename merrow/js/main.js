@@ -11,6 +11,7 @@ import * as P from "./pools_art.js";
 import * as T from "./town_art.js";
 import * as D from "./dungeon_art.js";
 import * as C from "./crag_art.js";
+import * as W from "./swirl_art.js";
 import { KINDS, DUNGEON_KINDS } from "./mobs.js";
 import { ROOMS, DUNGEONS } from "./dungeon.js";
 import * as O from "./ocarina.js";
@@ -34,17 +35,21 @@ if (mode === "tree") { game.sword = true; game.hero.y = 1330; }
 if (mode === "baddies") { game.sword = true; game.hero.y = 1220; Object.assign(game.tree, { state: "talking", line: R.BURST_LINE, timer: 0 }); }
 if (mode === "inside") Object.assign(game, { sword: true, place: "inside", hero: { ...R.PLACES.inside.start, facing: "up", moving: false }, tree: { state: "open", line: R.COME_IN_LINE, timer: 0 } });
 // Straight into a room of a dungeon: room1 to room10, or samo; and in the
-// castle, croom1 to croom10, or squay.
-const inCastle = mode === "squay" || /^croom/.test(mode);
-const room = ["samo", "squay"].includes(mode) ? ROOMS.length : Number(/^c?room(\d+)$/.exec(mode)?.[1] || 0);
+// castle, croom1 to croom10, or squay; upside down, uroom1 to uroom10, or braino.
+const within = mode === "squay" || /^croom/.test(mode) ? "castle" : mode === "braino" || /^uroom/.test(mode) ? "upside" : "inside";
+const room = ["samo", "squay", "braino"].includes(mode) ? ROOMS.length : Number(/^[cu]?room(\d+)$/.exec(mode)?.[1] || 0);
 if (room >= 1 && room <= ROOMS.length) {
   Object.assign(game, { sword: true, tree: { state: "open", line: R.COME_IN_LINE, timer: 0 } });
-  const place = inCastle ? "castle" : "inside";
-  Object.assign(game, { cleared: inCastle, thanked: inCastle });
-  game.dungeons[place].done.fill(true, 0, room - 1);
-  R.goInRoom(game, room - 1, "start", place);
+  Object.assign(game, { cleared: within !== "inside", thanked: within !== "inside" });
+  if (within === "upside") game.dungeons.castle.done.fill(true);
+  game.dungeons[within].done.fill(true, 0, room - 1);
+  R.goInRoom(game, room - 1, "start", within);
 }
 if (mode === "castle") Object.assign(game, { sword: true, cleared: true, thanked: true, place: "crag", hero: { ...R.PLACES.crag.start, facing: "left", moving: false }, tree: { state: "open", line: R.NEXT_LINE, timer: 0 } });
+if (mode === "upside") {
+  Object.assign(game, { sword: true, cleared: true, thanked: true, place: "swirl", hero: { ...R.PLACES.swirl.start, facing: "down", moving: false }, tree: { state: "open", line: R.NEXT_LINE, timer: 0 } });
+  game.dungeons.castle.done.fill(true);
+}
 // In the field; or there with the ocarina and every song.
 if (mode === "field" || mode === "songs") Object.assign(game, { sword: true, place: "field", hero: { ...R.PLACES.field.start, facing: "down", moving: false } });
 if (mode === "pools") Object.assign(game, { sword: true, place: "pools", hero: { ...R.PLACES.pools.start, facing: "down", moving: false } });
@@ -57,6 +62,7 @@ let time = 0, cam = R.camera(game, see());
 let cheer = 0;    // stars, when you've learned a song or beaten all the pool baddies
 let shake = 0;    // when Samo lands
 let chat = 0;     // seconds till another baddie may talk
+let turn = 0;     // the world turning over as you go in where up is down
 let arrive = 0;   // a fade from black when you walk into a new place
 
 // Start again. Everything waits while it asks, so nothing bumps you.
@@ -95,6 +101,9 @@ function happen(events) {
     if (e.t === "place") arrive = 1;
     if (e.t === "place" && e.place === "town" && from !== "hall") say("Merrow Town!", NARRATOR);
     if (e.t === "place" && e.place === "crag" && from !== "castle") say(game.cleared ? "Squay's castle!" : "Squay's castle! It is shut. Beat Samo first!", NARRATOR);
+    if (e.t === "place" && e.place === "crag" && from === "castle" && R.squayBeaten(game)) say("Squay is gone! Now go to the swimming pools. Go down, down, down!", NARRATOR);
+    if (e.t === "place" && e.place === "swirl" && from !== "upside") say(R.squayBeaten(game) ? "The upside down dungeon!" : "The upside down dungeon! It is shut. Beat Squay first!", NARRATOR);
+    if (e.t === "place" && e.place === "upside" && from === "swirl") turn = 1;
     if (e.t === "note") { whistle(e.n); panel.flash(e.n); }
     if (e.t === "learned") { O.songOf(e.song).tune.forEach((n, i) => whistle(n, 0.6 + i * 0.16, 0.25)); cheer = 1.6; }
     // One baddie talks at a time; seeing you comes before "ouch".
@@ -103,7 +112,7 @@ function happen(events) {
       chat = e.t === "shout" ? 2 : 1;
     }
     if (e.t === "bonk") { say(e.left ? VOICES[e.kind].ow : VOICES[e.kind].bye, VOICES[e.kind]); chat = e.left ? 1 : 3; }
-    if (e.t === "grab") { say(VOICES.squay.grab, VOICES.squay); chat = 3; }
+    if (e.t === "grab") { say(VOICES[e.kind].grab, VOICES[e.kind]); chat = 3; }
     if (e.t === "stomp") shake = 0.35;
     if (e.t === "won" || e.t === "solved") cheer = 1.6;
     if (e.t === "song") happen(R.sing(game, e.song));
@@ -119,6 +128,7 @@ function tick(dt) {
   const events = R.step(game, { dir: input.direction(), sword, speaking: speaking() }, dt);
   chat = Math.max(0, chat - dt);
   shake = Math.max(0, shake - dt);
+  turn = Math.max(0, turn - dt / 1.5);
   happen(events);
   cheer = Math.max(0, cheer - dt);
   panel.show(dt, !R.still(game));
@@ -138,6 +148,12 @@ function draw() {
   }
   const s = dpr * v.scale, jolt = Math.sin(time * 70) * shake * 40;
   ctx.setTransform(s, 0, 0, s, -cam.x * s, (jolt - cam.y) * s);
+  if (turn > 0 && game.place === "upside") {
+    ctx.fillStyle = "#1d1428";
+    ctx.fillRect(cam.x - 9, cam.y - 99, v.w + 18, v.h + 198);
+    const mx = cam.x + v.w / 2, my = cam.y + v.h / 2;
+    ctx.translate(mx, my); ctx.rotate(Math.PI * turn * turn * (3 - 2 * turn)); ctx.translate(-mx, -my);
+  }
   const mobs = game.mobs[game.place].map((m) => ({ y: m.y, draw: () => A.drawMob(ctx, m, time) }));
   if (DUNGEONS[game.place]) {
     D.drawRoom(ctx, cam, v, game, time);
@@ -160,6 +176,11 @@ function draw() {
     C.drawCrag(ctx, cam, v, time);
     F.drawBlooms(ctx, game, time);
     const things = [...C.cragThings(ctx, game, time), { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
+    for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
+  } else if (game.place === "swirl") {
+    W.drawSwirl(ctx, cam, v, time);
+    F.drawBlooms(ctx, game, time);
+    const things = [...W.swirlThings(ctx, game, time), { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
   } else if (game.place === "town" || game.place === "hall") {
     const town = game.place === "town";

@@ -108,7 +108,7 @@ export function drawBlooms(ctx, g, now) {
 
 // Sun, rain, and night, over the whole screen; `you` is where the hero is on it.
 export function drawWeather(ctx, g, w, h, now, you) {
-  if (["inside", "hall", "castle"].includes(g.place)) return;
+  if (["inside", "hall", "castle", "upside"].includes(g.place)) return;
   if (g.sunny) {
     // A big smiling sun peeping over the top, and warm light.
     const x = w * 0.62, r = 62, glow = ctx.createRadialGradient(x, 0, 20, x, 0, Math.max(w, h) * 0.65);

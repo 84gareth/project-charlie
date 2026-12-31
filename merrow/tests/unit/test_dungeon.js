@@ -9,7 +9,8 @@ const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function inRoom(n, place = "inside") {
   const g = R.newGame();
   Object.assign(g, { sword: true, tree: { state: "open", line: 4, timer: 0 } });
-  Object.assign(g, { cleared: place === "castle", thanked: place === "castle" });
+  Object.assign(g, { cleared: place !== "inside", thanked: place !== "inside" });
+  if (place === "upside") g.dungeons.castle.done.fill(true);
   g.dungeons[place].done.fill(true, 0, n);
   R.goInRoom(g, n, "start", place);
   return g;
@@ -60,15 +61,17 @@ function solve(g) {
   for (const b of r.blocks) pushHome(g, b);
   for (let i = 0; i < 12 && r.pots.length && !r.key; i++) { const p = r.pots[0]; walk(g, p, () => !r.pots.includes(p), true); }
   if (r.key) walk(g, r.key, () => r.gotKey);
+  // Walk to the opposite side, so your twin gets there.
+  for (const s of r.stars) walk(g, D.twin(s), () => s.got);
   if (r.button) walk(g, r.button, () => r.button.down, false, 40);
   if (r.tiles) {
     wait(g, 6, () => r.tiles.show === null);
     for (const i of r.tiles.order) { reach(g, { x: R.PLACES.inside.start.x, y: 535 }); reach(g, r.tiles.spots[i], 30); }
   }
   for (let t = 0; t < 180 && r.boss; t += DT) {
-    // Bonk it while it's dizzy; walk round and round from Squay's hands.
+    // Bonk it while it's dizzy; walk round and round from the hands.
     const go = r.boss.state === "dizzy", round = { x: 700 + Math.cos(t * 1.1) * 330, y: 580 + Math.sin(t * 1.1) * 130 };
-    R.step(g, { dir: go ? to(g, r.boss) : r.place === "castle" ? to(g, round) : STILL, sword: true }, DT);
+    R.step(g, { dir: go ? to(g, r.boss) : r.place !== "inside" ? to(g, round) : STILL, sword: true }, DT);
     assert.eq(g.grab, 0, "you can keep away from the hands");
   }
   wait(g, 1);
@@ -100,7 +103,7 @@ test("ten rooms, then Samo, then a song, and out by the tree's door (Charlie)", 
 });
 
 test("a door stays shut until its room is done", () => {
-  for (const place of ["inside", "castle"]) for (let n = 0; n < 10; n++) {
+  for (const place of ["inside", "castle", "upside"]) for (let n = 0; n < 10; n++) {
     const g = inRoom(n, place);
     g.safe = 99;
     d(g).time = 1;
@@ -256,4 +259,83 @@ test("Squay calls helpers, never more than four, and can't be bonked up in the a
     most = Math.max(most, R.left(g));
   }
   assert.ok(kinds.size >= 2 && most >= 2 && most <= 4, `${kinds.size} kinds, ${most} at once`);
+});
+
+test("the upside down dungeon: out of the bottom of the pools, shut till Squay is beaten", () => {
+  const g = R.newGame();
+  Object.assign(g, { place: "pools", cleared: true });
+  Object.assign(g.hero, { x: 1800, y: 2000 });
+  walk(g, { x: 1800, y: 9999 }, () => g.place === "swirl");
+  assert.eq(g.place, "swirl");
+  assert.eq(wait(g, 1), []);
+  const door = () => { reach(g, { x: 420, y: 1200 }); reach(g, { x: 1300, y: 1200 }); walk(g, { x: 1300, y: -999 }, () => g.place !== "swirl", false, 5); };
+  door();
+  assert.eq(g.place, "swirl", "shut");
+  g.dungeons.castle.done[D.BOSS_ROOM] = true;
+  door();
+  assert.eq([g.place, d(g).room], ["upside", 0]);
+  walk(g, { x: 700, y: 9999 }, () => g.place === "swirl");
+  assert.eq([g.place, g.hero.x], ["swirl", 1300]);
+  reach(g, { x: 1300, y: 1200 }); reach(g, { x: 420, y: 1200 });
+  walk(g, { x: 420, y: -999 }, () => g.place === "pools");
+  assert.eq([g.place, g.hero.x], ["pools", 1800]);
+});
+
+test("upside down: ten rooms, then Braino, then the song takes you outside (Charlie)", () => {
+  const g = inRoom(0, "upside");
+  for (let n = 0; n <= 10; n++) {
+    assert.eq([g.place, d(g).room, solved(g)], ["upside", n, false]);
+    solve(g);
+    assert.ok(solved(g), `upside down room ${n + 1} can be done`);
+    if (n < 10) up(g);
+  }
+  walk(g, D.STONE, () => g.panel);
+  assert.eq(g.panel?.lesson, "out");
+  R.sing(g, "out");
+  assert.eq([g.place, g.hero.x], ["swirl", 1300]);
+});
+
+test("your upside down twin goes the other way, and only it gets the stars", () => {
+  const g = inRoom(3, "upside"), [s] = d(g).stars, was = D.twin(g.hero);
+  R.step(g, { dir: { x: 1, y: 0 } }, DT);
+  assert.lt(D.twin(g.hero).x, was.x);
+  walk(g, s, () => near(g.hero, s) < 10);
+  assert.notOk(s.got, "not you");
+  walk(g, D.twin(s), () => s.got);
+  assert.ok(s.got);
+});
+
+test("Braino bonks you with its brain, sends its hands, and only then can be bonked", () => {
+  const g = inRoom(10, "upside"), b = d(g).boss, did = new Set(), ev = [];
+  for (let t = 0; t < 14 && b.state !== "dizzy"; t += DT) {
+    did.add(b.state);
+    b.hands = [];
+    ev.push(...R.step(g, { dir: STILL, sword: true }, DT));
+    assert.ok(b.x >= 290 && b.x <= 1110 && b.y >= 390 && b.y <= 730, "in the room");
+  }
+  assert.eq([...did], ["roar", "aim", "leap", "flipped", "home", "hands"]);
+  assert.ok(ev.some((e) => e.t === "bump"));
+  assert.eq([ev.filter((e) => e.t === "stomp").length, b.hits, b.state], [2, D.BONKS, "dizzy"]);
+});
+
+test("Braino's hands take you back to the start, and it remembers its bonks (Charlie)", () => {
+  const g = inRoom(10, "upside");
+  d(g).boss.hits = d(g).bonks = 3;
+  const ev = wait(g, 30, () => g.grab > 0);
+  assert.eq(ev.filter((e) => e.t === "grab").map((e) => e.kind), ["braino"]);
+  wait(g, 3, () => d(g).room === 0);
+  assert.eq([g.place, d(g).room, d(g).portal], ["upside", 0, true]);
+  walk(g, D.PORTAL, () => d(g).room === 10);
+  assert.eq([d(g).room, d(g).boss.kind, d(g).boss.hits], [10, "braino", 3]);
+});
+
+test("Braino's brain bonk: in the ring it bumps you, outside it you're fine", () => {
+  for (const [dx, dy, hit] of [[135, 0, true], [165, 0, false], [0, -118, false]]) {
+    const g = inRoom(10, "upside"), b = d(g).boss;
+    Object.assign(g.hero, { x: 600, y: 600 });
+    wait(g, 10, () => b.state === "leap");
+    Object.assign(g.hero, { x: b.to.x + dx, y: b.to.y + dy });
+    const ev = wait(g, 2, () => b.state === "flipped");
+    assert.eq([ev.some((e) => e.t === "stomp"), ev.some((e) => e.t === "bump")], [true, hit], `${dx},${dy}`);
+  }
 });

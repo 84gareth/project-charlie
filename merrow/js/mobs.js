@@ -34,6 +34,12 @@ export const DUNGEON_KINDS = {
   eye: { hello: "I see you!", bye: "I can't see!", pitch: 1.7, rate: 0.7, voice: 3 },
   gargoyle: { hello: "Stone smash!", bye: "Crumble!", pitch: 0.2, rate: 0.7, voice: 4 },
   cat: { hello: "Meow! Got you!", bye: "Hiss!", pitch: 1.4, rate: 1.2, voice: 2 },
+  // In the upside down dungeon.
+  bat: { hello: "Eek! You are upside down!", bye: "Flop!", pitch: 2, rate: 1.3, voice: 2 },
+  jelly: { hello: "Wibble, wobble, zap!", bye: "Fizz!", pitch: 1.2, rate: 0.7, voice: 3 },
+  ninja: { hello: "Hi ya! Look, no feet!", bye: "Oof! Wrong way up!", pitch: 0.7, rate: 1.3, voice: 1 },
+  top: { hello: "Spin, spin, spin!", bye: "So dizzy!", pitch: 1.6, rate: 1.4, voice: 4 },
+  braino: { hello: "I am Braino! I have the biggest brain!", bye: "Oh no! My brain hurts! You win!", ow: "Ow! My brain!", grab: "Got you! Back to the start!", pitch: 0.5, rate: 0.9, voice: 5 },
   squay: { hello: "I am Squay! My hands will get you!", bye: "Noooo! Squay is beaten!", ow: "Eek!", grab: "Got you! Back to the start!", pitch: 1.8, rate: 0.8, voice: 5 },
   samo: { hello: "I am Samo! This is my tree!", bye: "Oh no! You win, little hero!", ow: "Ow!", pitch: 0.1, rate: 0.75, voice: 0 },
 };
@@ -43,11 +49,14 @@ const moves = {
   wisp: (t) => [120, Math.cos(t * 2) * 60],
   knight: (t) => [135, Math.cos(t * 1.6) * 130],
   eye: () => [115, 170],
+  jelly: (t) => [130, Math.cos(t * 3) * 160],
+  top: (t) => [140, Math.sin(t * 1.3) * 230],
+  ninja: (t) => [Math.max(0, Math.sin(t * 4.2)) * 330, 0],
   gargoyle: (t) => [Math.max(0, Math.sin(t * 3.6)) * 340, 0],
   drake: (t) => [Math.max(0, Math.sin(t * 5)) * 310, 0],
 };
 // These stop and aim, then charge in a straight line.
-export const DASH = { beetle: { aim: 1, dash: 0.8, all: 2.2, speed: 380 }, cat: { aim: 0.8, dash: 0.55, all: 1.7, speed: 470 } };
+export const DASH = { beetle: { aim: 1, dash: 0.8, all: 2.2, speed: 380 }, cat: { aim: 0.8, dash: 0.55, all: 1.7, speed: 470 }, bat: { aim: 0.7, dash: 0.6, all: 1.6, speed: 420 } };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
