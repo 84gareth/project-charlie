@@ -190,6 +190,7 @@ function draw() {
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
   } else {
     A.drawGround(ctx, cam, v, time);
+    A.drawSkips(ctx, time);
     F.drawBlooms(ctx, game, time);
     const things = [...A.gladeThings(ctx, game, time), ...mobs, { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();

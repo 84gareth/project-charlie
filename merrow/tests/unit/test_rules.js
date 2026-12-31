@@ -299,7 +299,7 @@ test("you can't walk out of a place or through the tree", () => {
       R.step(g, { dir: { x: Math.cos(a), y: Math.sin(a) } }, 1 / 60);
       const h = g.hero, p = R.PLACES[g.place];
       assert.ok(h.x > 0 && h.x < p.w && h.y > 0 && h.y < p.h);
-      if (g.place !== "inside") for (const s of { glade: R.SOLID, field: R.FIELD_SOLID, pools: R.POOLS_SOLID, town: R.TOWN_SOLID, hall: [], crag: R.CRAG_SOLID, swirl: R.SWIRL_SOLID }[g.place]) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
+      if (!g.place.match(/inside|castle|upside/)) for (const s of { glade: R.SOLID, field: R.FIELD_SOLID, pools: R.POOLS_SOLID, town: R.TOWN_SOLID, hall: [], crag: R.CRAG_SOLID, swirl: R.SWIRL_SOLID }[g.place]) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
     }
   }
 });

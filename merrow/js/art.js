@@ -1,6 +1,6 @@
 // How The Legend of Merrow looks: drawn shapes, our own designs (Charlie
 // let Claude choose). (x, y) is always where a thing's feet are.
-import { TREE, SOLID, SWORD_AT, SWING, DOOR_OPENS } from "./rules.js";
+import { TREE, SOLID, SWORD_AT, SKIPS, SWING, DOOR_OPENS } from "./rules.js";
 import { HOP, POP } from "./mobs.js";
 import { OCARINA, drawPic } from "./pics.js";
 import { COOL } from "./cool_art.js";
@@ -292,6 +292,21 @@ export function drawGround(ctx, cam, v, now) {
   }
 }
 // Everything standing in the glade, for drawing back to front.
+// FOR TESTING: the numbered rings that skip to each dungeon (rules.js SKIPS).
+export function drawSkips(ctx, now) {
+  SKIPS.forEach(({ x, y }, i) => {
+    const c = ["#ffb52e", "#8d5cf0", "#ff6eaa"][i];
+    oval(ctx, x, y, 70 + Math.sin(now * 3 + i) * 4, 44, c + "66");
+    oval(ctx, x, y, 58, 36, c, 6);
+    oval(ctx, x, y, 42, 26, "#fff6dc", 5);
+    ctx.font = "900 46px system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = INK;
+    ctx.fillText(i + 1, x, y + 3);
+    for (let k = 0; k < 4; k++) twinkle(ctx, x + Math.cos(now * 2 + k * 1.57) * 62, y + Math.sin(now * 2 + k * 1.57) * 38, 11, "#ffffff");
+  });
+}
+
 export function gladeThings(ctx, g, now) {
   const things = SOLID.map((s, n) => ({
     y: s.y + (s.kind === "raru" ? 0 : s.ry * 0.5),

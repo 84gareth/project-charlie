@@ -339,3 +339,18 @@ test("Braino's brain bonk: in the ring it bumps you, outside it you're fine", ()
     assert.eq([ev.some((e) => e.t === "stomp"), ev.some((e) => e.t === "bump")], [true, hit], `${dx},${dy}`);
   }
 });
+
+test("testing rings: each skips to its dungeon, with the ones before it done", () => {
+  R.SKIPS.forEach(({ to: place, x, y }, n) => {
+    const g = R.newGame();
+    walk(g, { x, y }, () => g.place !== "glade", false, 5);
+    assert.eq([g.place, d(g).room, solved(g), g.sword, g.cleared], [place, 0, false, true, n > 0]);
+    assert.eq(R.SKIPS.map((s) => g.dungeons[s.to].done[10]), [n > 0, n > 1, false]);
+    // Out, and back in by its own door.
+    walk(g, { x: 700, y: 9999 }, () => g.place !== place);
+    assert.eq(g.place, D.DUNGEONS[place].out);
+    assert.eq(wait(g, 1), [], "nothing else starts");
+    walk(g, { x: g.hero.x, y: -999 }, () => g.place === place, false, 5);
+    assert.eq(g.place, place);
+  });
+});

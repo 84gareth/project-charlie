@@ -51,6 +51,11 @@ export const PLACES = {
 export const WALK = { x: 150, y: 800, w: 2100, h: 870 };        // the glade's grass
 export const TREE = { x: 1200, y: 960 };                        // the foot of the Raru Tree
 export const SWORD_AT = { x: 340, y: 1250 };
+// FOR TESTING, to take out later (Gareth): numbered magic rings by the start
+// that skip straight into each dungeon. Remove: this, `skipTo`, its line in
+// step(), drawSkips in art.js (and its call in main.js), and its tests.
+export const SKIPS = [{ x: 1350, y: 1515, to: "inside" }, { x: 1480, y: 1430, to: "castle" }, { x: 1560, y: 1300, to: "upside" }];
+export const SKIP_REACH = 50;
 // Things you walk round, as ovals.
 export const SOLID = [
   { x: 1200, y: 870, rx: 340, ry: 100, kind: "raru" },
@@ -276,6 +281,16 @@ function goOut(g) {
   return goTo(g, out, PLACES[out].back, "down");
 }
 
+// As if you'd got there yourself: sword in hand, and the dungeons before it
+// done, so their doors are open.
+function skipTo(g, n) {
+  Object.assign(g, { sword: true, cleared: g.cleared || n > 0, thanked: g.thanked || n > 0 });
+  Object.assign(g.tree, { state: "open", timer: 0 });
+  g.mobs.glade = [];
+  for (const { to } of SKIPS.slice(0, n)) g.dungeons[to].done.fill(true);
+  return goInRoom(g, 0, "start", SKIPS[n].to);
+}
+
 // What a song does. The top row changes the world; the bottom row takes you
 // somewhere (inside the tree only once its door is open).
 export function sing(g, song) {
@@ -337,6 +352,9 @@ export function step(g, { dir, sword = false, speaking = false }, dt) {
     if (events.some((e) => e.t === "portal")) return [...events, goInRoom(g, BOSS_ROOM, "start", g.place)];
     keepIn(g.place, h, extra(g));
   }
+
+  const skip = g.place === "glade" && !still(g) ? SKIPS.findIndex((s) => dist(h, s) <= SKIP_REACH) : -1;
+  if (skip >= 0) return [...events, skipTo(g, skip)];
 
   // Find the sword.
   if (g.place === "glade" && !g.sword && dist(h, SWORD_AT) <= SWORD_REACH) {

@@ -330,7 +330,7 @@ so, kindly.
 
 ## Current status
 Updated 2026-12-31 (street v0.14.3, Charlie's Traitors v0.4.1, egg v0.11.1,
-merrow v0.9.0).
+merrow v0.9.1).
 - **The Legend of Merrow (2026-12-30), the current focus**, `merrow/`
   v0.1.0: find the sword, talk to the Great Raru Tree, go inside it
   (`docs/merrow-pitch.md`). v0.2.0: baddies outside and inside the tree
@@ -346,6 +346,8 @@ merrow v0.9.0).
   (`crag`, `castle`, `DUNGEONS`, `stepSquay`), shut till Samo is beaten.
   v0.9.0: Braino's upside down dungeon (`swirl`, `upside`, `stepBraino`), out
   of the bottom of the pools, shut till Squay is beaten.
+  v0.9.1: numbered rings by the start skip to each dungeon, for TESTING
+  (`SKIPS` in rules.js says how to remove them).
   Charlie has a secret that happens after a very long time: ask him. Next: what beating them all does, new places, and hearts or not. Every
   game must always have a way back to the home page (Gareth): Traitors
   v0.4.1 shows its house on every screen with no pause button, missions too.
