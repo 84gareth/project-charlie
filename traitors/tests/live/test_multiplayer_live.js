@@ -66,6 +66,21 @@ function bot(net, name, me) {
   return stop;
 }
 
+// The deal is random, so the vote is sometimes a draw (about one in three;
+// 2027-01-01, this looked like a flaky test): then the tied speak, there's a
+// new vote, and maybe chests. Press on through it to the reveal.
+async function throughDraw(doc) {
+  const press = (el) => { if (el && !el.disabled) el.click(); };
+  const at = (id) => visible(doc, id);
+  await until(() => {
+    if (at("screen-talk")) press(at("talk-options") ? doc.querySelector("#talk-options .question") : at("to-vote") && doc.getElementById("to-vote"));
+    else if (at("screen-table") && !doc.querySelector("#table-cards .picked")) { press(doc.querySelector("#table-cards .card")); press(doc.getElementById("cast-vote")); }
+    else if (at("screen-votes")) press(at("to-reveal") && doc.getElementById("to-reveal"));
+    else if (at("screen-chests")) press(at("chests-go") ? doc.getElementById("chests-go") : doc.querySelector(".chest:not([disabled])"));
+    return !["screen-talk", "screen-table", "screen-votes", "screen-chests"].some(at);
+  }, "through the draw", 30000);
+}
+
 test("two real players play a whole day together", async () => {
   const { page, doc } = await toMulti();
   doc.getElementById("multi-host").click();
@@ -93,6 +108,7 @@ test("two real players play a whole day together", async () => {
   const voter = [...doc.querySelectorAll(".board-voter")].find((b) => b.textContent.startsWith("Captain Puddle"));
   assert.ok(voter, "Captain Puddle's chalkboard is there");
   doc.getElementById("to-reveal").click();
+  await throughDraw(doc);
   await until(() => visible(doc, "after-reveal") || visible(doc, "game-over"), "the reveal", 10000);
   if (visible(doc, "after-reveal")) {
     doc.getElementById("next-day").click();
