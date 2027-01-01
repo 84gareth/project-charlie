@@ -53,15 +53,27 @@ if (mode === "upside") {
   game.dungeons.castle.done.fill(true);
 }
 // In the field; or there with the ocarina and every song.
-if (mode === "field" || mode === "songs") Object.assign(game, { sword: true, place: "field", hero: { ...R.PLACES.field.start, facing: "down", moving: false } });
-if (mode === "pools") Object.assign(game, { sword: true, place: "pools", hero: { ...R.PLACES.pools.start, facing: "down", moving: false } });
-if (mode === "town") Object.assign(game, { sword: true, place: "town", hero: { ...R.PLACES.town.start, facing: "right", moving: false } });
+if (mode === "field" || mode === "songs") Object.assign(game, { sword: true, place: "field", hero: { ...R.PLACES.field.start, facing: "up", moving: false } });
+if (mode === "pools") Object.assign(game, { sword: true, place: "pools", hero: { ...R.PLACES.pools.start, facing: "left", moving: false } });
+const put = (place, hero) => Object.assign(game, { sword: true, place, hero: { ...hero, facing: "up", moving: false } });
+if (mode === "ziregard") put("east", { x: 2050, y: 1180 });
+if (mode === "princess") put("hall", R.PLACES.hall.start);
+if (mode === "garanu") put("town", { x: R.GARANU_GATE.x, y: 1000 });
+if (mode === "town") Object.assign(game, { sword: true, place: "town", hero: { ...R.PLACES.town.start, facing: "down", moving: false } });
 if (mode === "songs") Object.assign(game, { ocarina: true, learned: O.SONGS.map((x) => x.id) });
 
 const see = () => R.view(canvas.clientWidth, canvas.clientHeight);
 // What you've found, and what to do with it.
 const FOUND = { trunk: "You found the tree trunk! Blow it, and it goes toot!", bow: "You found the bow and arrow!", hook: "You found the long shot!" };
 const HINTS = { trunk: "Blow the tree trunk!", bow: "Shoot Squay's eyes with your bow and arrow!", hook: "Hook Braino's brain with your long shot!" };
+// Who lives in Ziregard Castle, and how they talk.
+const FRIENDS = {
+  merrow: { hello: "Hello, little hero! I am Princess Merrow.", voice: 4, pitch: 1.4, rate: 0.9 },
+  singla: { hello: "Hi! I am Singla. I help the princess.", voice: 7, pitch: 1.1, rate: 1 },
+  raru: { hello: "Ho ho ho! I am Raru. I live here too!", pitch: 0.6, rate: 0.85 },
+};
+// What a place is called, as you walk in from one of these.
+const NAMES = { glade: ["Raru's forest!", "field"], field: ["Ziregard Field!", "glade", "pools"], east: ["Ziregard Castle!", "field"], town: ["Ziregard Castle Town!", "east"] };
 let from = game.place;   // where you were, just before
 let time = 0, cam = R.camera(game, see());
 let cheer = 0;    // stars, when you've learned a song or beaten all the pool baddies
@@ -104,7 +116,9 @@ function happen(events) {
   for (const e of events) {
     if (e.t === "line") say(R.LINES[e.n].text);
     if (e.t === "place") arrive = 1;
-    if (e.t === "place" && e.place === "town" && from !== "hall") say("Merrow Town!", NARRATOR);
+    if (e.t === "place" && NAMES[e.place]?.slice(1).includes(from)) say(NAMES[e.place][0], NARRATOR);
+    if (e.t === "hello") say(FRIENDS[e.who].hello, FRIENDS[e.who]);
+    if (e.t === "shut") say("Garanu's castle! It is shut.", NARRATOR);
     if (e.t === "place" && e.place === "crag" && from !== "castle") say(game.cleared ? "Squay's castle!" : "Squay's castle! It is shut. Beat Samo first!", NARRATOR);
     if (e.t === "place" && e.place === "crag" && from === "castle" && R.squayBeaten(game)) say("Squay is gone! Now go to the swimming pools. Go down, down, down!", NARRATOR);
     if (e.t === "place" && e.place === "swirl" && from !== "upside") say(R.squayBeaten(game) ? "The upside down dungeon!" : "The upside down dungeon! It is shut. Beat Squay first!", NARRATOR);
@@ -190,11 +204,11 @@ function draw() {
     F.drawBlooms(ctx, game, time);
     const things = [...W.swirlThings(ctx, game, time), { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
-  } else if (game.place === "town" || game.place === "hall") {
-    const town = game.place === "town";
-    town ? T.drawTown(ctx, cam, v, time) : T.drawHall(ctx, cam, v, time);
+  } else if (["east", "town", "hall"].includes(game.place)) {
+    const [ground, standing] = { east: [T.drawEast, () => T.eastThings(ctx, time)], town: [T.drawTown, () => T.townThings(ctx, time)], hall: [T.drawHall, () => T.hallThings(ctx, game, time)] }[game.place];
+    ground(ctx, cam, v, time);
     F.drawBlooms(ctx, game, time);
-    const things = [...(town ? T.townThings(ctx, time) : []), { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
+    const things = [...standing(), { y: game.hero.y, draw: () => A.drawHero(ctx, game, time) }];
     for (const t of things.sort((a, b) => a.y - b.y)) t.draw();
   } else {
     A.drawGround(ctx, cam, v, time);

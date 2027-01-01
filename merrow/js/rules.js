@@ -24,7 +24,8 @@
 //            the trunk; shoot: off went an arrow or the hook; got: right in the
 //            boss's eyes, or brain; clang: not now; hint: use the `item`
 //   place    you walked into g.place ("glade", "inside", "field",
-//            "pools", "town", "hall", "crag", "castle", "swirl" or "upside")
+//            "pools", "east", "town", "hall", "crag", "castle", "swirl" or "upside")
+//   hello    somebody (`who`, in PEOPLE) says hello; shut: you tried Garanu's gate
 
 import { KINDS, newMob, stepMob, canHit, inReach, strike, knockBack, HOP, BUMP, POP } from "./mobs.js";
 import { ROOMS, FLOOR, DOOR_X, DUNGEONS, BOSS_ROOM, newDungeon, enterRoom, stepDungeon, roomSolid } from "./dungeon.js";
@@ -32,15 +33,20 @@ import { stepItems, hooking } from "./items.js";
 import { SONGS, openOcarina, stepOcarina } from "./ocarina.js";
 
 // ─── Places ───────────────────────────────────────────────────────────────
+// Charlie's map of Ziregard (2027-01-01): the field at the top left, more of it
+// at the top right with Ziregard Castle, Raru's forest at the bottom left, and
+// Ziregard Castle Town at the bottom right, with Garanu's castle at its side.
+// The pools, with the other two dungeons, aren't on it: they're off to the left.
 export const PLACES = {
   // The glade round the Great Raru Tree.
-  glade: { w: 2400, h: 1800, start: { x: 1200, y: 1480 }, back: { x: 1200, y: 1080 }, gate: { x: 1200, y: 1580 } },
+  glade: { w: 2400, h: 1800, start: { x: 1200, y: 1480 }, back: { x: 1200, y: 1080 }, gate: { x: 1990, y: 890 } },
   // The dungeon inside it: every room is this big.
   inside: { w: 1400, h: 900, start: { x: DOOR_X, y: 710 }, top: { x: DOOR_X, y: 345 } },
-  // The big field outside Raru Forest.
-  field: { w: 3000, h: 1900, start: { x: 1500, y: 400 }, gate: { x: 1500, y: 1680 } },
-  // Past it: full of fields, with puddles and swimming pools.
-  pools: { w: 3600, h: 2400, start: { x: 1800, y: 400 }, gate: { x: 3370, y: 1080 }, west: { x: 230, y: 1080 }, south: { x: 1800, y: 2160 } },
+  // Ziregard Field, above Raru's forest; and the rest of it, by the castle.
+  field: { w: 3000, h: 1900, start: { x: 1500, y: 1670 }, east: { x: 2740, y: 1060 }, west: { x: 260, y: 980 } },
+  east: { w: 3000, h: 1800, start: { x: 260, y: 1200 }, south: { x: 1100, y: 1560 }, back: { x: 2050, y: 860 } },
+  // To the left of it: full of fields, with puddles and swimming pools.
+  pools: { w: 3600, h: 2400, start: { x: 3370, y: 1080 }, west: { x: 230, y: 1080 }, south: { x: 1800, y: 2160 } },
   // Where up is down, with the third dungeon: Charlie drew it at the bottom of
   // his map.
   swirl: { w: 2200, h: 1700, start: { x: 420, y: 870 }, back: { x: 1300, y: 890 } },
@@ -48,8 +54,8 @@ export const PLACES = {
   // The dark rocks with the second dungeon, a castle, on top; and its rooms.
   crag: { w: 2200, h: 1700, start: { x: 1960, y: 1240 }, back: { x: 1000, y: 890 } },
   castle: { w: 1400, h: 900, start: { x: DOOR_X, y: 710 }, top: { x: DOOR_X, y: 345 } },
-  // Merrow Town, and the hall inside its castle.
-  town: { w: 3000, h: 2200, start: { x: 240, y: 1400 }, back: { x: 1500, y: 860 } },
+  // Ziregard Castle Town; and the hall inside Ziregard Castle.
+  town: { w: 3000, h: 2200, start: { x: 760, y: 870 } },
   hall: { w: 1400, h: 960, start: { x: 700, y: 760 } },
 };
 export const WALK = { x: 150, y: 800, w: 2100, h: 870 };        // the glade's grass
@@ -64,12 +70,12 @@ export const SKIP_REACH = 50;
 export const SOLID = [
   { x: 1200, y: 870, rx: 340, ry: 100, kind: "raru" },
   { x: 640, y: 900, rx: 60, ry: 34, kind: "tree" },
-  { x: 1830, y: 930, rx: 60, ry: 34, kind: "tree" },
+  { x: 1730, y: 930, rx: 60, ry: 34, kind: "tree" },
   { x: 760, y: 1560, rx: 60, ry: 34, kind: "tree" },
   { x: 1700, y: 1480, rx: 60, ry: 34, kind: "tree" },
-  { x: 2060, y: 1230, rx: 60, ry: 34, kind: "tree" },
+  { x: 2200, y: 1200, rx: 60, ry: 34, kind: "tree" },
   { x: 560, y: 1080, rx: 62, ry: 36, kind: "rock" },
-  { x: 1560, y: 1180, rx: 62, ry: 36, kind: "rock" },
+  { x: 1880, y: 1400, rx: 62, ry: 36, kind: "rock" },
 ];
 
 // The field: its grass, what you find there, and what you walk round.
@@ -101,15 +107,27 @@ export const PUDDLES = [[1420, 680, 120, 48], [2240, 640, 135, 52], [1230, 1240,
   [2130, 1830, 145, 56], [400, 1300, 125, 50], [3200, 1360, 130, 52], [1800, 2100, 155, 58]].map(([x, y, rx, ry]) => ({ x, y, rx, ry }));
 export const puddleAt = (p) => PUDDLES.find((q) => Math.hypot((p.x - q.x) / q.rx, (p.y - q.y) / q.ry) <= 1);
 
-// Merrow Town (Charlie): a castle across the top, houses, and a fountain.
+// The field's other half: Ziregard Castle stands on the right.
+export const EAST = { x: 150, y: 760, w: 2700, h: 890 };
+export const CASTLE_DOOR = { x: 2050, y: EAST.y };
+export const EAST_SOLID = [
+  { x: 560, y: 1470, rx: 180, ry: 80, kind: "pond" },
+  ...[[820, 970], [1400, 1000], [1560, 1480], [2620, 1380]].map(([x, y]) => ({ x, y, rx: 60, ry: 34, kind: "tree" })),
+];
+
+// Ziregard Castle Town (Charlie): houses, a fountain, and at the side,
+// Garanu's castle. Its gate stays shut till Charlie says who Garanu is.
 export const TOWN = { x: 150, y: 760, w: 2700, h: 1290 };
-export const CASTLE_DOOR = { x: 1500, y: TOWN.y };
+export const GARANU_GATE = { x: 2240, y: TOWN.y };
 export const TOWN_SOLID = [
   { x: 1500, y: 1400, rx: 150, ry: 72, kind: "fountain" },
   ...[[520, 1100], [1000, 1060], [2000, 1060], [2480, 1100], [520, 1760], [1010, 1820], [1990, 1820], [2480, 1760]]
     .map(([x, y]) => ({ x, y, rx: 145, ry: 62, kind: "house" })),
 ];
 export const HALL = { x: 150, y: 420, w: 1100, h: 420 };
+// Who lives in Ziregard Castle (Charlie): the princess, Singla, and Raru.
+export const PEOPLE = [{ id: "merrow", x: 700, y: 500 }, { id: "singla", x: 450, y: 560 }, { id: "raru", x: 950, y: 560 }];
+export const HELLO_REACH = 130;
 
 // "There has to be 2 castles, because one castle has to be a dungeon and
 // another one has to be in the town" (Charlie). Shut till Samo is beaten:
@@ -125,7 +143,7 @@ export const SWIRL_DOOR = { x: 1300, y: SWIRL.y };
 export const SWIRL_SOLID = [[760, 1010], [1800, 1020], [480, 1360], [1700, 1400], [1060, 1330]].map(([x, y]) => ({ x, y, rx: 78, ry: 36, kind: "roots" }));
 export const squayBeaten = (g) => g.dungeons.castle.done[BOSS_ROOM];
 
-const LAND = { crag: [CRAG_SOLID, CRAG], castle: [[], FLOOR], swirl: [SWIRL_SOLID, SWIRL], upside: [[], FLOOR], town: [TOWN_SOLID, TOWN], hall: [[], HALL], inside: [[], FLOOR], glade: [SOLID, WALK], field: [FIELD_SOLID, FIELD], pools: [POOLS_SOLID, POOLS] };
+const LAND = { crag: [CRAG_SOLID, CRAG], castle: [[], FLOOR], swirl: [SWIRL_SOLID, SWIRL], upside: [[], FLOOR], east: [EAST_SOLID, EAST], town: [TOWN_SOLID, TOWN], hall: [PEOPLE.map((p) => ({ ...p, rx: 50, ry: 26 })), HALL], inside: [[], FLOOR], glade: [SOLID, WALK], field: [FIELD_SOLID, FIELD], pools: [POOLS_SOLID, POOLS] };
 const GAP = 95;                    // half the width of the way in and out
 
 // ─── The hero ─────────────────────────────────────────────────────────────
@@ -181,7 +199,7 @@ export function newGame() {
     swings: 0,     // how many you've done
     knock: { x: 0, y: 0, t: 0 },
     safe: 0,
-    mobs: { glade: [], inside: [], field: [], town: [], hall: [], crag: [], castle: [], swirl: [], upside: [],
+    mobs: { glade: [], inside: [], field: [], east: [], town: [], hall: [], crag: [], castle: [], swirl: [], upside: [],
       pools: IN_POOLS.map((m) => ({ ...newMob(m.x, m.y), kind: m.kind, state: "wait" })) },
     dungeons: { inside: newDungeon("inside"), castle: newDungeon("castle"), upside: newDungeon("upside") },
     dungeon: null,    // the one you're in, or were in last
@@ -196,6 +214,7 @@ export function newGame() {
     prize: "sword",   // what you're holding up
     learned: [],      // songs you know
     panel: null,      // the ocarina, while you play it (ocarina.js)
+    near: null,       // who you've just said hello to, or the gate you tried
     skip: null,       // a stone whose lesson you left
     blooms: [],       // flowers the flower song grew
     sunny: false,
@@ -308,7 +327,7 @@ export function sing(g, song) {
   if (song === "sun") Object.assign(g, { sunny: true, rain: false, night: false });
   if (song === "rain") Object.assign(g, { sunny: false, rain: true });
   if (song === "night") Object.assign(g, { sunny: false, night: true });
-  if (song === "field") return [goTo(g, "field", PLACES.field.start, "down")];
+  if (song === "field") return [goTo(g, "field", PLACES.field.start, "up")];
   if (song === "inside" && g.tree.state === "open") return [goInRoom(g, 0)];
   if (song === "out") return [goOut(g)];
   if (song === "tree" || song === "inside") return [goTo(g, "glade", PLACES.glade.back, "up")];
@@ -419,10 +438,8 @@ export function step(g, { dir, sword = false, item = false, speaking = false }, 
   }
 
   if (g.place === "pools") {
-    // Back up to the field with the singing stones.
-    if (dir.y < 0 && h.y <= POOLS.y + 5 && Math.abs(h.x - PLACES.pools.start.x) < GAP) events.push(goTo(g, "field", PLACES.field.gate, "up"));
-    // Or on to Merrow Town, out of the right-hand side.
-    else if (dir.x > 0 && h.x >= POOLS.x + POOLS.w - 5 && Math.abs(h.y - PLACES.pools.gate.y) < GAP) events.push(goTo(g, "town", PLACES.town.start, "right"));
+    // Back to the field with the singing stones, out of the right-hand side.
+    if (dir.x > 0 && h.x >= POOLS.x + POOLS.w - 5 && Math.abs(h.y - PLACES.pools.start.y) < GAP) events.push(goTo(g, "field", PLACES.field.west, "right"));
     // Or to the dark castle, out of the left-hand side.
     else if (dir.x < 0 && h.x <= POOLS.x + 5 && Math.abs(h.y - PLACES.pools.west.y) < GAP) events.push(goTo(g, "crag", PLACES.crag.start, "left"));
     // Or out of the bottom, to where up is down.
@@ -443,21 +460,33 @@ export function step(g, { dir, sword = false, item = false, speaking = false }, 
   }
 
   if (g.place === "town") {
-    if (dir.x < 0 && h.x <= TOWN.x + 5 && Math.abs(h.y - PLACES.town.start.y) < GAP) events.push(goTo(g, "pools", PLACES.pools.gate, "left"));
-    else if (dir.y < 0 && h.y <= TOWN.y + 5 && Math.abs(h.x - CASTLE_DOOR.x) < DOOR_WIDE) events.push(goTo(g, "hall", PLACES.hall.start, "up"));
+    if (dir.y < 0 && h.y <= TOWN.y + 5 && Math.abs(h.x - PLACES.town.start.x) < GAP) events.push(goTo(g, "east", PLACES.east.south, "up"));
+    else if (dist(h, GARANU_GATE) > 200) g.near = null;
+    else if (!g.near && dir.y < 0 && h.y <= TOWN.y + 5 && Math.abs(h.x - GARANU_GATE.x) < DOOR_WIDE) { g.near = "gate"; events.push({ t: "shut" }); }
+    return events;
+  }
+
+  if (g.place === "east") {
+    if (dir.x < 0 && h.x <= EAST.x + 5 && Math.abs(h.y - PLACES.east.start.y) < GAP) events.push(goTo(g, "field", PLACES.field.east, "left"));
+    else if (dir.y > 0 && h.y >= EAST.y + EAST.h - 5 && Math.abs(h.x - PLACES.east.south.x) < GAP) events.push(goTo(g, "town", PLACES.town.start, "down"));
+    else if (dir.y < 0 && h.y <= EAST.y + 5 && Math.abs(h.x - CASTLE_DOOR.x) < DOOR_WIDE) events.push(goTo(g, "hall", PLACES.hall.start, "up"));
     return events;
   }
 
   if (g.place === "hall") {
-    if (dir.y > 0 && h.y >= HALL.y + HALL.h - 5 && Math.abs(h.x - PLACES.hall.start.x) < DOOR_WIDE) events.push(goTo(g, "town", PLACES.town.back, "down"));
+    const who = PEOPLE.find((p) => dist(h, p) <= HELLO_REACH)?.id || null;
+    if (who && who !== g.near) events.push({ t: "hello", who });
+    g.near = who;
+    if (dir.y > 0 && h.y >= HALL.y + HALL.h - 5 && Math.abs(h.x - PLACES.hall.start.x) < DOOR_WIDE) events.push(goTo(g, "east", PLACES.east.back, "down"));
     return events;
   }
 
   if (g.place === "field") {
     // Back into the forest.
-    if (dir.y < 0 && h.y <= FIELD.y + 5 && Math.abs(h.x - PLACES.field.start.x) < GAP) events.push(goTo(g, "glade", PLACES.glade.gate, "up"));
-    // Or on, out of the bottom.
-    else if (dir.y > 0 && h.y >= FIELD.y + FIELD.h - 5 && Math.abs(h.x - PLACES.field.gate.x) < GAP) events.push(goTo(g, "pools", PLACES.pools.start, "down"));
+    if (dir.y > 0 && h.y >= FIELD.y + FIELD.h - 5 && Math.abs(h.x - PLACES.field.start.x) < GAP) events.push(goTo(g, "glade", PLACES.glade.gate, "down"));
+    // Or right, to the castle; or left, to the pools.
+    else if (dir.x > 0 && h.x >= FIELD.x + FIELD.w - 5 && Math.abs(h.y - PLACES.field.east.y) < GAP) events.push(goTo(g, "east", PLACES.east.start, "right"));
+    else if (dir.x < 0 && h.x <= FIELD.x + 5 && Math.abs(h.y - PLACES.field.west.y) < GAP) events.push(goTo(g, "pools", PLACES.pools.start, "left"));
     else if (!g.ocarina && dist(h, OCARINA_AT) <= SWORD_REACH) {
       g.ocarina = true;
       g.prize = "ocarina";
@@ -473,9 +502,9 @@ export function step(g, { dir, sword = false, item = false, speaking = false }, 
     }
     return events;
   }
-  // Out of the forest, into the field.
-  if (dir.y > 0 && h.y >= WALK.y + WALK.h - 5 && Math.abs(h.x - PLACES.glade.gate.x) < GAP) {
-    events.push(goTo(g, "field", PLACES.field.start, "down"));
+  // Out of the top of the forest, into the field.
+  if (dir.y < 0 && h.y <= WALK.y + 5 && Math.abs(h.x - PLACES.glade.gate.x) < GAP) {
+    events.push(goTo(g, "field", PLACES.field.start, "up"));
     return events;
   }
 
@@ -499,7 +528,7 @@ export function camera(g, v) {
   const p = PLACES[g.place], tree = g.tree;
   const at = (nearTree(g) && tree.state !== "fighting") || (g.place === "glade" && tree.state === "talking") ? { x: TREE.x, y: 860 } : { x: g.hero.x, y: g.hero.y - 80 };
   // Look up at a castle as you walk to it.
-  if (["town", "crag", "swirl"].includes(g.place)) at.y -= Math.max(0, 1150 - g.hero.y) * 0.5;
+  if (["east", "town", "crag", "swirl"].includes(g.place)) at.y -= Math.max(0, 1150 - g.hero.y) * 0.5;
   const fit = (c, size, all) => (all <= size ? (all - size) / 2 : Math.min(all - size, Math.max(0, c - size / 2)));
   return { x: fit(at.x, v.w, p.w), y: fit(at.y, v.h, p.h) };
 }

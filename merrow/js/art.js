@@ -277,15 +277,15 @@ export function drawGround(ctx, cam, v, now) {
   ctx.fillRect(cam.x, cam.y, v.w, Math.max(0, 640 - cam.y));
   for (let i = 0; i < 24; i++) oval(ctx, i * 105, 640 + rand(i) * 30, 95, 62, i % 2 ? "#3a7d50" : "#347449");
   for (let i = 0; i < 24; i++) oval(ctx, i * 105 + 50, 480 + rand(i + 40) * 50, 100, 90, i % 2 ? "#28603e" : "#2c6843");
-  // Paths: one to the tree, one that wanders off to the sword.
+  // Paths: to the tree, off to the sword, and out of the top to the field.
   for (const [w, c] of [[116, "#c9a56b"], [94, "#e6c98d"]]) {
-    shape(ctx, "M1200 1800 V1000 M1200 1370 Q960 1440 780 1330 T350 1275", null, w, c);
+    shape(ctx, "M1200 1650 V1000 M1200 1150 C1500 1110 1990 1290 1990 1000 V0 M1200 1370 Q960 1440 780 1330 T350 1275", null, w, c);
   }
   // Tufts and flowers.
   for (let i = 0; i < 170; i++) {
     const x = rand(i) * 2400, y = 760 + rand(i + 300) * 1040;
     if (x < cam.x - 30 || x > cam.x + v.w + 30 || y < cam.y - 30 || y > cam.y + v.h + 30) continue;
-    if (Math.abs(x - 1200) < 85) continue;
+    if (Math.abs(x - 1200) < 85 || (Math.abs(x - 1990) < 75 && y < 1350)) continue;
     if (i % 4) shape(ctx, `M${x - 9} ${y} L${x - 13} ${y - 13} M${x} ${y} V${y - 18} M${x + 9} ${y} L${x + 13} ${y - 13}`, null, 4, "#5dab50");
     else {
       const c = ["#ff9ecb", "#ffffff", "#ffb14a", "#a9dcff"][(i / 4) % 4];
@@ -325,7 +325,7 @@ export function gladeThings(ctx, g, now) {
   }));
   // A ring of trees round the edge, so you can see where the glade stops.
   for (let i = 0; i < 9; i++) for (const x of [40, 2360]) things.push({ y: 800 + i * 118, draw: () => smallTree(ctx, x + (rand(i + x) - 0.5) * 40, 800 + i * 118, i, now) });
-  for (let i = 0; i < 13; i++) if (i !== 6) things.push({ y: 1830, draw: () => smallTree(ctx, 60 + i * 190, 1830 + rand(i + 9) * 20, i, now) });
+  for (let i = 0; i < 13; i++) things.push({ y: 1830, draw: () => smallTree(ctx, 60 + i * 190, 1830 + rand(i + 9) * 20, i, now) });
   things.push({ y: SWORD_AT.y, draw: () => drawSwordStone(ctx, g.sword, now) });
   return things;
 }

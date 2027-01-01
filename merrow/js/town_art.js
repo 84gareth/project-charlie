@@ -1,43 +1,86 @@
-// Merrow Town and its castle (Charlie).
-import { PLACES, TOWN, TOWN_SOLID, HALL, CASTLE_DOOR } from "./rules.js";
+// Ziregard Castle in its bit of the field, and Ziregard Castle Town with
+// Garanu's castle at the side (Charlie).
+import { PLACES, EAST, EAST_SOLID, TOWN, TOWN_SOLID, HALL, CASTLE_DOOR, GARANU_GATE, PEOPLE } from "./rules.js";
 import { INK, rand, oval, shape, shadow, smallTree } from "./art.js";
+import { flower, flowerColour, pond } from "./field_art.js";
+import { drawPerson } from "./people_art.js";
 
 const ROOFS = ["#e8705a", "#4a90e2", "#f2a53c", "#8d6fd1", "#4fae7a", "#e77fae"];
 // Blossom, summer, autumn, snow: the game's four seasons.
 const SEASONS = ["#ffb8da", "#77cf66", "#ffab45", "#e3f5ff"];
 
-export function drawTown(ctx, cam, v, now) {
-  const { w, h, start } = PLACES.town;
+// Grass, and sky behind the castle, with slow clouds.
+function outside(ctx, cam, v, w, now) {
   ctx.fillStyle = "#a5d864";
   ctx.fillRect(cam.x, cam.y, v.w, v.h);
-  // Sky behind the castle, with slow clouds.
   ctx.fillStyle = "#bfe6fb";
   ctx.fillRect(cam.x, cam.y, v.w, Math.max(0, 640 - cam.y));
   for (let i = 0; i < 9; i++) {
     const x = ((i * 380 + now * 9) % (w + 400)) - 200, y = 90 + rand(i + 5) * 210;
     for (const [dx, dy, r] of [[-52, 8, 34], [0, -8, 48], [54, 8, 36]]) oval(ctx, x + dx, y + dy, r * 1.3, r, "#ffffff");
   }
+}
+
+export function drawEast(ctx, cam, v, now) {
+  const { w, h, start, south } = PLACES.east, door = CASTLE_DOOR.x;
+  outside(ctx, cam, v, w, now);
+  for (let i = 0; i < 5; i++) oval(ctx, 300 + rand(i) * 2400, 900 + i * 190, 620, 90, i % 2 ? "#b3e274" : "#9bd05c");
+  for (const [wide, c] of [[116, "#c9a56b"], [94, "#e6c98d"]]) shape(ctx, `M0 ${start.y} H${door} V${EAST.y - 20} M${south.x} ${start.y} V${h}`, null, wide, c);
+  for (let i = 0; i < 190; i++) {
+    const x = rand(i + 700) * w, y = 770 + rand(i + 1700) * (h - 770);
+    if ((Math.abs(y - start.y) < 75 && x < door + 70) || (Math.abs(x - door) < 75 && y < start.y) || (Math.abs(x - south.x) < 75 && y > start.y)) continue;
+    if (i % 3) shape(ctx, `M${x - 9} ${y} l-4 -15 M${x} ${y} v-21 M${x + 9} ${y} l4 -15`, null, 4, "#76b544");
+    else flower(ctx, x, y, flowerColour(i / 3));
+  }
+  pond(ctx, EAST_SOLID.find((s) => s.kind === "pond"), now);
+}
+
+export function eastThings(ctx, now) {
+  const { w, h, start, south } = PLACES.east, things = [{ y: EAST.y - 12, draw: () => castle(ctx, now) }];
+  const tree = (x, y, n) => things.push({ y, draw: () => smallTree(ctx, x, y, n, now) });
+  for (let i = 0; i < 7; i++) tree(40 + i * 185, 720 + rand(i) * 20, i);
+  tree(2860, 725, 1);
+  for (let i = 0; i < 9; i++) {
+    const y = 840 + i * 120;
+    if (y < start.y - 50 || y > start.y + 260) tree(20 + rand(i) * 30, y, i);
+    tree(w - 20 - rand(i + 7) * 30, y, i + 1);
+  }
+  for (let i = -9; i < 11; i++) if (i) tree(south.x + i * 185, h + 30 + rand(i + 13) * 15, i + 9);
+  EAST_SOLID.forEach((s, n) => { if (s.kind === "tree") tree(s.x, s.y + 10, n); });
+  return things;
+}
+
+export function drawTown(ctx, cam, v, now) {
+  const { w, h, start } = PLACES.town;
+  outside(ctx, cam, v, w, now);
+  // A hill, with the way up to the castle going over it.
+  shape(ctx, `M${start.x - 900} 700 Q${start.x - 420} 470 ${start.x} 462 Q${start.x + 420} 470 ${start.x + 860} 700 Z`, "#94cc58", 7);
+  shape(ctx, `M${start.x - 24} 466 Q${start.x - 34} 600 ${start.x - 66} 780 H${start.x + 66} Q${start.x + 34} 600 ${start.x + 24} 466 Z`, "#e9dcc0", 7, "#b9a98c");
+  // The ground by Garanu's castle is dark and cracked.
+  const gate = GARANU_GATE.x;
+  for (const [r, c] of [[560, "#8a9a5c"], [470, "#6f6a66"]]) oval(ctx, gate, 760, r, r * 0.34, c);
   for (let i = 0; i < 130; i++) {
     const x = rand(i + 40) * w, y = 780 + rand(i + 500) * (h - 780);
+    if (Math.hypot((x - gate) / 540, (y - 760) / 190) < 1) continue;
     shape(ctx, `M${x - 9} ${y} l-4 -13 M${x} ${y} v-18 M${x + 9} ${y} l4 -13`, null, 4, "#7fbd4a");
   }
-  // Streets: in from the pools, up to the castle, and to every door.
-  const door = CASTLE_DOOR.x, homes = TOWN_SOLID.filter((s) => s.kind === "house");
-  const streets = `M0 ${start.y} H${w - 350} M${door} ${CASTLE_DOOR.y - 20} V${h - 250} ` + homes.map((s) => `M${s.x} ${s.y + 40} V${start.y}`).join(" ");
+  // Streets: in from the hill, along to Garanu's gate, and to every door.
+  const door = w / 2, homes = TOWN_SOLID.filter((s) => s.kind === "house");
+  const streets = `M${start.x} 790 V1400 M520 1400 H${w - 520} M${door} 1400 V${h - 250} M${gate} ${TOWN.y} V1400 ` + homes.map((s) => `M${s.x} ${s.y + 40} V1400`).join(" ");
   for (const [wide, c] of [[136, "#b9a98c"], [116, "#e9dcc0"]]) {
     shape(ctx, streets, null, wide, c);
-    oval(ctx, door, start.y, 330 - (136 - wide) / 2, 210 - (136 - wide) / 2, c);
+    oval(ctx, door, 1400, 330 - (136 - wide) / 2, 210 - (136 - wide) / 2, c);
   }
   // Cobbles in the square.
   for (let i = 0; i < 70; i++) {
     const a = i * 2.4, r = Math.sqrt(i / 70);
-    oval(ctx, door + Math.cos(a) * r * 300, start.y + Math.sin(a) * r * 185, 13, 8, "#d8c8a6");
+    oval(ctx, door + Math.cos(a) * r * 300, 1400 + Math.sin(a) * r * 185, 13, 8, "#d8c8a6");
   }
 }
 
-// The castle, standing across the top of the town.
+// Ziregard Castle.
 function castle(ctx, now) {
-  const x = CASTLE_DOOR.x, y = TOWN.y - 12;
+  const x = CASTLE_DOOR.x, y = EAST.y - 12;
   const bricks = (bx, by, wide, tall, n) => {
     for (let i = 0; i < n; i++) { const px = bx + rand(i + bx) * (wide - 44), py = by + 20 + rand(i + 30 + by) * (tall - 50); shape(ctx, `M${px} ${py} h34`, null, 6, "#c6cbdf"); }
   };
@@ -71,6 +114,40 @@ function castle(ctx, now) {
   shape(ctx, `M${x - 34} ${y + 8} L${x - 20} ${y - 70} H${x + 20} L${x + 34} ${y + 8} Z`, "#e2574c");
 }
 
+// Garanu's castle: black stone, horns, and red windows, under its own storm.
+// The gate is how Charlie drew it, a pointy arch with bars.
+function garanu(ctx, now) {
+  const x = GARANU_GATE.x, y = TOWN.y - 12, stone = "#4b3d4f", dark = "#33293a", red = "#ff6a3d";
+  for (let i = 0; i < 9; i++) oval(ctx, x - 480 + i * 120 + Math.sin(now * 0.5 + i) * 16, 105 + rand(i) * 60, 120, 58, i % 2 ? "#6d6188" : "#584d73");
+  const flash = (now * 0.35) % 1;
+  if (flash < 0.06) shape(ctx, `M${x - 330} 160 L${x - 372} 240 H${x - 338} L${x - 380} 330`, null, 9, "#ffe25a");
+  const slit = (sx, sy, r = 1) => { oval(ctx, sx, sy, 30 * r, 36 * r, `rgba(255,106,61,${0.25 + Math.sin(now * 4 + sx) * 0.1})`); shape(ctx, `M${sx} ${sy - 30 * r} L${sx + 13 * r} ${sy} L${sx} ${sy + 24 * r} L${sx - 13 * r} ${sy} Z`, red, 5); };
+  const spikes = (wx, wide, tall, n) => {
+    const step = wide / n;
+    let top = `M${wx} ${y + 6} V${y - tall}`;
+    for (let i = 0; i < n; i++) top += ` l${step / 2} -46 l${step / 2} 46`;
+    shape(ctx, `${top} V${y + 6} Z`, stone, 8);
+    for (let i = 0; i < n * 2; i++) shape(ctx, `M${wx + 16 + rand(i + wx) * (wide - 66)} ${y - 18 - rand(i + 40) * (tall - 50)} h34`, null, 6, dark);
+  };
+  const horn = (tx, wide, tall, s) => {
+    shape(ctx, `M${tx - wide / 2 - 8} ${y + 6} L${tx - wide / 2} ${y - tall} H${tx + wide / 2} L${tx + wide / 2 + 8} ${y + 6} Z`, stone, 8);
+    shape(ctx, `M${tx + wide / 2 - 14} ${y} V${y - tall + 8}`, null, 14, dark);
+    // A roof curling over like a horn.
+    shape(ctx, `M${tx - s * (wide / 2 + 18)} ${y - tall + 8} Q${tx - s * 6} ${y - tall - 90} ${tx + s * 74} ${y - tall - 160} Q${tx + s * 60} ${y - tall - 60} ${tx + s * (wide / 2 + 18)} ${y - tall + 8} Z`, "#8f2f3f", 8);
+    slit(tx, y - tall * 0.64);
+  };
+  spikes(x - 450, 900, 150, 12);
+  horn(x - 450, 120, 250, 1); horn(x + 450, 120, 250, -1);
+  spikes(x - 240, 480, 260, 6);
+  horn(x - 230, 124, 360, -1); horn(x + 230, 124, 360, 1);
+  for (const s of [-1, 1]) slit(x + s * 74, y - 226, 1.15);
+  shape(ctx, `M${x - 104} ${y + 8} V${y - 96} L${x} ${y - 200} L${x + 104} ${y - 96} V${y + 8} Z`, "#8f2f3f", 8);
+  shape(ctx, `M${x - 74} ${y + 8} V${y - 82} L${x} ${y - 158} L${x + 74} ${y - 82} V${y + 8} Z`, "#1d1524", 7);
+  for (const [w, c] of [[17, INK], [8, "#a7a3b8"]]) shape(ctx, `M${x - 42} ${y + 4} V${y - 108} M${x} ${y + 4} V${y - 146} M${x + 42} ${y + 4} V${y - 108} M${x - 70} ${y - 28} H${x + 70} M${x - 70} ${y - 72} H${x + 70}`, null, w, c);
+  shape(ctx, `M${x - 17} ${y - 52} v-14 a17 18 0 0 1 34 0 v14`, null, 9); shape(ctx, `M${x - 27} ${y - 54} H${x + 27} V${y - 14} H${x - 27} Z`, "#ffd84d", 6);
+  oval(ctx, x, y - 38, 6, 6, INK); shape(ctx, `M${x} ${y - 36} v12`, null, 6);
+}
+
 function house(ctx, s, n) {
   const { x } = s, y = s.y + 34, roof = ROOFS[n % ROOFS.length];
   shadow(ctx, x, y, 150, 28);
@@ -102,19 +179,21 @@ function fountain(ctx, s, now) {
 }
 
 export function townThings(ctx, now) {
-  const { h, w, start } = PLACES.town, things = [{ y: TOWN.y - 12, draw: () => castle(ctx, now) }];
+  const { h, w, start } = PLACES.town, things = [{ y: TOWN.y - 12, draw: () => garanu(ctx, now) }];
   const tree = (x, y, n) => things.push({ y, draw: () => smallTree(ctx, x, y, n, now) });
-  for (const [i, x] of [60, 240, 420, 600, 780, 2220, 2400, 2580, 2760, 2940].entries()) tree(x, 720 + rand(i) * 20, i);
-  // Trees round the rest, with a gap on the left for the way in.
+  for (const [i, x] of [20, 200, 380, 560, 960, 1140, 1320, 1500, 1660, 2850].entries()) if (Math.abs(x - start.x) > 150) tree(x, 720 + rand(i) * 20, i);
+  // Trees round the rest.
   for (let i = 0; i < 13; i++) {
     const y = 840 + i * 120;
-    if (y < start.y - 50 || y > start.y + 260) tree(20 + rand(i) * 30, y, i);
+    tree(20 + rand(i) * 30, y, i);
     tree(w - 20 - rand(i + 7) * 30, y, i + 1);
   }
   for (let i = 0; i < 17; i++) tree(20 + i * 185, h + 30 + rand(i + 3) * 15, i);
   TOWN_SOLID.forEach((s, n) => things.push({ y: s.y + s.ry * 0.5, draw: () => (s.kind === "house" ? house(ctx, s, n) : fountain(ctx, s, now)) }));
   return things;
 }
+
+export const hallThings = (ctx, g, now) => PEOPLE.map((p) => ({ y: p.y, draw: () => drawPerson(ctx, p, g.near === p.id, now) }));
 
 // Inside the castle: a long red carpet and a tall window for each season.
 export function drawHall(ctx, cam, v, now) {

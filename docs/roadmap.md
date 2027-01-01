@@ -148,6 +148,7 @@ Pitch in `docs/merrow-pitch.md`. One small place at a time, each playable.
    (v0.5.0); Merrow Town and its castle (v0.6.0). Then who lives there, and
    Charlie's secret that happens after a very long time. More places for the songs to take you (ask Charlie)
    An item in each dungeon, for its boss: trunk, bow, and long shot (v0.10.0).
+   Charlie's map: Ziregard, its castle and people, Garanu's castle (v0.11.0).
    For testing: numbered rings by the start skip to each dungeon (v0.9.1);
    take them out before Charlie plays it through (`SKIPS` in rules.js)
 6. Saving, so a long game can be carried on another day (needs Gareth's OK)

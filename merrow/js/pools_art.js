@@ -25,13 +25,13 @@ function patch(ctx, i, j, cam, v) {
 }
 
 export function drawPools(ctx, cam, v, now) {
-  const { w, h, start, gate, west, south } = PLACES.pools;
+  const { w, h, start, west, south } = PLACES.pools;
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) patch(ctx, i, j, cam, v);
-  // Grassy tracks between the fields, the way in, the way to Merrow Town, and
-  // on the left, the way to the dark castle, and down to where up is down.
+  // Grassy tracks between the fields, the way in from Ziregard
+  // Field on the right, on the left the way to the dark castle, and down to where up is down.
   for (let i = 1; i < 4; i++) shape(ctx, `M${i * WIDE} 0 V${h}`, null, 54, "#86c65a");
   for (let j = 1; j < 3; j++) shape(ctx, `M0 ${j * TALL} H${w}`, null, 54, "#86c65a");
-  for (const [wide, c] of [[116, "#c9a56b"], [94, "#e6c98d"]]) shape(ctx, `M${start.x} 0 V${start.y + 120} M${3 * WIDE} ${gate.y} H${w} M0 ${west.y} H${WIDE} M${south.x} ${south.y - 330} V${h}`, null, wide, c);
+  for (const [wide, c] of [[116, "#c9a56b"], [94, "#e6c98d"]]) shape(ctx, `M${3 * WIDE} ${start.y} H${w} M0 ${west.y} H${WIDE} M${south.x} ${south.y - 330} V${h}`, null, wide, c);
   for (const p of PUDDLES) {
     oval(ctx, p.x, p.y, p.rx + 9, p.ry + 7, "#a98459");
     oval(ctx, p.x, p.y, p.rx, p.ry, "#8fd3f0");
@@ -60,11 +60,11 @@ function pool(ctx, p, now) {
 }
 
 export function poolsThings(ctx, now) {
-  const { w, h, start, gate } = PLACES.pools, things = [];
+  const { w, h, start } = PLACES.pools, things = [];
   const tree = (x, y, n) => things.push({ y, draw: () => smallTree(ctx, x, y, n, now) });
   // Trees all round, with gaps for the ways in and out.
-  for (let i = -9; i <= 9; i++) if (i) tree(start.x + i * 190, 235 + rand(i + 60) * 20, i + 9);
-  for (let i = 0; i < 18; i++) { const y = 340 + i * 120; if (y > gate.y - 50 && y < gate.y + 260) continue; tree(20 + rand(i) * 30, y, i); tree(w - 20 - rand(i + 7) * 30, y, i + 1); }
+  for (let i = -9; i <= 9; i++) tree(w / 2 + i * 190, 235 + rand(i + 60) * 20, i + 9);
+  for (let i = 0; i < 18; i++) { const y = 340 + i * 120; if (y > start.y - 50 && y < start.y + 260) continue; tree(20 + rand(i) * 30, y, i); tree(w - 20 - rand(i + 7) * 30, y, i + 1); }
   for (let i = 0; i < 20; i++) if (i !== 9 && i !== 10) tree(40 + i * 185, h + 30 + rand(i + 3) * 15, i);
   POOLS_SOLID.forEach((s, n) => { if (s.kind === "tree") tree(s.x, s.y + 10, n); });
   return things;

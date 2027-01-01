@@ -128,9 +128,9 @@ test("leave the pools and the ones left go back to waiting", () => {
   Object.assign(g.hero, { x: 1250, y: 720 });
   wait(g, 2);
   assert.ok(g.mobs.pools.some((m) => m.state !== "wait"));
-  walk(g, { x: 1800, y: 420 }, () => near(g.hero, R.PLACES.pools.start) < 60);
-  walk(g, { x: 1800, y: -999 }, () => g.place === "field");
-  walk(g, { x: 1500, y: 9999 }, () => g.place === "pools");
+  Object.assign(g.hero, R.PLACES.pools.start);
+  walk(g, { x: 9999, y: 1080 }, () => g.place === "field");
+  walk(g, { x: -9999, y: 980 }, () => g.place === "pools");
   assert.ok(g.mobs.pools.every((m) => m.state === "wait" && near(m, m.spot) === 0));
 });
 
@@ -140,22 +140,57 @@ test("no baddies where you learn the songs (Charlie)", () => {
   assert.eq([R.left(g), wait(g, 1)], [0, []]);
 });
 
-test("from the pools to Merrow Town, into the castle, and all the way back (Charlie)", () => {
+test("Charlie's map: forest, up to the field, right to the castle, down to the town, and all the way back", () => {
   const g = R.newGame(), go = (x, y, to) => {
     walk(g, { x, y }, () => g.place === to);
     assert.eq(g.place, to);
     assert.eq(wait(g, 1), [], "and you stay there");
     assert.eq(g.place, to);
   };
-  g.place = "pools";
-  Object.assign(g.hero, { x: 3000, y: 1080 });
-  go(9999, 1080, "town");
-  walk(g, { x: 1500, y: 1000 }, () => near(g.hero, { x: 1500, y: 1000 }) < 20);
-  go(1500, -999, "hall");
-  go(700, 9999, "town");
+  const via = (x, y) => { walk(g, { x, y }, () => near(g.hero, { x, y }) < 20); assert.lt(near(g.hero, { x, y }), 20, `to ${x},${y}`); };
+  via(1200, 1160); via(1700, 1160); via(1980, 1090);
+  go(1990, -999, "field");
+  via(1640, 1400); via(1640, 860); via(2100, 870); via(2450, 1060);
+  go(9999, 1060, "east");
+  via(2050, 1200);
+  go(2050, -999, "hall");
+  go(700, 9999, "east");
   assert.lt(near(g.hero, R.CASTLE_DOOR), 150, "out by the castle door");
-  walk(g, { x: 1250, y: 1400 }, () => near(g.hero, { x: 1250, y: 1400 }) < 20);
-  go(-999, 1400, "pools");
+  via(2050, 1200); via(1100, 1200);
+  go(1100, 9999, "town");
+  go(760, -999, "east");
+  via(1100, 1200);
+  go(-999, 1200, "field");
+  via(2450, 1060); via(2100, 870); via(1640, 860); via(1000, 860); via(600, 980);
+  go(-999, 980, "pools");
+  go(9999, 1080, "field");
+  via(600, 980); via(1000, 860); via(1360, 860); via(1360, 1400); via(1500, 1500);
+  go(1500, 9999, "glade");
+});
+
+test("Princess Merrow, Singla and Raru each say hello once as you come up (Charlie)", () => {
+  const g = R.newGame();
+  g.place = "hall";
+  for (const p of R.PEOPLE) {
+    Object.assign(g.hero, R.PLACES.hall.start);
+    assert.eq(wait(g, 0.2), []);
+    const ev = [];
+    for (let t = 0; t < 3; t += 1 / 60) ev.push(...R.step(g, { dir: { x: (p.x - g.hero.x) / near(p, g.hero), y: (p.y - g.hero.y) / near(p, g.hero) } }, 1 / 60));
+    assert.eq(ev, [{ t: "hello", who: p.id }]);
+    assert.gt(near(p, g.hero), 20, "you can't walk through them");
+  }
+});
+
+test("Garanu's gate is shut: it says so once, and you stay in the town", () => {
+  const g = R.newGame();
+  g.place = "town";
+  const push = () => { Object.assign(g.hero, { x: R.GARANU_GATE.x, y: 850 }); return wait(g, 2, { dir: { x: 0, y: -1 } }); };
+  assert.eq(push(), ["shut"]);
+  assert.eq(push(), []);
+  Object.assign(g.hero, { x: 1500, y: 1700 });
+  wait(g, 0.1);
+  assert.eq(push(), ["shut"], "again once you've been away");
+  assert.eq(g.place, "town");
 });
 
 test("into the puddles, but never the swimming pools (Charlie)", () => {
@@ -296,7 +331,7 @@ test("in and out of the tree as often as you like, and it doesn't pull you back"
 });
 
 test("you can't walk out of a place or through the tree", () => {
-  for (const place of ["glade", "inside", "field", "pools", "town", "hall", "crag", "swirl"]) for (let a = 0; a < 6.28; a += 0.3) {
+  for (const place of ["glade", "inside", "field", "pools", "east", "town", "hall", "crag", "swirl"]) for (let a = 0; a < 6.28; a += 0.3) {
     const g = R.newGame();
     g.place = place;
     Object.assign(g.hero, R.PLACES[place].start);
@@ -304,7 +339,7 @@ test("you can't walk out of a place or through the tree", () => {
       R.step(g, { dir: { x: Math.cos(a), y: Math.sin(a) } }, 1 / 60);
       const h = g.hero, p = R.PLACES[g.place];
       assert.ok(h.x > 0 && h.x < p.w && h.y > 0 && h.y < p.h);
-      if (!g.place.match(/inside|castle|upside/)) for (const s of { glade: R.SOLID, field: R.FIELD_SOLID, pools: R.POOLS_SOLID, town: R.TOWN_SOLID, hall: [], crag: R.CRAG_SOLID, swirl: R.SWIRL_SOLID }[g.place]) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
+      if (!g.place.match(/inside|castle|upside/)) for (const s of { glade: R.SOLID, field: R.FIELD_SOLID, pools: R.POOLS_SOLID, east: R.EAST_SOLID, town: R.TOWN_SOLID, hall: [], crag: R.CRAG_SOLID, swirl: R.SWIRL_SOLID }[g.place]) assert.ok(Math.hypot((h.x - s.x) / s.rx, (h.y - s.y) / s.ry) > 0.99, s.kind);
     }
   }
 });

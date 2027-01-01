@@ -18,9 +18,10 @@ const play = (g, tune) => tune.flatMap((n) => O.playNote(g, n));
 
 test("walk out of the forest into the field, and back in; you're not bounced between them", () => {
   const g = R.newGame();
-  walk(g, { x: 1200, y: 3000 }, () => g.place === "field");
+  Object.assign(g.hero, { x: 1990, y: 1000 });
+  walk(g, { x: 1990, y: -999 }, () => g.place === "field");
   assert.eq(g.place, "field");
-  walk(g, { x: 1500, y: -999 }, () => g.place === "glade");
+  walk(g, { x: 1500, y: 9999 }, () => g.place === "glade");
   assert.eq(g.place, "glade");
   assert.eq(rest(g, 1), []);
   assert.eq(g.place, "glade");

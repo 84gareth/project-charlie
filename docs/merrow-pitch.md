@@ -195,15 +195,35 @@ defeat the boss of the dungeon." This replaces how each boss was beaten before.
 - Rules in `merrow/js/items.js`, pictures in `items_art.js`. X uses it on the
   Mac; on a controller, the right and top face buttons.
 
+## Charlie's map: the land of Ziregard (v0.11.0, 2027-01-01)
+Charlie drew the whole world on four sheets and explained them. His names first
+came from Zelda; he and Gareth chose our own: **Ziregard** is the land,
+**Merrow** is the princess, and **Singla** lives in the castle with her. The
+game is still The Legend of Merrow.
+- **Top left:** Ziregard Field (the singing stones). **Top right:** more field,
+  with Ziregard Castle on the right; Princess Merrow, Singla, and Raru live there.
+- **Bottom left:** Raru's forest, where Raru Tree lives; you now leave by the
+  top. **Bottom right:** Ziregard Castle Town (it was Merrow Town), with
+  Garanu's castle at the side.
+- A voice says each place's name as you walk in, and the three in the castle
+  say hello.
+- Claude's picks, to check with Charlie: what the three look like and say; Raru
+  in the castle is a person with a beard of leaves, and Raru Tree is still a
+  tree; Garanu's gate is padlocked until Charlie says who Garanu is; the pools,
+  with Squay's castle and Braino's dungeon, aren't on the map, so they're off
+  to the left of the field.
+- The spiky shapes with dark middles in his drawing: ask what they are.
+
 ## To ask Charlie, one at a time
+- Who is Garanu, and what opens the gate?
+- What are the spiky things in the field?
 - What do you win for beating Samo, Squay, and Braino?
 - What is the secret that happens after a very long time?
-- Who lives in Merrow Town, and in the castle?
+- Who lives in the castle town?
 - What happens when all the pool baddies are beaten?
 - Should a song take you to the pools?
 - Where should the bottom row go next?
 - Do you have hearts?
-- Who is Merrow: you, or someone you're looking for?
 - What are the Seasons of the Sky?
 
 ## How we'll build it

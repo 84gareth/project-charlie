@@ -1,16 +1,17 @@
-// The field outside Raru Forest, and what the songs do to the world.
+// Ziregard Field, outside Raru's forest, and what the songs do to the world.
 import { PLACES, FIELD_SOLID, OCARINA_AT, STONES } from "./rules.js";
 import { INK, rand, oval, shape, shadow, twinkle, smallTree } from "./art.js";
 import { OCARINA, SONG_PICS, drawPic } from "./pics.js";
 
 const COLOURS = ["#ff9ecb", "#ffffff", "#ffb14a", "#a9dcff", "#ffe45c"];
-function flower(ctx, x, y, c, size = 1) {
+export const flowerColour = (i) => COLOURS[i % 5];
+export function flower(ctx, x, y, c, size = 1) {
   for (let k = 0; k < 5; k++) oval(ctx, x + Math.cos(k * 1.257) * 8 * size, y - 8 + Math.sin(k * 1.257) * 8 * size, 6 * size, 6 * size, c);
   oval(ctx, x, y - 8, 5 * size, 5 * size, "#ffd84d");
 }
 
 export function drawField(ctx, cam, v, now) {
-  const { w, h } = PLACES.field;
+  const { w, h, east, west } = PLACES.field;
   ctx.fillStyle = "#a5d864";
   ctx.fillRect(cam.x, cam.y, v.w, v.h);
   // Soft rolling patches, lighter and darker.
@@ -19,16 +20,19 @@ export function drawField(ctx, cam, v, now) {
   ctx.fillRect(cam.x, cam.y, v.w, Math.max(0, 170 - cam.y));
   // Trodden grass from the ocarina to the singing stones.
   for (const s of STONES) shape(ctx, `M${OCARINA_AT.x} ${OCARINA_AT.y + 20} Q${(OCARINA_AT.x + s.x) / 2} ${s.y} ${s.x} ${s.y + 14}`, null, 44, "#c4e58c");
-  // The paths out of the forest, and on to the pools.
-  for (const [wide, c] of [[116, "#c9a56b"], [94, "#e6c98d"]]) shape(ctx, `M${OCARINA_AT.x} 0 V${OCARINA_AT.y - 40} M${OCARINA_AT.x} 1300 V${h}`, null, wide, c);
+  // The paths: down to the forest, right to the castle, left to the pools.
+  for (const [wide, c] of [[116, "#c9a56b"], [94, "#e6c98d"]]) shape(ctx, `M${OCARINA_AT.x} 1300 V${h} M${OCARINA_AT.x + 60} 820 Q2150 830 2450 ${east.y} H${w} M${OCARINA_AT.x - 60} 820 Q900 880 600 ${west.y} H0`, null, wide, c);
   for (let i = 0; i < 260; i++) {
     const x = rand(i + 900) * w, y = 230 + rand(i + 1300) * (h - 230);
     if (x < cam.x - 30 || x > cam.x + v.w + 30 || y < cam.y - 30 || y > cam.y + v.h + 30) continue;
-    if (Math.abs(x - OCARINA_AT.x) < 80 && y < 800) continue;
+    if (Math.abs(x - OCARINA_AT.x) < 80 && y > 1290) continue;
+    if ((x > 2400 && Math.abs(y - east.y) < 75) || (x < 620 && Math.abs(y - west.y) < 75)) continue;
     if (i % 3) shape(ctx, `M${x - 9} ${y} L${x - 13} ${y - 15} M${x} ${y} V${y - 21} M${x + 9} ${y} L${x + 13} ${y - 15}`, null, 4, "#76b544");
     else flower(ctx, x, y, COLOURS[(i / 3) % 5]);
   }
-  const p = FIELD_SOLID.find((s) => s.kind === "pond");
+  pond(ctx, FIELD_SOLID.find((s) => s.kind === "pond"), now);
+}
+export function pond(ctx, p, now) {
   oval(ctx, p.x, p.y, p.rx + 12, p.ry + 12, "#e6c98d", 6);
   oval(ctx, p.x, p.y, p.rx, p.ry, "#6cc5ee", 5);
   for (let i = 0; i < 4; i++) shape(ctx, `M${p.x - 110 + i * 55 + Math.sin(now + i) * 10} ${p.y - 30 + (i % 3) * 28} q14 -9 28 0 t28 0`, null, 5, "#c5ecff");
@@ -84,11 +88,16 @@ function drawStone(ctx, s, g, now) {
 }
 
 export function fieldThings(ctx, g, now) {
-  const { w, h } = PLACES.field, things = [];
+  const { w, h, east, west } = PLACES.field, things = [];
   const tree = (x, y, n) => things.push({ y, draw: () => smallTree(ctx, x, y, n, now) });
-  // Trees all round, with gaps to the forest and to the pools.
-  for (let i = 0; i < 17; i++) if (i !== 8) tree(1500 + (i - 8) * 190, 235 + rand(i + 60) * 20, i);
-  for (let i = 0; i < 14; i++) { tree(20 + rand(i) * 30, 340 + i * 120, i); tree(w - 20 - rand(i + 7) * 30, 340 + i * 120, i + 1); }
+  // Trees all round, with gaps to the forest, the castle and the pools.
+  for (let i = 0; i < 17; i++) tree(1500 + (i - 8) * 190, 235 + rand(i + 60) * 20, i);
+  const gap = (y, at) => y > at - 50 && y < at + 260;
+  for (let i = 0; i < 14; i++) {
+    const y = 340 + i * 120;
+    if (!gap(y, west.y)) tree(20 + rand(i) * 30, y, i);
+    if (!gap(y, east.y)) tree(w - 20 - rand(i + 7) * 30, y, i + 1);
+  }
   for (let i = 0; i < 17; i++) if (i !== 8) tree(20 + i * 185, h + 30 + rand(i + 3) * 15, i);
   FIELD_SOLID.forEach((s, n) => { if (s.kind === "tree") tree(s.x, s.y + 10, n); });
   things.push({ y: OCARINA_AT.y, draw: () => drawStump(ctx, g.ocarina, now) });

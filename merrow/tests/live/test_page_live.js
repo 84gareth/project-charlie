@@ -140,21 +140,25 @@ for (const [name, out, place, prefix, hello] of [
   }
 });
 
-test("Merrow Town: it says its name as you arrive, and the castle draws, either way up", async () => {
+test("Ziregard: each place says its name, and the castle's people and Garanu's gate speak, either way up", async () => {
   for (const [w, h] of [[1024, 768], [768, 1024]]) {
-    const page = await start("pools", w, h), g = page.game;
-    Object.assign(g.hero, { x: 3420, y: 1080 });
-    g.mobs.pools = [];
-    key(page, "keydown", "ArrowRight");
-    run(page, 0.3);
-    key(page, "keyup", "ArrowRight");
-    assert.eq([g.place, page.said.pop()], ["town", "Merrow Town!"]);
-    Object.assign(g.hero, { x: 1500, y: 800 });
-    key(page, "keydown", "ArrowUp");
-    run(page, 0.4);
-    key(page, "keyup", "ArrowUp");
-    assert.eq(g.place, "hall");
-    run(page, 0.5);
+    const page = await start("field", w, h), g = page.game;
+    const go = (x, y, arrow, place, says) => {
+      Object.assign(g.hero, { x, y });
+      key(page, "keydown", arrow);
+      run(page, 0.4);
+      key(page, "keyup", arrow);
+      assert.eq([g.place, page.said.pop()], [place, says]);
+      run(page, 0.3);
+    };
+    go(2820, 1060, "ArrowRight", "east", "Ziregard Castle!");
+    go(1100, 1620, "ArrowDown", "town", "Ziregard Castle Town!");
+    go(R.GARANU_GATE.x, 800, "ArrowUp", "town", "Garanu's castle! It is shut.");
+    Object.assign(g, { place: "hall" });
+    go(700, 640, "ArrowUp", "hall", "Hello, little hero! I am Princess Merrow.");
+    go(450, 700, "ArrowUp", "hall", "Hi! I am Singla. I help the princess.");
+    go(950, 700, "ArrowUp", "hall", "Ho ho ho! I am Raru. I live here too!");
+    for (const mode of ["ziregard", "princess", "town", "garanu"]) run(await start(mode, w, h), 0.2);
   }
 });
 
